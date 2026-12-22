@@ -5,3 +5,6 @@ build_strict/
 runs/
 .lfs-ids
 BUILD_INFO.txt
+# what the workflow unpacks or fetches on a runner, so that a run records a clean tree
+statesv/*.bin
+ctl/

@@ -1,18 +1,25 @@
-# Model runs on GitHub's computers (hosted runners), one or two runs ("arms") per job.
+# Model runs on GitHub's computers (hosted runners), one to four runs ("arms") per job.
 #
 # What it does: builds sav6.exe from the pushed commit (only the builds the
 # arms ask for: production, checked or both), installs R's packages once, then
 # runs the arms listed in tools/gh/arms.csv side by side, each job on its own
 # Windows machine, and keeps each arm's outputs as a downloadable artifact.
 # Arms that share a value in the optional "job" column (W-11) run together in
-# one job, two at most, since a runner has two processors; an arm with a blank
-# cell, or a table without the column, has a job of its own.
+# one job, four at most, since a runner has four processors (W-13); an arm with a
+# blank cell, or a table without the column, has a job of its own.
+# An arm that starts after 1983 (the "start_year" column, W-13) needs the state of
+# the December before. The chain job makes those states by 12-month runs from January
+# 1983 with every herd held to the census (tools/gh/chain.R) and keeps them in the
+# workflow cache, where later batches find them: made on the default branch they
+# serve every branch, made on a gh-run/ branch only that one. Started by hand with
+# "chain_to", the workflow makes the chain only.
 # A batch with a candidate arm (the "source" column, W-10) also builds the
 # control commit named in tools/gh/control_commit.txt, after a guard that the
 # pushed commit differs from it only in src/ and the batch's own files.
 #
 # Each arm writes everything under runs/gh/<arm>/, and its artifact run-<arm>
-# holds that folder: the run's out/, parm/ and run.log (or, for an arm made by
+# holds what run_arm.R gathers from it under runs/gh_up/<arm>/: the run's out/ (or
+# the files its "upload" cell names), parm/ and run.log (or, for an arm made by
 # sv_run_arms(), its arm folder without the state copy and tidy/), TIMES.csv,
 # MD5_<arm>.csv, TREE_<arm>.csv and console.log (what Rscript printed).
 #
@@ -33,12 +40,16 @@ on:
       arms:
         description: "Arms table (path in the repo)"
         default: "tools/gh/arms.csv"
+      chain_to:
+        description: "Make the census chain only, to December of this year (blank: run the arms)"
+        default: ""
 
 permissions:
   contents: read
 
 env:
   ARMS: ${{ inputs.arms || 'tools/gh/arms.csv' }}
+  CHAIN_TO: ${{ inputs.chain_to }}
 
 jobs:
 
@@ -48,6 +59,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       matrix: ${{ steps.read.outputs.matrix }}
+      chains: ${{ steps.read.outputs.chains }}
       tip_prod: ${{ steps.read.outputs.tip_prod }}
       tip_checked: ${{ steps.read.outputs.tip_checked }}
       control: ${{ steps.read.outputs.control }}
@@ -67,6 +79,16 @@ jobs:
         run: |
           python3 - <<'EOF' >> "$GITHUB_OUTPUT"
           import csv, json, os, re, subprocess, sys
+          # started by hand for the chain alone: both resolutions, checked build, no arm
+          chain_to = os.environ.get("CHAIN_TO", "").strip()
+          if chain_to:
+            assert re.fullmatch(r"[0-9]{4}", chain_to) and 1983 <= int(chain_to) <= 2024, \
+              "chain_to must be a year from 1983 to 2024, not: " + chain_to
+            print("chains=" + json.dumps({"include": [
+              {"build": "checked", "resolution": r, "source": "single", "last": int(chain_to), "ctl": False}
+              for r in (100, 500)]}))
+            print("matrix=\ntip_prod=false\ntip_checked=true")
+            sys.exit(0)
           lines = [l for l in open(os.environ["ARMS"]) if l.strip() and not l.startswith("#")]
           rows = list(csv.DictReader(lines))
           assert rows, "no arms in the table"
@@ -75,28 +97,30 @@ jobs:
           bad = sorted({r.get("build") or "" for r in rows} - {"prod", "checked"})
           assert not bad, "build must be prod or checked, not: " + ", ".join(bad)
           # "upload": blank means no images for a 100 m arm and everything for a
-          # 500 m arm, all means everything, no_images leaves out out/image1.img
-          # and out/image2.img. Any other value stops the batch here (run_arm.R
-          # applies the same rule and stops the arm)
-          uploads = [r.get("upload") or "" for r in rows]
-          bad = sorted(set(uploads) - {"", "all", "no_images"})
-          assert not bad, "upload must be blank, all or no_images, not: " + ", ".join(bad)
-          def is_500(res):
-            try: return float(res) == 500
-            except (TypeError, ValueError): return False
-          def images(r):
-            u = r.get("upload") or ""
-            return u == "all" or (u == "" and is_500(r.get("resolution")))
+          # 500 m arm, all means everything, no_images leaves out image1.img and
+          # image2.img, and names separated by ";" mean those output files only.
+          # Any other value stops the batch here (run_arm.R applies the same rule)
+          name = r"[A-Za-z0-9_*-]+([.][A-Za-z0-9_*-]+)+"
+          uploads = [(r.get("upload") or "").strip() for r in rows]
+          bad = sorted({u for u in uploads if u not in ("", "all", "no_images")
+                        and not re.fullmatch(name + r"(\s*;\s*" + name + ")*", u)})
+          assert not bad, "upload must be blank, all, no_images or file names separated by ;, not: " + ", ".join(bad)
+          # "start_year" (W-13): blank, or no column, is 1983, the deck's first year
+          def start(r):
+            y = (r.get("start_year") or "").strip()
+            assert y == "" or (re.fullmatch(r"[0-9]{4}", y) and 1983 <= int(y) <= 2025), \
+              "start_year must be blank or a year from 1983 to 2025, not: " + y + " (" + r["arm"] + ")"
+            return int(y or 1983)
           # "job" (W-11): arms with the same value run side by side in one job,
-          # two at most; blank, "alone", or no column, means a job of its own.
+          # four at most; blank, "alone", or no column, means a job of its own.
           # send_batch.R fills the cells of a matched control and candidate
           jobs = {}
           for r in rows:
             j = (r.get("job") or "").strip()
             key = ("\0" + r["arm"]) if j in ("", "alone") else j
             jobs.setdefault(key, []).append(r)
-          big = sorted(k for k, v in jobs.items() if len(v) > 2)
-          assert not big, "at most two arms per job; too many in: " + ", ".join(big)
+          big = sorted(k for k, v in jobs.items() if len(v) > 4)
+          assert not big, "at most four arms per job; too many in: " + ", ".join(big)
           # "source" (W-10): blank or control builds the arm from the control
           # commit named in tools/gh/control_commit.txt, candidate from the pushed
           # commit. A table with no candidate arm (or without the column) builds
@@ -109,16 +133,26 @@ jobs:
           def source(r):
             s = r.get("source") or ""
             return (s or "control") if two_trees else ""
-          # one matrix entry per job: slot a, and slot b when the job has two arms
+          # one matrix entry per job: its arms' names, and up to four slots
           include = []
           for v in jobs.values():
-            e = {"name": " + ".join(r["arm"] for r in v),
-                 "a_arm": v[0]["arm"], "a_images": images(v[0]), "a_source": source(v[0]),
-                 "b_arm": "", "b_images": False, "b_source": ""}
-            if len(v) == 2:
-              e.update(b_arm=v[1]["arm"], b_images=images(v[1]), b_source=source(v[1]))
-            e["ctl"] = "control" in (e["a_source"], e["b_source"])
+            e = {"name": " + ".join(r["arm"] for r in v), "ctl": any(source(r) == "control" for r in v),
+                 "later": any(start(r) > 1983 for r in v)}
+            for i in range(4):
+              e["arm" + str(i + 1)] = v[i]["arm"] if i < len(v) else ""
+              e["source" + str(i + 1)] = source(v[i]) if i < len(v) else ""
             include.append(e)
+          # one census chain for each build, resolution and tree that an arm starts later in,
+          # as far as the latest of them needs
+          need = {}
+          for r in rows:
+            if start(r) > 1983:
+              k = (r["build"], int(float(r["resolution"])), source(r) or "single")
+              need[k] = max(need.get(k, 0), start(r) - 1)
+          if need:
+            print("chains=" + json.dumps({"include": [
+              {"build": k[0], "resolution": k[1], "source": k[2], "last": y, "ctl": k[2] == "control"}
+              for k, y in sorted(need.items())]}))
           # the builds the pushed commit must give: every arm's in a one-tree
           # batch, the candidate arms' in a two-tree batch
           tip = [r for r in rows if source(r) in ("", "candidate")]
@@ -296,14 +330,160 @@ jobs:
           path: ${{ env.R_LIBS_USER }}
           retention-days: 1
 
-  # 3. One job per arm, or per pair of arms ------------------------------------
+  # 2d. Make the census chain, or find it in the cache --------------------------
+  # (only for a batch with an arm that starts after 1983, or a run started for the
+  # chain; tools/gh/chain.R says what it is and what a key names). One job for each
+  # build, resolution and tree. A chain is serial: at 100 m all 42 links take hours the
+  # first time; a job that breaks off goes on after its last whole block
+  chain:
+    name: chain ${{ matrix.resolution }} ${{ matrix.build }} ${{ matrix.source }}
+    needs: [plan, build, build-control, rlib]
+    if: >-
+      !cancelled() && needs.plan.outputs.chains != '' &&
+      needs.build.result == 'success' && needs.rlib.result == 'success' &&
+      (needs.build-control.result == 'success' || needs.build-control.result == 'skipped')
+    runs-on: windows-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.chains) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: List the LFS objects
+        if: needs.plan.outputs.packed != 'true'
+        shell: bash
+        run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-ids
+      - uses: actions/cache/restore@v4
+        if: needs.plan.outputs.packed != 'true'
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-ids') }}
+          fail-on-cache-miss: true
+      - name: Put the saved states in place
+        if: needs.plan.outputs.packed != 'true'
+        run: git lfs checkout
+      # packed states: unpack each and compare it with the checksum of the original
+      - name: Unpack the saved states
+        if: needs.plan.outputs.packed == 'true'
+        shell: bash
+        run: |
+          cd statesv
+          gunzip -k *.bin.gz
+          tr -d '\r' < SHA256SUMS | sha256sum -c -
+
+      # the pushed commit's executables at the repo root, and the control
+      # tree's under ctl/ when an arm of this job is a control arm
+      - uses: actions/download-artifact@v4
+        with:
+          name: exe
+      - uses: actions/download-artifact@v4
+        if: matrix.ctl
+        with:
+          name: exe-control
+          path: ctl
+
+      # R itself; its packages come from the rlib job
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.6.0"      # the version on the owner's computer
+          use-public-rspm: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: rlib
+          path: ${{ env.R_LIBS_USER }}
+
+      - id: chain
+        name: Name the blocks
+        run: |
+          Rscript tools/gh/chain.R key ${{ matrix.build }} ${{ matrix.resolution }} ${{ matrix.source }}
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - uses: ./.github/actions/chain-block
+        with:
+          build: ${{ matrix.build }}
+          resolution: ${{ matrix.resolution }}
+          source: ${{ matrix.source }}
+          last: ${{ matrix.last }}
+          dir: ${{ steps.chain.outputs.dir }}
+          first: "1983"
+          key: ${{ steps.chain.outputs.key1983 }}
+      - uses: ./.github/actions/chain-block
+        with:
+          build: ${{ matrix.build }}
+          resolution: ${{ matrix.resolution }}
+          source: ${{ matrix.source }}
+          last: ${{ matrix.last }}
+          dir: ${{ steps.chain.outputs.dir }}
+          first: "1990"
+          key: ${{ steps.chain.outputs.key1990 }}
+          before: "1983"
+          key_before: ${{ steps.chain.outputs.key1983 }}
+      - uses: ./.github/actions/chain-block
+        with:
+          build: ${{ matrix.build }}
+          resolution: ${{ matrix.resolution }}
+          source: ${{ matrix.source }}
+          last: ${{ matrix.last }}
+          dir: ${{ steps.chain.outputs.dir }}
+          first: "1997"
+          key: ${{ steps.chain.outputs.key1997 }}
+          before: "1990"
+          key_before: ${{ steps.chain.outputs.key1990 }}
+      - uses: ./.github/actions/chain-block
+        with:
+          build: ${{ matrix.build }}
+          resolution: ${{ matrix.resolution }}
+          source: ${{ matrix.source }}
+          last: ${{ matrix.last }}
+          dir: ${{ steps.chain.outputs.dir }}
+          first: "2004"
+          key: ${{ steps.chain.outputs.key2004 }}
+          before: "1997"
+          key_before: ${{ steps.chain.outputs.key1997 }}
+      - uses: ./.github/actions/chain-block
+        with:
+          build: ${{ matrix.build }}
+          resolution: ${{ matrix.resolution }}
+          source: ${{ matrix.source }}
+          last: ${{ matrix.last }}
+          dir: ${{ steps.chain.outputs.dir }}
+          first: "2011"
+          key: ${{ steps.chain.outputs.key2011 }}
+          before: "2004"
+          key_before: ${{ steps.chain.outputs.key2004 }}
+      - uses: ./.github/actions/chain-block
+        with:
+          build: ${{ matrix.build }}
+          resolution: ${{ matrix.resolution }}
+          source: ${{ matrix.source }}
+          last: ${{ matrix.last }}
+          dir: ${{ steps.chain.outputs.dir }}
+          first: "2018"
+          key: ${{ steps.chain.outputs.key2018 }}
+          before: "2011"
+          key_before: ${{ steps.chain.outputs.key2011 }}
+      # the record of the blocks this job made or fetched (md5 of every state) and the states'
+      # text headers, not the states
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chain-${{ matrix.resolution }}-${{ matrix.build }}-${{ matrix.source }}
+          path: |
+            runs/gh_chain/**/*.csv
+            runs/gh_chain/**/*.hdr
+          if-no-files-found: ignore
+          retention-days: 3
+
+  # 3. One job per arm, or per group of up to four arms -------------------------
   run:
     name: ${{ matrix.name }}
-    needs: [plan, build, build-control, rlib]
-    # build-control is skipped for a batch with no candidate arm, and a skipped
-    # need would otherwise skip every arm
+    needs: [plan, build, build-control, rlib, chain]
+    # build-control is skipped for a batch with no candidate arm and chain for one with no
+    # later start, and a skipped need would otherwise skip every arm
     if: >-
-      !cancelled() && needs.build.result == 'success' && needs.rlib.result == 'success' &&
+      !cancelled() && needs.plan.outputs.matrix != '' &&
+      (needs.chain.result == 'success' || needs.chain.result == 'skipped') && needs.build.result == 'success' && needs.rlib.result == 'success' &&
       (needs.build-control.result == 'success' || needs.build-control.result == 'skipped')
     runs-on: windows-latest
     timeout-minutes: 350          # GitHub stops a hosted job at 6 hours
@@ -370,9 +550,14 @@ jobs:
               fi
             done
             cat "$f" | tee -a "$GITHUB_STEP_SUMMARY"
+            # in the artifact from the start, so that an arm that dies early still arrives, without TIMES.csv
+            mkdir -p "runs/gh_up/$arm"
+            cp "$f" "runs/gh_up/$arm/"
           }
-          name_tree "${{ matrix.a_arm }}" "${{ matrix.a_source }}"
-          if [ -n "${{ matrix.b_arm }}" ]; then name_tree "${{ matrix.b_arm }}" "${{ matrix.b_source }}"; fi
+          if [ -n "${{ matrix.arm1 }}" ]; then name_tree "${{ matrix.arm1 }}" "${{ matrix.source1 }}"; fi
+          if [ -n "${{ matrix.arm2 }}" ]; then name_tree "${{ matrix.arm2 }}" "${{ matrix.source2 }}"; fi
+          if [ -n "${{ matrix.arm3 }}" ]; then name_tree "${{ matrix.arm3 }}" "${{ matrix.source3 }}"; fi
+          if [ -n "${{ matrix.arm4 }}" ]; then name_tree "${{ matrix.arm4 }}" "${{ matrix.source4 }}"; fi
 
       # R itself; its packages come from the rlib job
       - uses: r-lib/actions/setup-r@v2
@@ -384,14 +569,53 @@ jobs:
           name: rlib
           path: ${{ env.R_LIBS_USER }}
 
+      # the blocks of the census chain that hold this job's start states
+      - id: need
+        name: Name the start states
+        if: matrix.later
+        run: |
+          # (the outer @() keeps a single name a list: a bare string would be passed letter by letter)
+          $arms = @(@("${{ matrix.arm1 }}", "${{ matrix.arm2 }}", "${{ matrix.arm3 }}", "${{ matrix.arm4 }}") | Where-Object { $_ -ne "" })
+          Rscript tools/gh/chain.R need @arms
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - uses: actions/cache/restore@v4
+        if: steps.need.outputs.key1 != '' && matrix.later
+        with:
+          path: ${{ steps.need.outputs.path1 }}
+          key: ${{ steps.need.outputs.key1 }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        if: steps.need.outputs.key2 != '' && matrix.later
+        with:
+          path: ${{ steps.need.outputs.path2 }}
+          key: ${{ steps.need.outputs.key2 }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        if: steps.need.outputs.key3 != '' && matrix.later
+        with:
+          path: ${{ steps.need.outputs.path3 }}
+          key: ${{ steps.need.outputs.key3 }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        if: steps.need.outputs.key4 != '' && matrix.later
+        with:
+          path: ${{ steps.need.outputs.path4 }}
+          key: ${{ steps.need.outputs.key4 }}
+          fail-on-cache-miss: true
+
       # each arm in a process of its own, started together (PowerShell, as
       # before W-11: Rscript is not started from bash), with SAV_EXE_ROOT
       # pointing at its tree's executables and its output in console.log.
-      # Both logs are printed when both are done; the step fails if either arm did
+      # The logs are printed when all are done; the step fails if any arm did. Each arm's
+      # artifact folder (runs/gh_up/, filled by run_arm.R) gets the log, also when run_arm.R
+      # stopped before it filled the folder
       - name: Run the arms
         run: |
-          $slots = @(@{ arm = "${{ matrix.a_arm }}"; source = "${{ matrix.a_source }}" })
-          if ("${{ matrix.b_arm }}" -ne "") { $slots += @{ arm = "${{ matrix.b_arm }}"; source = "${{ matrix.b_source }}" } }
+          $slots = @(@(
+            @{ arm = "${{ matrix.arm1 }}"; source = "${{ matrix.source1 }}" },
+            @{ arm = "${{ matrix.arm2 }}"; source = "${{ matrix.source2 }}" },
+            @{ arm = "${{ matrix.arm3 }}"; source = "${{ matrix.source3 }}" },
+            @{ arm = "${{ matrix.arm4 }}"; source = "${{ matrix.source4 }}" }) | Where-Object { $_.arm -ne "" })
           $root = (Get-Location).Path
           foreach ($s in $slots) {
             New-Item -ItemType Directory -Force "runs/gh/$($s.arm)" | Out-Null
@@ -406,66 +630,39 @@ jobs:
             Write-Output "===== $($s.arm): exit status $($s.proc.ExitCode) ====="
             Get-Content "runs/gh/$($s.arm)/console.log"
             if ($s.proc.ExitCode -ne 0) { $failed += $s.arm }
+            New-Item -ItemType Directory -Force "runs/gh_up/$($s.arm)" | Out-Null
+            Copy-Item -Force "runs/gh/$($s.arm)/console.log" "runs/gh_up/$($s.arm)/console.log"
           }
           if ($failed.Count -gt 0) { Write-Output "FAILED: $($failed -join ', ')"; exit 1 }
 
-      # one artifact per arm, rooted at runs/gh/<arm>/. The copy of the input
-      # state (statesv/, about 150 MB; config/statesv/ in an arm folder) is left out.
-      # An arm made by sv_run_arms() (an arm_spec() setup, E-12) also uploads its
-      # arm folder's records (STATUS.dcf, MANIFEST.dcf, CHANGES.md), its deck under
-      # config/, its outputs under native/ and its arms tables under _arms_in/;
-      # for any other arm these lines match nothing. An arm whose images are not
-      # uploaded (upload no_images, or blank at 100 m) also leaves out the two
-      # image files (90 % of a 100 m, 120-month arm's outputs); their md5 is
-      # still in MD5_<arm>.csv, with uploaded FALSE. For any other arm the two
-      # exclusion lines are empty, and empty lines are skipped
+      # one artifact per arm. run_arm.R decides what is in it (the "upload" column) and never
+      # puts the copy of the input state there; the md5 of every output file, uploaded or
+      # not, is in MD5_<arm>.csv
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && matrix.arm1 != ''
         with:
-          name: run-${{ matrix.a_arm }}
-          path: |
-            runs/gh/${{ matrix.a_arm }}/*/out/
-            runs/gh/${{ matrix.a_arm }}/*/parm/
-            runs/gh/${{ matrix.a_arm }}/*/run.log
-            runs/gh/${{ matrix.a_arm }}/TIMES.csv
-            runs/gh/${{ matrix.a_arm }}/MD5_${{ matrix.a_arm }}.csv
-            runs/gh/${{ matrix.a_arm }}/TREE_${{ matrix.a_arm }}.csv
-            runs/gh/${{ matrix.a_arm }}/console.log
-            runs/gh/${{ matrix.a_arm }}/_arms_in/
-            runs/gh/${{ matrix.a_arm }}/*/native/
-            runs/gh/${{ matrix.a_arm }}/*/config/
-            runs/gh/${{ matrix.a_arm }}/*/STATUS.dcf
-            runs/gh/${{ matrix.a_arm }}/*/MANIFEST.dcf
-            runs/gh/${{ matrix.a_arm }}/*/CHANGES.md
-            !runs/gh/${{ matrix.a_arm }}/*/config/statesv/
-            ${{ !matrix.a_images && format('!runs/gh/{0}/*/out/image1.img', matrix.a_arm) || '' }}
-            ${{ !matrix.a_images && format('!runs/gh/{0}/*/out/image2.img', matrix.a_arm) || '' }}
-            ${{ !matrix.a_images && format('!runs/gh/{0}/*/native/image1.img', matrix.a_arm) || '' }}
-            ${{ !matrix.a_images && format('!runs/gh/{0}/*/native/image2.img', matrix.a_arm) || '' }}
+          name: run-${{ matrix.arm1 }}
+          path: runs/gh_up/${{ matrix.arm1 }}/
           compression-level: 9
           retention-days: 3
       - uses: actions/upload-artifact@v4
-        if: always() && matrix.b_arm != ''
+        if: always() && matrix.arm2 != ''
         with:
-          name: run-${{ matrix.b_arm }}
-          path: |
-            runs/gh/${{ matrix.b_arm }}/*/out/
-            runs/gh/${{ matrix.b_arm }}/*/parm/
-            runs/gh/${{ matrix.b_arm }}/*/run.log
-            runs/gh/${{ matrix.b_arm }}/TIMES.csv
-            runs/gh/${{ matrix.b_arm }}/MD5_${{ matrix.b_arm }}.csv
-            runs/gh/${{ matrix.b_arm }}/TREE_${{ matrix.b_arm }}.csv
-            runs/gh/${{ matrix.b_arm }}/console.log
-            runs/gh/${{ matrix.b_arm }}/_arms_in/
-            runs/gh/${{ matrix.b_arm }}/*/native/
-            runs/gh/${{ matrix.b_arm }}/*/config/
-            runs/gh/${{ matrix.b_arm }}/*/STATUS.dcf
-            runs/gh/${{ matrix.b_arm }}/*/MANIFEST.dcf
-            runs/gh/${{ matrix.b_arm }}/*/CHANGES.md
-            !runs/gh/${{ matrix.b_arm }}/*/config/statesv/
-            ${{ !matrix.b_images && format('!runs/gh/{0}/*/out/image1.img', matrix.b_arm) || '' }}
-            ${{ !matrix.b_images && format('!runs/gh/{0}/*/out/image2.img', matrix.b_arm) || '' }}
-            ${{ !matrix.b_images && format('!runs/gh/{0}/*/native/image1.img', matrix.b_arm) || '' }}
-            ${{ !matrix.b_images && format('!runs/gh/{0}/*/native/image2.img', matrix.b_arm) || '' }}
+          name: run-${{ matrix.arm2 }}
+          path: runs/gh_up/${{ matrix.arm2 }}/
+          compression-level: 9
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.arm3 != ''
+        with:
+          name: run-${{ matrix.arm3 }}
+          path: runs/gh_up/${{ matrix.arm3 }}/
+          compression-level: 9
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.arm4 != ''
+        with:
+          name: run-${{ matrix.arm4 }}
+          path: runs/gh_up/${{ matrix.arm4 }}/
           compression-level: 9
           retention-days: 3

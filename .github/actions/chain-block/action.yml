@@ -1,0 +1,49 @@
+# One block (seven 12-month links) of the census chain: made unless the cache holds it.
+# Used six times, in order, by the chain job of .github/workflows/model-runs.yml; what a
+# chain is and what a key names are in tools/gh/chain.R (ticket W-13).
+name: chain-block
+description: Make one block of the census chain, or leave it when the cache has it
+
+inputs:
+  build:      { required: true, description: "prod or checked" }
+  resolution: { required: true, description: "100 or 500" }
+  source:     { required: true, description: "single, control or candidate" }
+  first:      { required: true, description: "the block's first year" }
+  before:     { required: false, default: "", description: "the first year of the block before" }
+  last:       { required: true, description: "the last year this batch needs a state of" }
+  dir:        { required: true, description: "the folder of the chain's blocks" }
+  key:        { required: true, description: "the block's cache key" }
+  key_before: { required: false, default: "", description: "the cache key of the block before" }
+
+runs:
+  using: composite
+  steps:
+    - id: have
+      if: fromJSON(inputs.first) <= fromJSON(inputs.last)
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ inputs.dir }}/${{ inputs.first }}
+        key: ${{ inputs.key }}
+        lookup-only: true
+    # the block before is here if this job made it; otherwise fetch it
+    - id: before
+      if: fromJSON(inputs.first) <= fromJSON(inputs.last) && steps.have.outputs.cache-hit != 'true' && inputs.before != ''
+      shell: bash
+      run: if [ -f "${{ inputs.dir }}/${{ inputs.before }}/LINKS.csv" ]; then echo "here=true"; else echo "here=false"; fi >> "$GITHUB_OUTPUT"
+    - if: steps.before.outputs.here == 'false'
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ inputs.dir }}/${{ inputs.before }}
+        key: ${{ inputs.key_before }}
+        fail-on-cache-miss: true
+    - id: make
+      if: fromJSON(inputs.first) <= fromJSON(inputs.last) && steps.have.outputs.cache-hit != 'true'
+      shell: pwsh
+      run: |
+        Rscript tools/gh/chain.R make ${{ inputs.build }} ${{ inputs.resolution }} ${{ inputs.source }} ${{ inputs.first }}
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+    - if: steps.make.outcome == 'success'
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ inputs.dir }}/${{ inputs.first }}
+        key: ${{ inputs.key }}

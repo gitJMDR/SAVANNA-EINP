@@ -1,11 +1,12 @@
 # Run one arm of tools/gh/arms.csv on a GitHub runner -------------------------
 #
-# Called by .github/workflows/model-runs.yml, once per arm (two arms of one
-# job run side by side, each in its own Rscript process):
+# Called by .github/workflows/model-runs.yml, once per arm (up to four arms of
+# one job run side by side, each in its own Rscript process):
 #   Rscript tools/gh/run_arm.R <arm> [arms table]
 # It also runs on the owner's computer from the repo root, which is how a
 # runner's outputs are compared with a local run (tools/gh/README.md).
-# Everything of the arm is written under runs/gh/<arm>/. The executables are
+# Everything of the arm is written under runs/gh/<arm>/; what its artifact holds is
+# gathered (as links to the same files) under runs/gh_up/<arm>/. The executables are
 # read from $SAV_EXE_ROOT/build/ and $SAV_EXE_ROOT/build_checked/; without
 # that variable, from the repo root.
 #
@@ -17,6 +18,7 @@
 # Setup --------------------------------------------------------------------
 
 library(SAVANNA)
+source("tools/gh/chain.R")   # start_year_of(), source_of(), take_state()
 
 args      <- commandArgs(trailingOnly = TRUE)
 arm_name  <- args[1]
@@ -34,11 +36,19 @@ exe_root <- Sys.getenv("SAV_EXE_ROOT", unset = root)
 exes     <- c(prod    = file.path(exe_root, "build/sav6.exe"),
               checked = file.path(exe_root, "build_checked/sav6.exe"))
 
-# does the arm's artifact hold the two image files? Yes for upload "all", and
-# for a blank cell at 500 m; no for "no_images", and for a blank cell at 100 m.
-# The plan job of the workflow applies the same rule
-images_uploaded <- function(upload, resolution) {
-  upload == "all" || (upload == "" && resolution == 500)
+# which of an arm's output files its artifact holds, one TRUE or FALSE per file:
+#   "all", and blank at 500 m      every file
+#   "no_images", blank at 100 m    every file but image1.img and image2.img
+#   names, separated by ";"        those files only; * stands for any characters
+# A name that matches no output stops the arm after its md5 table is written (`absent`)
+choose_uploads <- function(files, upload, resolution) {
+  if (upload == "all" || (upload == "" && resolution == 500)) return(list(up = rep(TRUE, length(files)), absent = character()))
+  if (upload %in% c("", "no_images")) return(list(up = ! files %in% c("image1.img", "image2.img"), absent = character()))
+  want <- trimws(strsplit(upload, ";", fixed = TRUE)[[1]])
+  want <- want[nzchar(want)]
+  hit  <- vapply(want, function(w) grepl(glob2rx(w), files), logical(length(files)))
+  hit  <- matrix(hit, nrow = length(files))
+  list(up = rowSums(hit) > 0, absent = want[colSums(hit) == 0])
 }
 
 # the processor's model name, for TIMES.csv (runners differ in speed by
@@ -70,17 +80,31 @@ stopifnot("arm not found, or found twice" = nrow(arm) == 1,
           "months must be positive"       = arm$months > 0,
           "executable not found"          = file.exists(exes[[arm$build]]))
 
-# the "upload" column says which outputs the workflow leaves out of the arm's
-# artifact (the upload step follows the same rule, images_uploaded() above).
-# Blank, or a table without the column, means no images at 100 m and everything
-# at 500 m; "all" means everything; "no_images" leaves out out/image1.img and
-# out/image2.img. Any other value stops here, before the model runs, so a typo
-# cannot silently upload more or less than meant
-upload <- if (is.null(arm$upload) || is.na(arm$upload)) "" else as.character(arm$upload)
-if (! upload %in% c("", "all", "no_images"))
-  stop(sprintf("arm '%s': upload must be blank, \"all\" or \"no_images\", not \"%s\"", arm$arm, upload),
-       call. = FALSE)
-not_uploaded <- if (images_uploaded(upload, arm$resolution)) character(0) else c("image1.img", "image2.img")
+# the "upload" column says which outputs the arm's artifact holds (choose_uploads()
+# above). A single word without a dot is a typo of "all" or "no_images": stop here,
+# before the model runs
+upload <- if (is.null(arm$upload) || is.na(arm$upload)) "" else trimws(as.character(arm$upload))
+if (! upload %in% c("", "all", "no_images") && ! grepl("^[A-Za-z0-9_*-]+([.][A-Za-z0-9_*-]+)+(\\s*;\\s*[A-Za-z0-9_*-]+([.][A-Za-z0-9_*-]+)+)*$", upload))
+  stop(sprintf("arm '%s': upload must be blank, \"all\", \"no_images\" or file names separated by \";\", not \"%s\"",
+               arm$arm, upload), call. = FALSE)
+
+# the year the arm starts in (January), and the tree its executable is from
+start_year <- start_year_of(arm)
+arm$start_year <- start_year   # a setup file reads the year, never a blank
+tree       <- source_of(arm, df_arms)
+
+# which files of runs/gh/<arm>/ (paths below it) the artifact holds: the arm's records and its
+# deck, run.log and runtime.out, and the output files `chosen`. Never the start state (run
+# folder, _state/, _root/). A run that stopped (`finished` FALSE) keeps the raw layout, out/:
+# its tables come, to see why. console.log and the tree file are put there by the workflow
+choose_artifact <- function(files, run, out_sub, chosen, finished) {
+  in_run <- startsWith(files, paste0(run, "/"))
+  rel    <- substring(files, nchar(run) + 2L)
+  (! in_run & dirname(files) %in% c(".", "_arms_in") & files != "console.log" & ! startsWith(files, "TREE_")) |
+    (in_run & (rel %in% c("run.log", "STATUS.dcf", "MANIFEST.dcf", "CHANGES.md", paste0(out_sub, "/", c("runtime.out", chosen))) |
+                 startsWith(rel, "parm/") | (startsWith(rel, "config/") & ! startsWith(rel, "config/statesv/")) |
+                 (! finished & startsWith(rel, "out/") & ! grepl("[.](img|bin)$", rel))))
+}
 
 # the "job" column names the arms that share a runner (blank: a job of its own)
 job <- if (is.null(arm$job) || is.na(arm$job)) "" else as.character(arm$job)
@@ -93,7 +117,8 @@ job <- if (is.null(arm$job) || is.na(arm$job)) "" else as.character(arm$job)
 #     MANIFEST.dcf).
 #   arm_spec(arm) (E-12): the arm as an arm of the package's arm runner, a list
 #     with start_year and edits (a data frame op, file, key, value in the form of
-#     arm_edits.csv, `arm` left out), and optionally experiment and note. The arm
+#     arm_edits.csv, `arm` left out), and optionally experiment, note and actions (a
+#     list of sv_mgmt_action(): the arm's own mgmt_actions.prm). The arm
 #     runs through sv_run_arms(), and its folder arrives as an arm folder:
 #     STATUS.dcf, MANIFEST.dcf, CHANGES.md, config/ and native/, which
 #     scoring/score.R reads.
@@ -111,11 +136,30 @@ if (! is.na(arm$setup) && nzchar(arm$setup)) {
 }
 layout <- if (is.null(spec)) "out" else "arm"
 
+# a start year in the setup file must be the table's: the table's is the one the
+# workflow fetched a state for (a blank cell is 1983)
+setup_year <- if (layout == "arm") spec$start_year else extra$start_year
+if (! is.null(setup_year) && ! isTRUE(as.integer(setup_year) == start_year))
+  stop(sprintf("arm %s: its setup file starts in %s and the arms table in %d (column start_year; blank is %d)",
+               arm$arm, setup_year, start_year, CHAIN_FIRST), call. = FALSE)
+# nor may an arm_args() setup set it behind the table's back (sv_read_arms() refuses it for the other form)
+if ("nystrt" %in% names(unlist(unname(extra$params), recursive = FALSE)))
+  stop(sprintf("arm %s: its setup file sets nystrt; give the year in the arms table's start_year", arm$arm), call. = FALSE)
+
+# the state the arm starts from: the deck's of January 1983, or the census chain's of
+# the December before, checked against the chain's own record (chain.R, take_state())
+state <- NULL
+if (start_year > CHAIN_FIRST)
+  state <- take_state(start_year, as.integer(arm$resolution), chain_inputs(arm$build, as.integer(arm$resolution), tree),
+                      file.path(runs_dir, "_state"))
+
 
 
 # Run ------------------------------------------------------------------------
 
 if (layout == "out") {
+  extra$start_year <- NULL
+  if (! is.null(state)) extra <- c(extra, list(start_year = start_year, spinup_from = state$dir))
   config <- do.call(sv_config,
                     c(list(scenario    = arm$arm,
                            seed        = if (is.na(arm$seed)) NULL else arm$seed,
@@ -135,30 +179,48 @@ if (layout == "out") {
   # runs/gh/<arm>/_arms_in/ (a name that does not start with the arm's, so it is never taken for the run
   # folder), read and validated by sv_read_arms(), run by sv_run_arms() into
   # runs/gh/<arm>/<arm>/. A blank seed cell is the deck's own iseed, written
-  # out because the arm runner needs a seed. The executable is the one this
-  # job's tree built (SAV_EXE_ROOT), as a path relative to the repo root.
-  stopifnot("arm_spec() must give start_year" = ! is.null(spec$start_year),
-            "arm_spec() must give edits (a data frame, possibly with no rows)" = is.data.frame(spec$edits),
+  # out because the arm runner needs a seed. The arm runner reads parm/, gis/, statesv/
+  # and the executable under one root, so the arm gets a root of its own,
+  # runs/gh/<arm>/_root/, with its start state and the executable this job's tree
+  # built (SAV_EXE_ROOT) in it.
+  stopifnot("arm_spec() must give edits (a data frame, possibly with no rows)" = is.data.frame(spec$edits),
             "arm_spec() edits need the columns op, file, key, value" =
               identical(sort(names(spec$edits)), c("file", "key", "op", "value")))
   seed <- if (is.na(arm$seed)) {
     as.integer(sv_get_parm(sv_read_parm(file.path(root, "parm/simcon.prm")), "iseed"))
   } else as.integer(arm$seed)
-  exe_rel <- substring(normalizePath(exes[[arm$build]], winslash = "/"), nchar(root) + 2L)
-  stopifnot("the executable must lie under the repo root" =
-              startsWith(normalizePath(exes[[arm$build]], winslash = "/"), paste0(root, "/")))
+  arm_root <- file.path(runs_dir, "_root")
+  unlink(arm_root, recursive = TRUE)
+  exe_rel  <- if (arm$build == "prod") "build/sav6.exe" else "build_checked/sav6.exe"
+  for (d in c("statesv", "cand", dirname(exe_rel), "tools/gh")) dir.create(file.path(arm_root, d), recursive = TRUE)
+  copied <- c(file.copy(file.path(root, c("parm", "gis")), arm_root, recursive = TRUE),
+              file.copy(exes[[arm$build]], file.path(arm_root, exe_rel)))
+  # a replace_file edit may name a file sent beside the setup file
+  if (dir.exists("tools/gh/setup")) copied <- c(copied, file.copy("tools/gh/setup", file.path(arm_root, "tools/gh"), recursive = TRUE))
+  state_from <- if (is.null(state)) file.path(root, "statesv", sprintf("statesvout%d", arm$resolution))
+                else file.path(state$dir, "statesvout")
+  copied <- c(copied, file.copy(paste0(state_from, c(".bin", ".hdr")),
+                                file.path(arm_root, "statesv", sprintf("statesvout%d%s", arm$resolution, c(".bin", ".hdr")))))
+  if (! all(copied)) stop(sprintf("arm %s: its root could not be filled", arm$arm), call. = FALSE)
+  # the arm's own removals and other management actions, as its mgmt_actions.prm
+  if (! is.null(spec$actions)) {
+    sv_write_mgmt_actions(spec$actions, file.path(arm_root, "cand/mgmt_actions.prm"),
+                          header = sprintf("%s: the management actions of its setup file", arm$arm))
+    spec$edits <- rbind(spec$edits[, c("op", "file", "key", "value")],
+                        data.frame(op = "replace_file", file = "mgmt_actions.prm", key = "", value = "cand/mgmt_actions.prm"))
+  }
   in_dir <- file.path(runs_dir, "_arms_in")
   dir.create(in_dir, showWarnings = FALSE)
   df_in <- data.frame(arm = arm$arm,
                       experiment = if (is.null(spec$experiment)) "gh_run" else spec$experiment,
                       role = "matched_control", control = "",
-                      resolution = arm$resolution, start_year = spec$start_year,
-                      months = arm$months, seed = seed, exe = exe_rel, prediction = "",
+                      resolution = arm$resolution, start_year = start_year,
+                      months = arm$months, seed = seed, exe = arm$build, prediction = "",
                       note = if (is.null(spec$note)) "" else spec$note)
   df_edits <- data.frame(arm = rep(arm$arm, nrow(spec$edits)), spec$edits[, c("op", "file", "key", "value")])
   write.csv(df_in, file.path(in_dir, "arms.csv"), row.names = FALSE)
   write.csv(df_edits, file.path(in_dir, "arm_edits.csv"), row.names = FALSE)
-  arms_in <- sv_read_arms(in_dir, root = root)
+  arms_in <- sv_read_arms(in_dir, root = arm_root)
 
   time_start <- Sys.time()
   res_arms   <- sv_run_arms(arms_in, names = arm$arm, runs_dir = runs_dir, quiet = TRUE)
@@ -195,12 +257,26 @@ df_time$finished <- finished
 df_time$job <- job
 df_time$cpu <- read_cpu()
 df_time$layout <- layout   # out: sv_run(); arm: sv_run_arms() (E-12)
-write.csv(df_time, file.path(runs_dir, "TIMES.csv"), row.names = FALSE)
+
+# the run's own folder
+run_dir <- list.dirs(runs_dir, recursive = FALSE)
+run_dir <- run_dir[startsWith(basename(run_dir), arm$arm)][1]
+
+# the state the run started from (W-13): the md5 of the copy in the run's own folder, which is
+# what the model read, and the key of the chain that made it ("deck": the committed state)
+state_read <- file.path(run_dir, if (layout == "out" || ! finished) "statesv" else "config/statesv", "statesvout.bin")
+df_time$start_year <- start_year
+df_time$state_md5  <- unname(tools::md5sum(state_read))
+df_time$state_key  <- if (is.null(state)) "deck" else state$link$key
+if (! is.null(state)) {
+  if (finished && ! identical(df_time$state_md5, state$link$state_md5))
+    stop(sprintf("arm %s read the state %s, not the chain's %s", arm$arm, df_time$state_md5, state$link$state_md5), call. = FALSE)
+  # what the key stands for, line by line
+  invisible(file.copy(state$inputs, file.path(runs_dir, "STATE_INPUTS.csv"), overwrite = TRUE))
+}
 
 # md5 of each output file, so two runs can be compared without downloading them.
 # runtime.out is left out: it holds timings and differs between any two runs.
-run_dir   <- list.dirs(runs_dir, recursive = FALSE)
-run_dir   <- run_dir[startsWith(basename(run_dir), arm$arm)][1]
 # the outputs are under out/ (arm_args() or no setup) or native/ (arm_spec())
 out_sub   <- if (layout == "out") "out" else "native"
 out_files <- list.files(file.path(run_dir, out_sub), recursive = TRUE)
@@ -217,10 +293,26 @@ fingerprint <- unname(tools::md5sum(md5_list))
 
 # a third column says whether the file is in the artifact: FALSE for the files
 # the upload column leaves out (their md5 is still listed, for comparison)
-df_md5$uploaded <- ! out_files %in% not_uploaded
+chosen <- choose_uploads(out_files, upload, arm$resolution)
+df_md5$uploaded <- chosen$up
+# names in the upload cell that no output has: the job ends red, and fetch_batch.R says so
+df_time$not_written <- paste(chosen$absent, collapse = ";")
+write.csv(df_time, file.path(runs_dir, "TIMES.csv"), row.names = FALSE)
 # a fourth column names the folder the files are in, for fetch_batch.R (E-12)
 df_md5$folder <- rep(out_sub, nrow(df_md5))
 write.csv(df_md5, file.path(runs_dir, sprintf("MD5_%s.csv", arm$arm)), row.names = FALSE)
+
+# gather what the artifact holds under runs/gh_up/<arm>/ (hard links, so nothing is copied)
+up_dir    <- file.path(root, "runs/gh_up", arm_name)
+all_files <- list.files(runs_dir, recursive = TRUE, all.files = TRUE)
+keep      <- choose_artifact(all_files, basename(run_dir), out_sub, out_files[df_md5$uploaded], finished)
+for (f in all_files[keep]) {
+  to <- file.path(up_dir, f)
+  dir.create(dirname(to), recursive = TRUE, showWarnings = FALSE)
+  unlink(to)
+  if (! suppressWarnings(file.link(file.path(runs_dir, f), to)) && ! file.copy(file.path(runs_dir, f), to))
+    stop("could not gather ", f, " for the artifact", call. = FALSE)
+}
 
 print(df_time)
 cat(sprintf("%d output files (%d not uploaded), fingerprint %s\n",
@@ -237,6 +329,10 @@ if (nzchar(summary_file)) {
 
 # fail the job, after the times and fingerprints are written (they are uploaded
 # either way), when the model did not finish
+if (length(chosen$absent)) {
+  message("NOT WRITTEN BY THE RUN, though the upload cell names it: ", paste(chosen$absent, collapse = ", "))
+  if (finished) quit(status = 1)
+}
 if (! finished) {
   reason <- if (is.null(result$verdict$reason)) "no verdict from sv_run()" else result$verdict$reason
   message("RUN FAILED: ", reason)

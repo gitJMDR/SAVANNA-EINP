@@ -5,9 +5,11 @@
 # tools/gh/setup/<file>, an R file that defines arm_args(arm) or arm_spec(arm).
 # upload: blank leaves out/image1.img and out/image2.img out of a 100 m arm's
 # artifact and keeps them for a 500 m arm; all keeps them; no_images leaves them
-# out. Their md5 stays in MD5_<arm>.csv either way. Any other value stops the batch.
+# out; file names separated by ; keep those outputs only. Their md5 stays in MD5_<arm>.csv
+# either way. Any other value stops the batch.
 # source (optional): blank, or candidate / control in a batch with a candidate source.
-# job (optional): arms with the same value run side by side in one job, two at most.
+# job (optional): arms with the same value run side by side in one job, four at most.
+# start_year (optional): blank for 1983; a later year starts from the census chain.
 # These three rows are the identity arms (rule 3 of section 7 of
 # docs/rules/model_run_tickets.md).
 arm,build,resolution,months,seed,setup,upload
