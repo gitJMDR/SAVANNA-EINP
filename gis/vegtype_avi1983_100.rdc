@@ -1,0 +1,42 @@
+file format : IDRISI Raster A.1
+file title  : 
+data type   : integer
+file type   : binary
+columns     : 119
+rows        : 229
+ref. system : us83tm12
+ref. units  : m
+unit dist.  : 1.0000000
+min. X      : 370716.0000000
+max. X      : 382616.0000000
+min. Y      : 5930443.0000000
+max. Y      : 5953343.0000000
+pos'n error : unknown
+resolution  : 100
+min. value  : 0
+max. value  : 14
+display min : 0
+display max : 14
+value units : unspecified
+value error : unknown
+flag value  : none
+flag def'n  : none
+legend cats : 14
+code      1 : Lichen
+code      2 : Horsetail
+code      3 : Labrador tea - subhygric
+code      4 : Labrador tea / Horsetail
+code      5 : Bog
+code      6 : Poor fen
+code      7 : Rich fen
+code      8 : Grassland-shrubland
+code      9 : Marsh/Cattail
+code     10 : Anthropogenic
+code     11 : Labrador tea - mesic
+code     12 : Low-bush cranberry
+code     13 : Grassland
+code     14 : Poplar/dogwood/current/fern
+lineage     : This file was created by the OVERLAY module with the command line:
+lineage     : 7*C:\projects\Elk_Island 2020\GIS\DEP_UTM\DEP_Ecosite_IndicatorSpecies\NOBIGNUMS_NEW_INT.rst*C:\projects\Elk_Island 2020\GIS\DEP_UTM\DEP_Ecosite_IndicatorSpecies\VEGTYPESNEW_BIGNUMS_MINUS32000_PLUS1_RCL_NEW.rst*C:\projects\Elk_Island 2020\GIS\DEP_UTM\DEP_Ecosite_IndicatorSpecies\Vegtypenew_final.rst
+lineage     : This file was created by the CONVERT module with the command line:
+lineage     : 1*C:\projects\Elk_Island 2020\GIS\DEP_UTM\DEP_Ecosite_IndicatorSpecies\Vegtypenew_final.rst*C:\projects\Elk_Island 2020\GIS\DEP_UTM\DEP_Ecosite_IndicatorSpecies\Vegtypenew_final.rst*1*2*2

@@ -1,0 +1,63 @@
+1, 15               /nsevt,nptyp - number of fire sevs, plant types on file (Note-order of species must be same as on plfile.prm, nsev cannt be >2 if ifuel=1 or >3 if ifuel=0
+2 /4                  /ifiremod - 1-none , 2-based on sev. class, 3-based on fuel biomass, 4-based on fire model
+1. / fburn - fraction of grid cells burnt by sev class if no fire model
+1                  /itreemort - kind of treemort/topkill model 1-function,2-Ryan model
+1                  /ilittrcmb - kind of litter combustion model 1-fraction by severity class, 2-VanWagner model
+3. //scrchhtclass - scorch ht (m) for each severity class
+2. //flamehtclass - flame ht (m) for each severity class
+.15 /.08           /fcmbnash - fraction of combusted N to ash (leach to soil mineral N)   
+.06                /fcmbcash - fraction of combusted C to ash (charcoal, not litter)
+1.                 /fltrcmb - fraction of surface litter combusted for each severity type (1 here)
+.98                /fcrscmb - fraction of surface coarse litter combusted for each severity type
+.98         /grass  /lfloss - fraction of leaf combusted for each severity type
+.05                /frdth - prop plants dying for each severity type 
+.98         /wetgrass  /lfloss - fraction of leaf combusted for each severity type
+.05                /frdth - prop plants dying for each severity type
+.98         /forb  /lfloss - fraction of leaf combusted for each severity type
+.05                /frdth - prop plants dying for each severity type 
+6*.75       /hazel  /firesckr - number suckers or resprouts per topkilled plant, 6 size classes
+6*0.               /firegrm - number of fire-stimulated established plants per pre-fire tree 
+0.,0.,.5,1.        /frdr - fraction topkill as a function of fraction of crown that burns or is scorched 
+1                  /icrownburn if=1, fraction of crown burnt is 100% if flame ht reaches bottom of crown, if=0, fraction crown burnt depends on flame ht
+6*.5       /willow /firesckr - number suckers or resprouts per topkilled plant, 6 size classes
+6*0.               /firegrm - number of fire-stimulated established plants per pre-fire tree 
+0.,0.,.5,1.        /frdr - fraction topkill as a function of fraction of crown that burns or is scorched
+1                  /icrownburn if=1, fraction of crown burnt is 100% if flame ht reaches bottom of crown, if=0, fraction crown burnt depends on flame ht
+6*.75      /other shrub /firesckr - number suckers or resprouts per topkilled plant, 6 size classes
+6*0.               /firegrm - number of fire-stimulated established plants per pre-fire tree 
+0.,0.,.5,1.        /frdr - fraction topkill as a function of fraction of crown that burns or is scorched
+1                  /icrownburn if=1, fraction of crown burnt is 100% if flame ht reaches bottom of crown, if=0, fraction crown burnt depends on flame ht
+6*0.25     /dogwood /firesckr - number suckers or resprouts per topkilled plant, 6 size classes
+6*0.               /firegrm - number of fire-stimulated established plants per pre-fire tree 
+0.,0.,.5,1.        /frdr - fraction topkill as a function of fraction of crown that burns or is scorched
+1                  /icrownburn if=1, fraction of crown burnt is 100% if flame ht reaches bottom of crown, if=0, fraction crown burnt depends on flame ht
+6*0.25     /labtea /firesckr - number suckers or resprouts per topkilled plant, 6 size classes
+6*0.               /firegrm - number of fire-stimulated established plants per pre-fire tree 
+0.,0.,.5,1.        /frdr - fraction topkill as a function of fraction of crown that burns or is scorched
+1                  /icrownburn if=1, fraction of crown burnt is 100% if flame ht reaches bottom of crown, if=0, fraction crown burnt depends on flame ht
+6*1.0       /aspen /firesckr - NET suckers per topkilled plant, 6 size classes. D-62 (notes/39): a NET recruitment multiplier into the persistent stem count tnum, with no sucker self-thinning, so firesckr>1 means every fire more than replaces the stems it kills = geometric growth under repeated fire. D-44 raised it .75->2.0 citing gross first-year sucker densities (1e4-1e5/ha), but those self-thin ~99% and are NOT what this parameter means. At 2.0 a 15-yr burn regime drove grassland canopy cover to 109-114% (physically impossible). 1.0 = exact replacement at full reserves and moderate severity; the suckering engine (isuckmodl, suckering.prm) then modulates DOWN for depleted reserves, surviving overstory, and severity. Under 15-yr burns this halves the encroachment rate rather than halting it - matching EINP's own finding that prescribed fire is insufficient to halt encroachment.
+6*.0               /firegrm - number of fire-stimulated established plants per pre-fire tree 
+0.,0.,.5,1.        /frdr - fraction topkill as a function of fraction of crown that burns or is scorched
+1                  /icrownburn if=1, fraction of crown burnt is 100% if flame ht reaches bottom of crown, if=0, fraction crown burnt depends on flame ht
+6*0.0      /spruce/firesckr - number suckers per topkilled plant, 6 size classes
+6*.0               /firegrm - number of fire-stimulated established plants per pre-fire tree 
+0.,0.,.5,1.        /frdr - fraction topkill as a function of fraction of crown that burns or is scorched
+1                  /icrownburn if=1, fraction of crown burnt is 100% if flame ht reaches bottom of crown, if=0, fraction crown burnt depends on flame ht
+.98         /shadegrass  /lfloss - fraction of leaf combusted for each severity type
+.02                /frdth - prop plants dying for each severity type 
+.98         /shadeforb  /lfloss - fraction of leaf combusted for each severity type
+.02                /frdth - prop plants dying for each severity type 
+.98         /cattail  /lfloss - fraction of leaf combusted for each severity type
+.05                /frdth - prop plants dying for each severity type
+.98         /invasivegrass  /lfloss - fraction of leaf combusted for each severity type
+.05                /frdth - prop plants dying for each severity type 
+.98         /invasiveforb  /lfloss - fraction of leaf combusted for each severity type
+.05                /frdth - prop plants dying for each severity type 
+
+
+
+
+
+
+
+           

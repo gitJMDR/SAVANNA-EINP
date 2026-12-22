@@ -1,0 +1,35 @@
+3./YNP /1.5                              /rmltsn max melt rate (mm/deg. C/day)
+0.,1.,5.,0. /YNP/-1.,1.,2.,0.            /pnsntmp - fraction of precip that is snow vs. temperature
+0.,-1.                                   /tmltmnit,tmltmnday - mean temperature above which melting occurs, nite and day
+0.,0.,5.,1. /YNP/0.,0.,5.,1.             /etsnwev - fraction of PET to evaporate from snowpack vs temperature
+1                                        /isnowden - flag chosing to make snow density a function of month and SWE (1) or temperature (0)
+.174,.185,.2,.217,.312,.357,.357,.357,.156,.159,.164,.167 /YNP mmwat/mmsnow inverse of msnow/mmwater=5.8,5.4,5.0,4.6,3.2,2.8,2.8,2.8,6.4,6.3,6.1,6.0/ snowdenmon - mm snow/mm water for each month from Farnes et al. 1999
+0.,1.,254.,1.4,762.,1.72,1270.,1.88 /YNP /sdnswe - multiplier on snowden as f(mm snow water) from Farnes et al. 1999
+-5.,.15,5.,.3                            /sdntmp - snow density (mm water/mm depth) vs. temperature
+0 /2 /0                                        /iredissnow - flag 0-do not redistribute or modify snow fall, 1-blow and then redistribute snow using snwredisasp etc and redistribute in watersheds using TSI, 2- modify snowfall using slpaspmod (Farnes modifiers) and the parameters below
+90.,1.,180.,.8,315.,1.5,360.,1.,360.,1.  /snwredisasp -fraction of snow that blows off as f(aspect degrees) 
+0.,1.,45.,1.5                            /snwredisslp - multiplier of snwredisasp as f(slope, degrees)
+.007,.0082,0.,-.007,-.0115,-.0155,-.0222,-.0155,-.0155,0.,.0047,.005 /slpaspmod - slope of effect of slope on snow, for aspect classes of 5-45,45-75,75-105,105-135,135-165,165-195,195-225,225-255,255-285,285-315,315-345,345-15
+.2                                       /slpaspmodmx - maximum fraction  of precip that can be added with slpaspmod
+0                                        /indcrst - 0 if synchronous, 1 if independent crusting among cells
+12*0. /2*.055,9*0.,.055                         /based on 5 events per 31 yrs (70-00)   //pcrustm - prob of crusting per month, for each month of year - note that prob of crust in a year is the sum of the montly probabilites, eg. .033+.033+.033+.033=.1 per year
+-20.,0.,-2.,0.,1.,0.,4.,0.,16.,0./-20.,1.,-2.,1.,1.,1.,4.,1.,16.,0.        /pcrustt effect of temp. on crust prob.
+0                                        /iprogcrust - flag set to 1 to program all snow crust events while random weather is not on, 0 to not use this option
+0 /3                                     /number of snow crust events to follow - only need one event per winter as once crusted it stays crusted
+1975 1              /winter of 74/75 /year and month of crusting event 1  
+1 0 1 1 0                             /flag herbivore species for whose range map will be crusted, if ranges overlap, it will crust other species ranges
+1975 11             /winter of 75/76  /year and month of crusting event 2  
+1 1 1 1 0                             /flag herbivore species for whose range map will be crusted, if ranges overlap, it will crust other species ranges
+1989 2              /winter of 88/89  /year and month of crusting event 3  
+1 0 1 0 0                             /flag herbivore species for whose range map will be crusted, if ranges overlap, it will crust other species ranges
+/
+Notes
+
+Option iredissnow =1
+ routine snowredist.f
+ parameters snwredisasp, snwredisslp  
+
+Option iredissnow =2
+ routine snowmodif.f (Farnes factors)
+ parameters slpasmmod, slpaspmodmx
+  

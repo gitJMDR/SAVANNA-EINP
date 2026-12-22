@@ -1,0 +1,66 @@
+file,kind,group_axis,units,description
+biom1.out,temporal,none,mean g/m2 over ecosystem,Annual precipitation; above- and below-ground NPP of herbs/shrubs/trees; annual and monthly consumption of herbs/shrubs/trees
+biom2.out,temporal,none,mean g/m2 over ecosystem,Monthly precipitation; monthly biomass of leaf/stem/CAG/root/dead-CAG/total-live+dead for herbs/shrubs/trees
+biom3.out,temporal,none,mean g/m2 over ecosystem,Total aboveground biomass of herbs/shrubs/trees; cumulative annual consumption by each consumer herd
+biocons.out,temporal,pfg,mean g/m2 over ecosystem,Total aboveground biomass and total consumption/offtake of each plant functional group
+nppcons.out,temporal,pfg,mean g/m2 over ecosystem,Total aboveground NPP and consumption/offtake of each plant functional group
+bio1-4.out,temporal,pfg_ambiguous,mean g/m2 where species occurs,"Biomass of leaf/stem/dead-shoot/root/crown/coarse-wood/coarse-root/reproductive/seed/fruit/N (per author: plant groups 1-4 drygrass,wetgrass,forb,hazel). NOTE: column labels in this deck are generic (UPGR-*); confirm the per-column species mapping before relying on it."
+bio5-8.out,temporal,pfg_ambiguous,mean g/m2 where species occurs,"Biomass components (per author: plant groups 5-8 willow,other-shrub,dogwood,labrador-tea). NOTE: column labels are generic; confirm per-column species mapping."
+bio9-12.out,temporal,pfg_ambiguous,mean g/m2 where species occurs,"Biomass components (per author: plant groups 9-12 aspen/poplar,spruce,shadegrass,shadeforb). NOTE: column labels are generic; confirm per-column species mapping."
+bio13-16.out,temporal,pfg_ambiguous,mean g/m2 where species occurs,Biomass components for plant-group slots 13-16 (beyond the 12 named Elk Island groups). Confirm contents against the SMS/author before use.
+bio17-20.out,temporal,pfg_ambiguous,mean g/m2 where species occurs,Biomass components for plant-group slots 17-20. Confirm contents against the SMS/author before use.
+bio21-24.out,temporal,pfg_ambiguous,mean g/m2 where species occurs,Biomass components for plant-group slots 21-24. Confirm contents against the SMS/author before use.
+decomp.out,temporal,none,mean gC/m2 and gN/m2 over system,Soil organic matter C and N in metabolic/structural litter and active/intermediate/slow pools; coarse-wood detrital C/N; surface litter biomass; system mineral N and plant N; system organic N in litter and soil organic matter (sysorgn: not total N since it excludes mineral/plant/coarse-wood N); N fluxes
+diagdec.out,temporal,none,gC/m2 and gN/m2 (diagnostic cell),Decomposition detail for the diagnostic cell: C/N in litter and SOM pools (surface=1/soil=2 index); lignin; temperature/water effects on decomposition; SOM C:N; soil temperature
+diagn.out,temporal,none,gN/m2 facet (diagnostic cell),Nitrogen state variables and flows on the diagnostic location: mineral N by layer; litter/SOM/coarse/plant/dead/total N; soil-plant-dead-litter-herbivore N fluxes; fixation/volatilization/leaching/retranslocation
+diagn2.out,temporal,none,gN/m2 (diagnostic cell),Total N on each facet of the diagnostic subarea and total N on the subarea
+pptsnfire.out,temporal,none,mm H2O; cm snow; km2 fire,System precipitation (annual/weekly/3-mo/12-mo); potential ET; snow depth and water content; fraction crusted; burned area; fire number and mean fire size
+streamfl.out,temporal,hydrounit,m3/s weekly; m3 annual; mm baseflow,Streamflow in each hydrological unit (weekly rate and annual total) and baseflow-pool water
+diag1.out,temporal,none,g biomass/m2 (facet or subarea per idiagcvr); ratios,Diagnostic cell/facet/plant-group detail: biomass components; C reserves; LAIs; cover; shoot mass; plant N; growth effects; shoot:root; target reserve concentrations
+diag2.out,temporal,none,days; N:B; mm H2O; cm; MJ/m2,"Diagnostic cell: leaf age; N concentrations; relative water contents; soil water by layer; water table; snow; PET; available water fractions; daylength; temperature; cloud; radiation; fuel moistures"
+diag3.out,temporal,none,g/m2/week; g/g,Diagnostic cell photosynthesis detail: N/temperature/water/light effects; stomatal conductance; photosynthetic rate; WUE; gross photosynthesis; maintenance/growth respiration; root exudation
+diag4.out,temporal,none,g/m2; mm; #/km2,Diagnostic location: above/below-ground NPP and consumption of the diagnostic species and of all plants; precipitation; LAI; shoot biomass; diagnostic consumer densities
+diag5.out,temporal,none,number of plants,Numbers of plants in each age/size class of the diagnostic species (woody species only)
+diag6.out,temporal,none,g/m2,Above- and below-ground biomass of each and all plant species/groups on the diagnostic location
+diag7.out,temporal,none,mm/yr stem; cm/yr crown,Diameter increments of the woody plants on the diagnostic location
+wdycvr.out,temporal,woody,cover fraction of grid-cell,Canopy and root-zone cover fraction (ecosystem mean) of trees/shrubs/total-woody/overstory/understory shrubs and of each and all woody species
+woodypop.out,temporal,woody,#/km2 (ecosystem mean),Population densities of all woody species: total and for each woody species
+treesiz.out,temporal,treesize,#/ha and g/plant,Tree densities and mean sizes in each age/size class
+shrubsiz.out,temporal,shrubsize,#/ha and g/plant,Shrub densities and mean sizes in each age/size class
+enbudgt.out,temporal,herd,index/ratio,For each and all consumer herds: body condition index; gestation-period condition; energy balance (Ebalr: month-to-date ratio of metabolizable energy intake to requirement; the last line of each month is the value the population routine uses for energy-balance deaths); metabolic energy intake; metabolic energy use
+intake.out,temporal,herd,% body wt/day; g/m2,Per consumer herd: intake rate; diet digestibility; forage biomass; snow effect on intake; functional response for green-herb/woody-CAG/dead-herb/fine-woody
+forage.out,temporal,herd,g/m2,Forage biomass of herbaceous/woody-CAG/woody-leaf/woody-stem available to each consumer herd
+diet1.out,temporal,plant_by_herd,proportion,Proportions of plant-species groups in the diets of each diagnostic consumer herd; season 1 (winter Oct-Apr per mondietout/maccumcon)
+diet2.out,temporal,plant_by_herd,proportion,Proportions of plant-species groups in the diets of each diagnostic consumer herd; season 2 (summer May-Sep per mondietout/maccumcon)
+pop.out,temporal,herd,number and #/km2,Total population size; number culled; density; number held off the system; for each and all consumer herds
+diagpop.out,temporal,none,number; index; cm; deg C,Population-dynamics detail for diagnostic consumer herd 1: age/sex breakdown; births; deaths by age/sex; culls; condition; gestation condition; newborn:adult-female ratio; snow; temperatures
+ratios.out,temporal,herd,ratio to adult females,Ratios to adult females of newborns/yearling-males/adult-males for each consumer herd
+diagpred.out,temporal,none,#/km2; rates,Predator-submodel diagnostics: predator density/number; r; lambda; K; prey biomass density; consumption; prey/predator age-sex breakdown
+predator.out,temporal,none,number; kg/predator/day,Predator submodel by month: predator number and prey biomass density per predator group; consumption (Conskg) per predator group in kg of edible prey per predator per day (capped at the species' maximum intake; 0 when the group has no animals); kills (Kill) of each prey herd per predator species in animals summed over the species' groups and accumulated over the calendar year (the December row holds the annual total; the count restarts in January)
+herdledger.out,temporal,herd,animals (fixed is 0/1),"Herd ledger, one record per herd per month: herd size at the start and end of the month; births; deaths by cause (age, body condition, energy balance: each class booked to the cause with the largest rate) and from the parasite burden; newborns lost to the burden fecundity multiplier; predator kills applied as whole animals (kills_expected, the expected kill reported in predator.out, is information only and includes a compensatory share never taken from the herd); management removals; moved in and out (transfers, immigration, legacy holding and release); imposed (a direct overwrite of the herd size, chiefly the population file for fixed herds each January); and the residual, zero when the month closes. Written after the predators act, so for a dynamic herd pop.out is n_end plus the applied kills. Read with sv_read_herd_ledger(); check with sv_check_herd_ledger()"
+val1.out,temporal,none,g/m2,Observed-vs-simulated live leaf biomass at validation sites
+val2.out,temporal,none,g/m2,Observed-vs-simulated dead leaf biomass at validation sites
+val3.out,temporal,none,g/m2,Observed-vs-simulated total aboveground biomass at validation sites
+val4.out,temporal,none,N:B ratio,Observed-vs-simulated N concentration (N:B) of aboveground biomass at validation sites
+val5.out,temporal,none,mm,Observed-vs-simulated snow water at validation sites
+multirun1.out,temporal,none,various,"Multi-run sweep summary (Run,Year prefix): precipitation; herb/shrub/tree ANPP and offtake; peak biomass by species"
+multirun2.out,temporal,none,various,"Multi-run sweep summary (Run,Year prefix): precipitation; runoff; peak biomass, ANPP, consumption, herd-density indices"
+image1.img,spatial,mixed,see hdr labels,"Spatial monthly stack: precipitation; tree/shrub cover; total green; herb/shrub/tree green leaf; snow depth; herb roots; available soil water; cumulative offtake and ANPP; herb live+dead; woody CAG; surface/belowground litter C; mean temperature; cumulative grazing pressure (AUM); density of each herd (#/km2*10)"
+image2.img,spatial,pfg,kg/ha (see hdr),Spatial monthly stack: ANPP and offtake of each plant species/group
+image3.img,spatial,herd,see hdr,Spatial stack: effects of environmental variables (e.g. snow/forage) on consumer distributions (only if imgcon on)
+image4.img,spatial,none,cm flame length,Spatial fire maps (only if imgfire on)
+image5.img,spatial,none,see hdr,Spatial diagnostic stack: effects of environmental variables on plant growth (only if imgplnt on)
+prtreekill.out,text,none,proportion,Text report: proportions of woody plants browsed/killed and branches killed by species and year
+treekilltot.out,text,none,number,Text report: total numbers of woody plants killed by species and year (consumer species hard-coded in svland.f)
+diagrpt.out,text,none,various,Text report: detailed diagnostic-cell outputs (NPP/biomass; full water balance; per-species water use; tree/shrub numbers and growth by age/size)
+locs.out,text,none,id/elev/slope/aspect,Reference text: row/col/subarea/facet pointers and soil/veg/elevation/slope/aspect for every grid-cell
+dlocs.out,text,none,row/col,Reference text: row and column of the diagnostic grid-cell
+runtime.out,text,none,seconds,Wall-clock time taken to run the simulation
+nppcell.out,text,none,g/m2 and mm,Space-delimited per-grid-cell annual NPP and precipitation (handled with the spatial step)
+wdybio.out,text,none,area and density,Text report: areas and biomass densities for woody plants
+conhisto.out,text,none,counts,Consumption histogram blocks
+diversity.out,text,none,index,Diversity metrics (empty unless enabled)
+anmask.out,text,none,number and area,Animal-mask category populations/areas (empty unless ioutanmask on)
+ledger_c.out,temporal,scope,g C/m2 (per m2 of simulated area; of the cell for hand-budget rows),"Carbon audit ledger (A-13, notes/153), written only when ledger.prm is in the parameter folder (sv_config(ledger = ...)): per weekly step, one landscape row and, per hand-budget cell, a row per facet and a cell row; every carbon pool, every booked amount and the residuals COMPLETE, CLOSE and MODEL. Columns in inst/extdata/ledger_columns_c.csv. Read with sv_read_ledger(); check with sv_check_ledger()"
+ledger_n.out,temporal,scope,g N/m2 (per m2 of simulated area; of the cell for hand-budget rows),"Nitrogen audit ledger (A-14, notes/154), written only when ledger.prm is in the parameter folder and its accounts include n: rows as ledger_c.out; every nitrogen pool, every booked amount and the residuals. Columns in inst/extdata/ledger_columns_n.csv. Read with sv_read_ledger(account = ""n"")"
+ledger_w.out,temporal,scope,mm (over the simulated area; over the cell for hand-budget rows),"Water audit ledger (A-14, notes/154), written only when ledger.prm is in the parameter folder and its accounts include w: rows as ledger_c.out; soil water, snow and water in transit, every booked amount and the residuals. Columns in inst/extdata/ledger_columns_w.csv. Read with sv_read_ledger(account = ""w"")"

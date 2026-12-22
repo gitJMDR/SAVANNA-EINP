@@ -1,0 +1,17 @@
+10                              // nhrd - number of herds/populations on this file
+.2,.05,.05,.35,.35              // initial age/sex distribution - north (plains) bison- based roughly on Fig 11 Blyth&Hudson
+.2,.05,.05,.35,.35              // initial age/sex distribution - south (wood) bison- based roughly on Fig 15 Blyth&Hudson
+.15,.05,.05,.55,.2              // initial age/sex distribution - north elk- based roughly on 1980-1985 numbers on p126 Blyth&Hudson
+.15,.05,.05,.55,.2              // initial age/sex distribution - south elk- based roughly on 1980-1985 numbers on p126 Blyth&Hudson
+.15,.05,.05,.40,.35             // initial age/sex distribution - north deer- no data  in Blyth&Hudson
+.15,.05,.05,.40,.35             // initial age/sex distribution - south deer- no data  in Blyth&Hudson
+.24,.08,.06,.31,.31             // initial age/sex distribution - north moose p113 Blyth&Hudson, Blood(1973)
+.24,.08,.06,.31,.31             // initial age/sex distribution - south moose p113 Blyth&Hudson, Blood(1973)
+.332,.166,.166,.166,.166        // initial age/sex distribution - north beaver
+.332,.166,.166,.166,.166        // initial age/sex distribution - south beaver
+0   //by year                   // ipopin - flag:  animal population data input by month (1) or year (2) or constant (0) using first line on animal population input data file
+0   //total numbers             // ihdens - flag:  animal population input data units  1- densities #/km2, 0 - total #s
+0                               // ipopmult	- flag to add an option to apply a multiplier to the data for each population			
+1. 1. 2*0. 6*1. /4*1.5 4*1.5 2*1. /2*1 2*1 4*1 2*1  // 10*1.                             // hpopmult - multipliers for ipopmukt
+3000  /year of change from next value to subsequent value
+571  341  725  305  159  105  175  175 2500  1000  / mean values in data 1983-2019

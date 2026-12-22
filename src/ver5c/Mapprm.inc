@@ -1,0 +1,11 @@
+      namelist /mapprm/
+     -mapfmt,nsbs,ivegmaps,itreecovtypemap,
+     -ihbmap,ihbmapunder,itrcvmap,ishcvmap,isoilfertmap,
+     -itrhtmap,ishhtmap,iregionmap,
+     -ioutmask,outmask,ioutanmask,idtanmask,irunmask,
+     -elevmap,slopemap,aspectmap,vegmap,herbmap,treecovtypemap,
+     -soilmap,subarmap,treehtmap,shrubhtmap,trcancvmap,shcancvmap,
+     -herbundermap,soilfertmap,pptmap,outmask,anmaskmap,zonemap,tmimap,
+     -nfires,nfyear,nfmnth,nfweek,firefl,ipptdomain,pptdomainmap,
+     -iredisrunoff,ihydro,hydunitmap,tsimap,tsimxsnw,istrmflwout,
+     -igeotherm,geothermmap,runmask,cullmap,regionmap

@@ -1,0 +1,51 @@
+15 / /    number veg types on file  
+1 //      ishbcovunits   abundance data are- 1 canopy cover (% absolute cover)
+1 //      ishbsizunits       1 means shrub size data are mm ht, 2 means mm stem diam, 3 means m crown diam
+       1       1       0       3      0    0          0       0            6             0           0                 lichen         upland
+       2       0       2       3      0    0          0       5            6             7           0                 horsetail      lowland
+       3       0       2       3      0    0          0       0            6             0           8                 labtea         lowland
+       4       0       2       3      0    0          0       0            6             0           8                 labtea horsetailowland
+       5       0       2       3      0    0          0       0            6             0           8                 bog            lowland
+       6       0       2       3      0    0          0       5            6             0           8                 poor fen       lowland
+       7       0       2       3       0       0       0       5       6       0       8   rich fen lowland
+       8       0       2       3      0    0          0       0            6             0           0                 grass/shrub    lowland
+       9       0       13      0      0    0          0       5            0             7           0                 marsh/cattail  lowland
+      10       1        0      3      0    0          0       0            6             0           0                 anthro         upland
+      11       1        0      3      0    0          0       0            6             0           8                 labtea mesic   upland
+      12       1        0      3      0    0          4       5            6             0           0                 lowbush cran   upland
+      13       1        0      3      0    0          0       0            6             0           0                 grassland      upland
+      14       1        0      3      0    0          4       5            6             7           0                 poplar/dogwood upland
+      15       0       2       3      0    0          0       0            6             0           8                 water          lowland
+/Abundances by bin # 1-uplgrass 2-wetgrass 3-forb  4-invgram 5-invforb 6-hazel 7-willow  8-other shrub  9-dogwood   10-lab tea
+       1      2.0       0      1.9     0    0        0       0          100             0           0              	lichen         upland
+       2       0      2.9     12.7     0    0        0      48           44             7           0              	horsetail      lowland
+       3       0       .1      1.0     0    0        0       0           50             0          50              	labtea         lowland
+       4       0       .1      1.0     0    0        0       0            0             0         100              	labtea horsetailowland
+       5       0       1.      1.      0    0        0       0           50             0          50              	bog            lowland
+       6       0      9.3      2.3     0    0        0      20           45             0          35                   poor fen       lowland
+       7   0.0   25.8   2.5   0.0   0.0   0.0   55.0   35.0   0.0   10.0   	rich fen       lowland
+       8       0    129.6      9.2     0    0        0       0          100             0           0              	grass/shrub    lowland
+       9       0    400.       0.      0    0        0       4            0             29          0              	marsh/cattail  lowland
+      10      1.5       0      1.5     0    0        0       0          100             0           0              	anthro         upland
+      11       0        0      7.5     0    0        0       0           50             0          50              	labtea mesic   upland
+      12   37.8   0.0   19.2   0.0   0.0   43.0   2.0   52.0   0.0   0.0   	lowbush cran   upland
+      13     37.8       0     19.2     0    0        0       0          100             0           0              	grassland      upland
+      14   5.8   0.0   11.2   0.0   0.0   2.0   4.0   86.0   8.0   0.0   	poplar/dogwood upland
+      15       0  0  0  0  0  0  0  0   0  0            	
+/woody size data (ht or crown diam)  6-hazel 7-willow  8-other shrub  9-dogwood   10-lab tea
+       1                               0       0           90             0           0                 lichen         upland
+       2                               0    1900         1020           2000          0                 horsetail      lowland
+       3                               0       0          350             0         350                 labtea         lowland
+       4                               0       0            0             0         350                 labtea horsetailowland
+       5                               0    1900          350             0         350                 bog            lowland
+       6                               0       0          262             0         350                 poor fen       lowland
+       7                               0    1900            0             0           0                 rich fen       lowland
+       8                               0       0         1000             0           0                 grass/shrub    lowland
+       9                            1000       0         1120           2000          0                 marsh/cattail  lowland
+      10                               0       0         1000             0           0                 anthro         upland
+      11                               0       0          350             0         350                 labtea mesic   upland
+      12                            1000       0         1370           2000          0                 lowbush cran   upland
+      13                               0       0         1000             0           0                 grassland      upland
+      14                            1000    1900          830           2000           0                 poplar/dogwood upland
+      15                               0    1900          350             0         350                 water          lowland
+

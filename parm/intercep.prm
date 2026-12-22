@@ -1,0 +1,20 @@
+15            //number of plant spp
+0.,1.,150.,.1 //elitrevap - soil litter effect on PET for bare soil evap. as f(litter mass), values as recommended in SPUR
+.0002 .0      //tlitintc - litter rain and snow intercept. - mm/g biomass - if 1mm/m2lai and 100g/m2 then 1mm/100g = .01
+ 1 .8 0        //plinterc -  upland grass - rain and snow intercept. coeff - mm/m2lai/storm, woody  - mm/m2/storm
+ 2 .8 0        //plinterc -  wetland graminoids
+ 3 .8 0        //plinterc -  forbs
+ 4 .5 0        //plinterc - hazel shrubs
+ 5 .5 0        //plinterc - willow shrubs
+ 6 .5 0        //plinterc - other shrubs
+ 7 .3 0        //plinterc - dogwood shrubs
+ 8 .3 0        //plinterc - labtea shrubs
+ 9 .3 0        //plinterc - aspen and poplar trees
+10 .3 0        //plinterc - black spruce trees
+11 .8 0        //plinterc -  shade grass
+12 .8 0        //plinterc -  shade forb
+13 .8 0        //plinterc - cattail
+14 .8 0        //plinterc - invasive graminoid
+15 .8 0        //plinterc - invasive forb
+
+

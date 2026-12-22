@@ -1,0 +1,53 @@
+0 /4 /nsrcpop - number of source populations on the file
+  1 /npopsrc - index of source population - Northern
+  1,1949 /nmntrns,nyrtrns - mnonth and year to start transfers
+  12,1976 /nmntrnsend,nyrtrnsend - mnonth and year to end transfers
+  0.,1.,1.,0.5,1.,0.5,1.,0.5 /0.,1.,.8,0.,1.,0.,1.,0. /effcemm  - effect of condition on emmigration rate (likely similar to effect of condition on death rate)
+  2 /nsnkpop  - number of sink populations to follow
+     2 /npopsnk - index of sink population (Central)
+     5*.0055/5*.012/5*.014 /.009  /max monthly emmigration rate, by sex/age class to this sink pop
+     0 /npopsnk - index of sink population (emmigrate) - try turning this on instead of using culling
+     5*.0   /max monthly emmigration rate, by sex/age class to this sink pop
+  1 /npopsrc - index of source population - Northern
+  1,1977 /nmntrns,nyrtrns - mnonth and year to start transfers
+  12,3000 /nmntrnsend,nyrtrnsend - mnonth and year to end transfers
+  0.,1.,1.,0.5,1.,0.5,1.,0.5 /0.,1.,.8,0.,1.,0.,1.,0. /effcemm  - effect of condition on emmigration rate (likely similar to effect of condition on death rate)
+  2 /nsnkpop  - number of sink populations to follow
+     2 /npopsnk - index of sink population (Central)
+     5*.013/5*.014 /.009  /max monthly emmigration rate, by sex/age class to this sink pop
+     0 /npopsnk - index of sink population (emmigrate) - try turning this on instead of using culling
+     5*.0   /max monthly emmigration rate, by sex/age class to this sink pop
+  2 /npopsrc - index of source population - Central
+  2,1983  /nmntrns,nyrtrns - mnonth and year to start transfers
+  12,3000 /nmntrnsend,nyrtrns - mnonth and year to end transfers
+  0.,1.,1.,0.5,1.,0.5,1.,0.5   /effcemm  - effect of condition on emmigration rate (likely similar to effect of condition on death rate)
+  2 /nsnkpop  - number of sink populations to follow
+     1 /npopsnk - index of sink population - Northern bison
+     5*.006/5*.004 /max monthly emmigration rate, by sex/age class to this sink pop
+     0 /npopsnk - index of sink population (emmigrate) - try turning this on instead of using culling
+     5*.0   /max monthly emmigration rate, by sex/age class to this sink pop
+  3 /npopsrc - index of source population - Northern Elk
+  1,1949 /nmntrns,nyrtrns - mnonth and year to start transfers
+  12,3000 /nmntrnsend,nyrtrnsend - mnonth and year to end transfers
+  0.,1.,0.5,1.,0.5,1.,0.5,1. /0.,1.,1.,1.,1.,1.,1.,1.,1. / effcemm  - effect of condition on emmigration rate (likely similar to effect of condition on death rate)
+  1 /nsnkpop  - number of sink populations to follow
+     0 /npopsnk - index of sink population (emmigrate) - try turning this on instead of using culling
+      5*0/0.,.01,.1,0.,0./0.,.0055,.1,2*0/  /max monthly emmigration rate, by sex/age class to this sink pop
+
+
+
+
+
+This file parameterizes emmigration from one population to another.
+For each source there can be one or more sink populations.
+If the sink population is specified as 0, it means emmigrate to outside the system.
+
+
+Notes -
+Little if any diff in using effcemm straight line vs function of CI for elk outmigration.
+
+.009
+.004
+
+0 (1 to 2 1969on)
+.0015 (2 to 1, 1983on)

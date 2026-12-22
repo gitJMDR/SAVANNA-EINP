@@ -1,0 +1,174 @@
+ 6                   // nsp - Number of parameter blocks (usually species) on this file (herds/species are defined on consume.prm)
+ 1,0.8,1             // idnoise,xmnns,xmxns   -- Flag to Add Random Noise to Distributions Using a Multiplier();Minimum Multiplier for R
+ 0  // iuniform - if 1, impose a uniform distribution, overriding everything (for experimental purposes)
+ 2  // ihdfd   -flag to use forage biomass (1) and pforage function, or pref-weighted forage (2), or logistic (3) in Determining Herbivore Distribution
+ 1  // ihdme   - flag to use metabolic energy intake rate
+ 1  // ihdwt   -flag to use water distance (1) or distance and discharge (2)
+ 1  // ihdwc   -flag to use woody cover (tree and thicket)
+ 1  // ihdsl   -flag to use slope
+ 0  // ihdel   -flag to use elevation
+ 1  // ihdfc   -flag to use force
+ 0  // ihdzone - flag to use preference zones 
+ 0  // ihdpr   -flag to use preferred area
+ 1  // ihden   -flag to use density
+ 0  // ihdsnw  -flag to use snow
+ 1  // ihgreen -flag to use herbaceous green biomass
+ 0  // ihdead  -flag to use herbaceous dead biomass
+ 0  // ihtemp  -flag to use mean daily temperature
+ 0  // ihrngexp - flag to use range expansion model
+ 0  // ihemmigr - flag to use emmigration to certain areas in response to crust and snow depth (use maps specified on rangemans.prm)
+ 0  // hsipower - take this power of the resultant hsi, or set to 0 to not use it, <1 will spread animals out, >1 will compress them
+ 1,1,1,1,1,1,1,1   // itgrzsp - flags to include herds/populations in total grazing pressure maps on image1
+ .94 1.1 .53 .53 .26 .26 .69 .69 /8*1.   // anunit - conversion factors for including in total herbivore map (eg to convert to AUMs)
+ 1                 // iauacc - flag 1=output cumulative grazing pressure AUM/km2, 2- output total grazing pressure for the month AU/km2  (output to image1.img)
+ 1  //PLAINS BISON // nherd - number of herds of this species
+ 1              // indices of herds for this species
+ 0              // imahan - flag set to 1 if using Mahalanobis Distance model for this species, 0 otherwise
+5.,1.,200.,1.,300.,1. /if ihdfd=2 is not used //pforage -- if ihdfd=2 is not used - if ihdfd=1 or 3 is foraging Efficiency vs. Forage Biomass (X-Y Pairs)(g/m**2 vs. index)
+0.,1.,.25,1.    // emetintk - Effect of ME intake rate on HSI, 0-1 index vs. MJ/kg/d
+0.              // watreq   - Water requirement (kg/day)
+0               // rqmnrl   - Flag for Type of Water Source Consumer Can or Prefers to Use()
+0.,1.,500.,1.,1000.,1. // pdisw    - Distance to Water vs. Preference Weight Index (X-Y Pairs)(m vs. index)
+12*1            // pdiswmon - Water effect importance (0-1) by month of year
+.05,1.,.5,0.    // pshcv -- Habitat Preference Index vs. Cover Fraction of trees with canbot>.8*reachht
+.5,1.,1.,.1     // pthcv  -- Habitat Preference Index vs  Cover Fraction of thicket-forming bush/trees with canbot  
+  0.,1.,25.,.5,50.,0. // pslope   - Habitat Preference Index vs. Slope (X-Y Pairs)(% vs. index)
+ 1000.,2000.    // elevmn,elevmx - Elevations at the min and max pref indices
+ 12*1.          // pelevmn  - Value of pref index at elevmn, by month
+ 12*1.          // pelevmx  - Value of pref index at elevmx, by month
+ 0,0            // prfgmn   - Critical Herbaceous Amount to Utilize Preferred Areas (on map PREFAR)(g/m**2)
+ 0 0            // prefam   - Preferred Area Habitat Preference Index Multiplier ()
+4*90.,150.,3*300.,200.,150.,2*90.//hdenmx  -- Maximum Herbivore Density(#/km**2)YNP based on Meagher/Taper data   
+ 6*5.,2*10.,4*5.                 //hdenmn  -- Minimum Herbivore Density
+50.,1.,150.,.1,200.,.01  //psnow  -- Effect of Snow Depth on HSI (cm for Snow Depth)/ Based on Carbyn et al 40 no effect, 60 critical for calves, 75 for adults
+5.,1.,100.,5.   //pgreenhb  -- Effect of Herbaceous Green biomass on habitat Suitability(index vs. g/m2) 
+0.,1.,100.,1.   //pdeadhb  -- Effect of herbaceous dead biomass on HSI (0-1 vs. g/m2)
+0.,1.,20.,1.,20.,1.,20.,1.  // ptemper  - Effect of mean daily temperature on HSI (0-1 vs. deg. C)
+60.,0.,70.,.5   //esnowemmig /based on body msrmts and review in Carbyn, brisket ht 70
+0.,0.,1.,.5     //ecrustemmig
+ 1     //WOOD BISON   // nherd - number of herds of this species
+ 2              // indices of herds for this species
+ 0              // imahan - flag set to 1 if using Mahalanobis Distance model for this species, 0 otherwise
+5.,1.,200.,1.,300.,1./if ihdfd=2 is not used //pforage -- if ihdfd=2 is not used - if ihdfd=1 or 3 is foraging Efficiency vs. Forage Biomass (X-Y Pairs)(g/m**2 vs. index)
+0.,1.,.25,1.    // emetintk - Effect of ME intake rate on HSI, 0-1 index vs. MJ/kg/d
+0.              // watreq   - Water requirement (kg/day)
+0               // rqmnrl   - Flag for Type of Water Source Consumer Can or Prefers to Use()
+0.,1.,500.,1.,1000.,1. // pdisw    - Distance to Water vs. Preference Weight Index (X-Y Pairs)(m vs. index)
+12*1            // pdiswmon - Water effect importance (0-1) by month of year
+.05,1.,.5,1./.05,1.,.5,0.    // pshcv -- Habitat Preference Index vs. Cover Fraction of trees with canbot>.8*reachht
+.5,1.,1.,1./.5,1.,1.,.1     // pthcv  -- Habitat Preference Index vs  Cover Fraction of thicket-forming bush/trees with canbot  
+  0.,1.,25.,.5,50.,0. // pslope   - Habitat Preference Index vs. Slope (X-Y Pairs)(% vs. index)
+ 1000.,2000.    // elevmn,elevmx - Elevations at the min and max pref indices
+ 12*1.          // pelevmn  - Value of pref index at elevmn, by month
+ 12*1.          // pelevmx  - Value of pref index at elevmx, by month
+ 0,0            // prfgmn   - Critical Herbaceous Amount to Utilize Preferred Areas (on map PREFAR)(g/m**2)
+ 0 0            // prefam   - Preferred Area Habitat Preference Index Multiplier ()
+4*90.,150.,3*300.,200.,150.,2*90.//hdenmx  -- Maximum Herbivore Density(#/km**2)YNP based on Meagher/Taper data   
+ 6*5.,2*10.,4*5.                 //hdenmn  -- Minimum Herbivore Density
+50.,1.,150.,.1,200.,.01  //psnow  -- Effect of Snow Depth on HSI (cm for Snow Depth)/ Based on Carbyn et al 40 no effect, 60 critical for calves, 75 for adults
+5.,1.,100.,5.   //pgreenhb  -- Effect of Herbaceous Green biomass on habitat Suitability(index vs. g/m2) 
+0.,1.,100.,1.   //pdeadhb  -- Effect of herbaceous dead biomass on HSI (0-1 vs. g/m2)
+0.,1.,20.,1.,20.,1.,20.,1.  // ptemper  - Effect of mean daily temperature on HSI (0-1 vs. deg. C)
+60.,0.,70.,.5   //esnowemmig /based on body msrmts and review in Carbyn, brisket ht 70
+0.,0.,1.,.5     //ecrustemmig
+  2     // ELK  //nherd - number of herds of this species
+ 3,4            //indices of herds for this species
+ 0              //imahan - flag set to 1 if using Mahalanobis Distance model for this species, 0 otherwise
+0.,1.,200.,1.,300.,1./if ihdfd=2 is not used/0.,.01,200.,1.,300.,1. /if ihdfd=2 is not used /pforage -- if ihdfd=2 is not used - if ihdfd=1 or 3 is foraging Efficiency vs. Forage Biomass (X-Y Pairs)(g/m**2 vs. index)
+0.,1.,.25,1.    //emetintk - effect of ME intake rate on HSI, 0-1 index vs. MJ/kg/d   
+ 0              //watreq  -- Water Requirement(kg/day) 
+ 0              //rqmnrl -- Flag for Type of Water Source Consumer Can or Prefers to Use() 
+0.,1.,500.,1.,1000.,1. // pdisw  -- Distance to Water vs. Preference Weight Index (X-Y Pairs)(km vs. index)
+12*0            //pdiswmon - water effect importance (0-1) by month of year
+0.,1.,1.,1.     //pshcv -- Habitat Preference Index vs. Cover Fraction of trees with canbot>.8*reachht
+.7,1.,1.,1.     //pthcv  -- Habitat Preference Index vs  Cover Fraction of thicket-forming bush/trees with canbot <.8*reachht - note this can cause grief if misused, it can cause animals to avoid areas with highest browse density!
+ 15,1,30,.7,45.,0.   //pslope   -- Habitat Preference Index vs. Slope (X-Y Pairs)(% vs. index) 
+1000.,5000.          //elevmn,elevmx - elevations at the min and max pref indices
+12*1.                //pelevmn - value of pref index at elevmn, by month
+12*1.                //pelevmx - value of pref index at elevmx, by month
+ 2*0                 //prfgmn -- Critical Herbaceous Amount to Utilize Preferred Areas (on map PREFAR)(g/m**2) 
+ 0 0                 //prefam -- Preferred Area Habitat Preference Index Multiplier (? Why 2)() 
+12*90.               //hdenmx  -- Maximum Herbivore Density(#/km**2) 
+8*5,2*10,2*5         //hdenmn  -- Minimum Herbivore Density(#/km**2) 
+10.,1.,60.,.001,100.,.001 //psnow  -- Effect of Snow Depth on HSI (cm for Snow Depth) 
+5.,.01,100.,10.      //pgreenhb  -- Effect of Herbaceous Green biomass on habitat Suitability(index vs. g/m2) 
+0.,1.,100.,1.        //pdeadhb  -- Effect of herbaceous dead biomass on HSI (0-1 vs. g/m2)
+ 0.,1.,20.,1.,20.,1.,20.,1. //ptemper  -- Effect of mean daily temperature on HSI (0-1 vs. deg. C)     
+65.,0.,75.,.17       //esnowemmig
+0.,0.,1.,.17         //ecrustemmig based on 34% in YNP 88/89
+  2     // DEER //nherd - number of herds of this species
+ 5,6            //indices of herds for this species
+ 0              //imahan - flag set to 1 if using Mahalanobis Distance model for this species, 0 otherwise
+0,0.1,50,1.0,100,1 /if ihdfd=2 is not used /pforage -- if ihdfd=2 is not used - if ihdfd=1 or 3 is foraging Efficiency vs. Forage Biomass (X-Y Pairs)(g/m**2 vs. index)
+0.,1.,.25,1.    //emetintk - effect of ME intake rate on HSI, 0-1 index vs. MJ/kg/d   
+ 0              //watreq  -- Water Requirement(kg/day) 
+ 0              //rqmnrl -- Flag for Type of Water Source Consumer Can or Prefers to Use() 
+0.,1.,500.,1.,1000.,1. // pdisw  -- Distance to Water vs. Preference Weight Index (X-Y Pairs)(km vs. index)
+12*0            //pdiswmon - water effect importance (0-1) by month of year
+0.02,0.7,0.1,1  //pshcv -- Habitat Preference Index vs. Cover Fraction of trees with canbot>.8*reachht
+.7,1.,1.,1.     //pthcv  -- Habitat Preference Index vs  Cover Fraction of thicket-forming bush/trees with canbot <.8*reachht - note this can cause grief if misused, it can cause animals to avoid areas with highest browse density!
+15,1,45,.5,60,0 //pslope   -- Habitat Preference Index vs. Slope (X-Y Pairs)(% vs. index)RMNP steeper slopes than elk-Stevens
+1000.,5000.          //elevmn,elevmx - elevations at the min and max pref indices
+12*1.                //pelevmn - value of pref index at elevmn, by month
+12*1.                //pelevmx - value of pref index at elevmx, by month
+ 2*0                 //prfgmn -- Critical Herbaceous Amount to Utilize Preferred Areas (on map PREFAR)(g/m**2) 
+ 0 0                 //prefam -- Preferred Area Habitat Preference Index Multiplier (? Why 2)() 
+12*50.               //hdenmx  -- Maximum Herbivore Density(#/km**2) 
+12*1                 //hdenmn  -- Minimum Herbivore Density(#/km**2) 
+0,1,20.,.01,100.,.001 //psnow  -- Effect of Snow Depth on HSI (cm for Snow Depth) /RMNP prefer lower more snowfree - Stevens
+5.,.01,100.,10.      //pgreenhb  -- Effect of Herbaceous Green biomass on habitat Suitability(index vs. g/m2) 
+0.,1.,100.,1.        //pdeadhb  -- Effect of herbaceous dead biomass on HSI (0-1 vs. g/m2)
+-10.,.1,10.,1.,25.,1.,30.,.1 //ptemper  -- Effect of mean daily temperature on HSI (0-1 vs. deg. C)     
+65.,0.,75.,.17       //esnowemmig - like YNP elk
+0.,0.,1.,.17         //ecrustemmig based on 34% in YNP 88/89
+  2     // MOOSE  //nherd - number of herds of this species
+ 7,8            //indices of herds for this species
+ 0              //imahan - flag set to 1 if using Mahalanobis Distance model for this species, 0 otherwise
+0.,.1 ,50.,.2 ,100.,1.   //pforage -- if ihdfd=2 is not used - if ihdfd=1 or 3 is foraging Efficiency vs. Forage Biomass (X-Y Pairs)(g/m**2 vs. index)
+0.,1.,.25,1.    //emetintk - effect of ME intake rate on HSI, 0-1 index vs. MJ/kg/d   
+ 0              //watreq  -- Water Requirement(kg/day) 
+ 0              //rqmnrl -- Flag for Type of Water Source Consumer Can or Prefers to Use() 
+0.,1.,500.,1.,1000.,1. // pdisw  -- Distance to Water vs. Preference Weight Index (X-Y Pairs)(km vs. index)
+12*0            //pdiswmon - water effect importance (0-1) by month of year
+.2, 0.01, .75,1.//pshcv -- Habitat Preference Index vs. Cover Fraction of trees with canbot>.8*reachht
+.7,1.,1.,.85    //pthcv  -- Habitat Preference Index vs  Cover Fraction of thicket-forming bush/trees with canbot <.8*reachht - note this can cause grief if misused, it can cause animals to avoid areas with highest browse density!
+ 15,1,30,.7,45.,0.   //pslope   -- Habitat Preference Index vs. Slope (X-Y Pairs)(% vs. index) 
+1000.,5000.          //elevmn,elevmx - elevations at the min and max pref indices
+12*1.                //pelevmn - value of pref index at elevmn, by month
+12*1.                //pelevmx - value of pref index at elevmx, by month
+ 2*0                 //prfgmn -- Critical Herbaceous Amount to Utilize Preferred Areas (on map PREFAR)(g/m**2) 
+ 0 0                 //prefam -- Preferred Area Habitat Preference Index Multiplier (? Why 2)() 
+12*90.               //hdenmx  -- Maximum Herbivore Density(#/km**2) 
+8*5,2*10,2*5         //hdenmn  -- Minimum Herbivore Density(#/km**2) 
+10.,1.,60.,.001,100.,.001 //psnow  -- Effect of Snow Depth on HSI (cm for Snow Depth) 
+5.,1.,100.,1.        //pgreenhb  -- Effect of Herbaceous Green biomass on habitat Suitability(index vs. g/m2) 
+0.,1.,100.,1.        //pdeadhb  -- Effect of herbaceous dead biomass on HSI (0-1 vs. g/m2)
+ 0.,1.,20.,1.,20.,1.,20.,1. //ptemper  -- Effect of mean daily temperature on HSI (0-1 vs. deg. C)     
+65.,0.,75.,.0        //esnowemmig
+0.,0.,1.,0.          //ecrustemmig 
+  2     // BEAVER  //nherd - number of herds of this species
+ 9, 10            //indices of herds for this species
+ 0              //imahan - flag set to 1 if using Mahalanobis Distance model for this species, 0 otherwise
+0.,.1 ,50.,.2 ,100.,1.   //pforage -- if ihdfd=2 is not used - if ihdfd=1 or 3 is foraging Efficiency vs. Forage Biomass (X-Y Pairs)(g/m**2 vs. index)
+0.,1.,.25,1.    //emetintk - effect of ME intake rate on HSI, 0-1 index vs. MJ/kg/d   
+ 0              //watreq  -- Water Requirement(kg/day) 
+ 0              //rqmnrl -- Flag for Type of Water Source Consumer Can or Prefers to Use() 
+0.,1.,200.,1.,500.,0. // pdisw  -- Distance to Water vs. Preference Weight Index (X-Y Pairs)(km vs. index)
+12*0            //pdiswmon - water effect importance (0-1) by month of year
+.2, 1., .75,1.  //pshcv -- Habitat Preference Index vs. Cover Fraction of trees with canbot>.8*reachht
+.7,1.,1.,1.    //pthcv  -- Habitat Preference Index vs  Cover Fraction of thicket-forming bush/trees with canbot <.8*reachht - note this can cause grief if misused, it can cause animals to avoid areas with highest browse density!
+ 5,1,15.,.0,45.,0.   //pslope   -- Habitat Preference Index vs. Slope (X-Y Pairs)(% vs. index) 
+1000.,5000.          //elevmn,elevmx - elevations at the min and max pref indices
+12*1.                //pelevmn - value of pref index at elevmn, by month
+12*1.                //pelevmx - value of pref index at elevmx, by month
+ 2*0                 //prfgmn -- Critical Herbaceous Amount to Utilize Preferred Areas (on map PREFAR)(g/m**2) 
+ 0 0                 //prefam -- Preferred Area Habitat Preference Index Multiplier (? Why 2)() 
+12*60.               //hdenmx  -- Maximum Herbivore Density(#/km**2) 6 per 1ha =60 (1 colony)/
+12*40.               //hdenmn  -- Minimum Herbivore Density(#/km**2) 
+10.,1.,20.,1.,100.,1. //psnow  -- Effect of Snow Depth on HSI (cm for Snow Depth) 
+5.,1.,100.,5.        //pgreenhb  -- Effect of Herbaceous Green biomass on habitat Suitability(index vs. g/m2) 
+0.,1.,100.,1.        //pdeadhb  -- Effect of herbaceous dead biomass on HSI (0-1 vs. g/m2)
+ 0.,1.,20.,1.,25.,1.,30.,1. //ptemper  -- Effect of mean daily temperature on HSI (0-1 vs. deg. C)     
+65.,0.,75.,.0        //esnowemmig
+0.,0.,1.,0.          //ecrustemmig 
+-999            // end of file mark

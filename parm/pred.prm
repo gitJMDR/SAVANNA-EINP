@@ -1,0 +1,94 @@
+2      /nspprdx - number of predator species (1=wolf, 2=black bear)
+5      /nsppc   - number of prey species (bison,elk,deer,moose,beaver)
+1 1    /nspreddia,ngpreddia - diagnostic predator species and group
+1 1    /ipredfix - 1=numbers from predpop.dat, 0=simulate. WOLF and BEAR both from predpop.dat (1 1): wolves at fixed numbers by year since ticket E-10 (notes/182, notes/205); before E-10 the wolf was simulated (0 1, the D-45 default of notes/41)
+0 1    /ipredyng - 1=predator kills YOUNG(calves) only. wolf=0 (takes all ages), bear=1 (neonate calves; D-45, notes/41)
+1      /WOLF: ngroups (whole park = 1 territory group)   -- notes/38 sec1 (counterfactual, boreal)
+1      /initunits 1=number 2=density
+5      /wdin - initial wolf number (park total). With ipredfix=1 it is replaced in the run's first January by the year's predpop.dat row, so a January start never uses it (E-10, notes/205)
+100.,.008, 400.,.024, 1000.,.05   /wlfdmx max wolf dens /km2 vs prey biomass kg/km2 (Fuller 1989; ceiling ~.05 Messier); used only if ipredfix=0
+1.,.5, 1.7,1., 3.5,1.30            /predlambda annual lambda vs kg/wolf/day (lambda_max 1.30 Keith 1983; NOT YNP 1.85)
+8.     /tconsmax max kg/wolf/day intake (Peterson & Ciucci 2003)
+.0005  /preddensmin min wolf density /km2
+.1     /prdisp dispersal rate /yr
+.5     /frdispin fraction of dispersers staying inside system
+2      /WOLF-BISON nherd
+1 2            /nspherd (PlainsBison,WoodBison)
+4.,3.,.5,1.    /fmaxw,wprey0,refuge,preypref - 4 bison/wolf/yr (Wood Buffalo; YNP 10 LOWERED)
+2      /WOLF-ELK nherd
+3 4            /nspherd (NorthElk,SouthElk)
+16.,2.5,.3,1.  /fmaxw,wprey0,refuge,preypref - 16 elk/wolf/yr (Hebblewhite Banff; YNP 25 LOWERED)
+2      /WOLF-DEER nherd
+5 6            /nspherd (NorthDeer,SouthDeer)
+18.,1.5,.5,1.  /fmaxw,wprey0,refuge,preypref - 18 deer/wolf/yr (Fuller 1989; Gable 2024)
+2      /WOLF-MOOSE nherd
+7 8            /nspherd (NorthMoose,SouthMoose)
+11.,.45,.2,1.  /fmaxw,wprey0,refuge,preypref - 11 moose/wolf/yr (Messier 1994 boreal)
+2      /WOLF-BEAVER nherd
+9 10           /nspherd (NorthBeaver,SouthBeaver)
+0.,1.,0.,0.    /fmaxw=0 beaver NOT hunted (listed only to enumerate all 10 herds)
+1      /BEAR: ngroups (whole park = 1 territory group)   -- ipredfix=1 so next 6 lines are INERT
+1      /initunits 1=number 2=density
+50     /wdin - initial black bear number (park total). Used only until the run's first January, when the year's predpop.dat row replaces it (ipredfix=1; predator.F): a January start never uses it. predpop.dat has 0-30 bears (4 in 1900, 1 in 1983), never 50 (A-17, notes/159)
+0.,.26, 500.,.26, 1000.,.26        /wlfdmx INERT (unused; ~0.26 bears/km2 for reference)
+1.,1., 2.,1., 3.,1.                /predlambda INERT (unused; flat lambda=1)
+5.     /tconsmax INERT (unused)
+0.     /preddensmin INERT (unused)
+0.     /prdisp INERT (unused)
+0.     /frdispin INERT (unused)
+2      /BEAR-BISON nherd
+1 2            /nspherd
+0.,3.,.5,0.    /fmaxw=0 bears do NOT take bison neonates (Sharp et al. 2025)
+2      /BEAR-ELK nherd
+3 4            /nspherd
+2.,2.5,.3,1.   /fmaxw,wprey0,refuge,preypref - 2 elk calves/bear/yr (D-45 lowered from 5; black-bear neonate predation, calf-only via ipredyng)
+2      /BEAR-DEER nherd
+5 6            /nspherd
+2.,1.5,.5,1.   /fmaxw,wprey0,refuge,preypref - 2 fawns/bear/yr (D-45 lowered from 5; calf-only via ipredyng)
+2      /BEAR-MOOSE nherd
+7 8            /nspherd
+2.,.45,.2,1.   /fmaxw,wprey0,refuge,preypref - 2 moose calves/bear/yr (D-45 lowered from 5; calf-only via ipredyng)
+2      /BEAR-BEAVER nherd
+9 10           /nspherd
+0.,1.,0.,0.    /fmaxw=0 beaver NOT hunted
+**BLOCK FOR PREY ATTRIBUTES** shared across predators; enumerate all 10 herds
+2      /BISON nherd
+1 2            /nspherd
+.45            /prcomp compensatory fraction (calf/compromised-skewed)
+420.           /preybodywt avg bison kg (plains; wood ~10-20% heavier)
+160.,472.      /preyyngwt,preymatwt
+.8             /predible edible fraction
+1,15           /myng,mold (bison nagemx=17)
+8.,.5,.5,3.,3. /vuln young,primeF,primeM,oldF,oldM
+2      /ELK nherd
+3 4            /nspherd
+.30            /prcomp
+220.           /preybodywt
+114.,257.      /preyyngwt,preymatwt
+.8             /predible
+1,12           /myng,mold (elk nagemx=22)
+9.,.75,2.,4.,4. /vuln
+2      /DEER nherd
+5 6            /nspherd
+.35            /prcomp winter-severity dependent (Gable 2024)
+57.            /preybodywt Alberta white-tailed deer
+20.,60.        /preyyngwt,preymatwt avg killed-young & mature
+.8             /predible
+1,8            /myng,mold (deer nagemx=11)
+6.,1.,1.5,3.,3. /vuln
+2      /MOOSE nherd
+7 8            /nspherd
+.20            /prcomp largely additive (Messier 1994; Sand 2025)
+400.           /preybodywt Alberta boreal moose
+150.,450.      /preyyngwt,preymatwt
+.8             /predible
+1,12           /myng,mold (moose nagemx=18)
+8.,.5,1.,3.,4. /vuln
+2      /BEAVER nherd
+9 10           /nspherd
+.50            /prcomp placeholder (beaver never preyed)
+20.            /preybodywt
+8.,25.         /preyyngwt,preymatwt
+.8             /predible
+1,6            /myng,mold (beaver nagemx=20)
+1.,1.,1.,1.,1. /vuln placeholder

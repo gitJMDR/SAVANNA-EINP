@@ -1,0 +1,8 @@
+0  /# soil types to follow
+
+
+/This file gives annual gN/m2/yr inputs to certain soil types due to
+/landscape redistribution. Only need to include soil types where this
+/occurs. If none, a 0 value on first line only.
+
+

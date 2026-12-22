@@ -1,0 +1,10 @@
+      common/consprm/prfsp(nsptx,nsphx),prfgr(nsphx,2),prfbr(nsphx,2),
+     -prfdl(nsphx,2),prfst(nsphx,2),prfcg(nsphx,2),crmxsp(nsptx,nsphx),
+     -prefmax(nsptx,nsphx),frespsatgh(nsphx),frespsatdh(nsphx),
+     -frespsatcg(nsphx),frespsatwd(nsphx),frkmt(nsphx),
+     -frkmgh(nsphx),frkmdh(nsphx),frkmcg(nsphx),frkmwd(nsphx),
+     -pkill(nsptx,nsphx),ungzcv(nsphx),istemcut(nsphx),
+     -ungz(nsphx),waste(nsptx,nsphx),fcrst(nsphx),reachht(nsphx),
+     -esnwfr(2,3,nsphx),edintk(2,2,nsphx),avlbr(npsizx,nsptx,nsphx),
+     -gdigst(2,2,nsptx),wdigst(nsptx),ddigst(nsptx),cdigst(nsptx),
+     -dmdmod(2,2,nsphx)

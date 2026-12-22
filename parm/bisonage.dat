@@ -1,0 +1,59 @@
+17		
+1       0.111   0.080            This is a distribution for 1970 with high bull proportion
+2       0.093   0.059            computed from the stable one, but adjusted to get the 1970 big bull prop. of .35 (Taper et al Fig 21)
+3	0.078	0.044            results in an all bull ratio of .47
+4	0.066	0.032
+5	0.055	0.037
+6	0.046	0.027
+7	0.039	0.020
+8	0.033	0.015
+9	0.027	0.011
+10	0.023	0.008
+11	0.019	0.006
+12	0.016	0.004
+13	0.014	0.003
+14	0.011	0.002
+15	0.010	0.002
+16	0.008	0.001
+17	0	0
+
+-----------------------------------------------------
+ALTERNATES BELOW
+-----------------------------------------------------
+
+1       0.111   0.080            This is a distribution for 1970 with high bull proportion
+2       0.093   0.059            computed from the stable one, but adjusted to get the 1970 big bull prop. of .35 (Taper et al Fig 21)
+3	0.078	0.044            results in an all bull ratio of .47
+4	0.066	0.032
+5	0.055	0.037
+6	0.046	0.027
+7	0.039	0.020
+8	0.033	0.015
+9	0.027	0.011
+10	0.023	0.008
+11	0.019	0.006
+12	0.016	0.004
+13	0.014	0.003
+14	0.011	0.002
+15	0.010	0.002
+16	0.008	0.001
+17	0	0
+
+
+1       0.116   0.084      Distribution for a stable age/sex distribution
+2       0.098   0.062      computed from fitted survivorship curves and calf sex ratio of 58/42
+3	0.082	0.046      results in an all bull ratio of .36
+4	0.069	0.034      this would be for 1988/89
+5	0.058	0.025      
+6	0.049	0.018
+7	0.041	0.013
+8	0.034	0.01
+9	0.029	0.007
+10	0.024	0.005
+11	0.02	0.004
+12	0.017	0.003
+13	0.014	0.002
+14	0.012	0.002
+15	0.01	0
+16	0.009	0
+17	0	0

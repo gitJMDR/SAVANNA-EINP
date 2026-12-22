@@ -1,0 +1,17 @@
+0,0,0,0,0,0    //hayfl  0=no 1=yes to increase body wt because of hayfields - by spp
+4          //nspp   - Number of consumers
+1           //ns     - Consumer  Bison
+12*0        //haymon - Flag months to increase body wt - occurs at the end of month but before death rates are calculated
+.20   /hay    proportion increase in body wt. per month when hay feeding occurs
+2           //ns     - Consumer  Elk
+12*0        //haymon - Flag months to increase body wt - occurs at the end of month but before death rates are calculated
+.20   /hay    proportion increase in body wt. per month when hay feeding occurs
+3           //ns     - Consumer  Moose
+12*0        //haymon - Flag months to increase body wt - occurs at the end of month but before death rates are calculated
+.20   /hay    proportion increase in body wt. per month when hay feeding occurs
+4           //ns     - Consumer  Deer
+12*0        //haymon - Flag months to increase body wt - occurs at the end of month but before death rates are calculated
+.20   /hay    proportion increase in body wt. per month when hay feeding occurs
+
+
+

@@ -1,0 +1,34 @@
+5                       /monbirth - kit birth month (May; boreal beaver kits late May-Jun. Pienetti/CO used 4/Apr -- boreal slightly later)
+1,1,1,1,1,0,0,0,0,0,0,0 /mongest - months whose condition affects recruitment (Jan-May; mating Jan-Feb, gestation ~105d to May). From Pienetti
+.7                      /congestin - initial gestation-period condition index (beaver buffered by food caching; igestop=0 in enbudgt so largely inert)
+2  /ipopinit - 1=init pop size from THIS file, 2=init pop size from pop-data file (conspops) but init age/sex distrib from beaverage.dat
+0  /idemostoc - 0=continuous rates (deterministic), 1=demographic stochasticity. 0 per S11 (matches moose); Pienetti used 1
+0.,.3,.5,.7,4*1 //effcbrth - condition index (x) -> recruitment multiplier (y): (0,.3)(.5,.7)(1,1)(1,1). Milder than ungulates (beaver buffered by caches)
+5*1.   /srvmult - multiplier on nominal (age-table) survival for the 5 age/sex classes; 1.0 = use age-table rates directly (not in Pienetti's old schema)
+0.,.2,.1,.08,1.,0.004,1.,0.004    /dthcondnewbrn - monthly death rate (y) vs condition index (x), kits (<1yr). Standard-form curve (Pienetti's single dthcond was garbled old-format)
+0.,.008,.1,.004,1.,0.004,1.,0.004 /dthcondfemale - monthly death rate vs condition index, adult females (>=1yr)
+0.,.01,.1,.004,1.,0.004,1.,0.004  /dthcondmale  - monthly death rate vs condition index, adult males
+0.,0.,1.,0. /dthebal - death rate per MONTH due to energy intake/use ratio; no direct effect (condition pathway handles nutrition)
+0. /dthrtstd - std dev of annual minimum death rate (deterministic; Pienetti used .01)
+.5 /pmalebirth - proportion male at birth (Pienetti; beaver ~parity)
+20 /nagemx - number of age classes (Pienetti; beaver max longevity ~20 yr; terminal class forced to 0 survival)
+1    0.60    0.60    0.0    age femsurv malesurv birthrt -- kit 0-1yr. Surv ~0.6 (lit). DIVERGENCE: Pienetti Fsurv=.9 (CO) -- too high for boreal kits
+2    0.75    0.74    0.0    yearling 1-2yr (subordinate, in natal colony)
+3    0.82    0.81    0.3    boreal beaver first breed ~age 2-3 (Pienetti/CO first repro age 4); down-scaled (one breeder/colony)
+4    0.85    0.83    0.7    DIVERGENCE: adult survival ~0.85 (boreal lit); Pienetti had ~0.95-1.0 (CO, untenable -> unbounded growth)
+5    0.85    0.83    1.0    birthrt DOWN-SCALED from Pienetti's ~2 kits/female: model has no colony structure, only the dominant female breeds (~one per colony)
+6    0.85    0.83    1.2    prime
+7    0.85    0.83    1.3    prime peak (Pienetti peak=2.0; here ~1.3 = litter ~3-4 diluted by non-breeding subordinate adult females)
+8    0.84    0.82    1.3    prime
+9    0.83    0.80    1.3    prime
+10   0.80    0.77    1.2
+11   0.76    0.72    1.1
+12   0.70    0.66    1.0
+13   0.62    0.58    0.9    senescence (Pienetti survival stayed 1.0 here -- not adopted)
+14   0.52    0.48    0.8
+15   0.42    0.38    0.6
+16   0.32    0.28    0.5
+17   0.22    0.18    0.4
+18   0.14    0.10    0.3
+19   0.07    0.05    0.2
+20   0.0     0.0     0.1    terminal age class (all die)

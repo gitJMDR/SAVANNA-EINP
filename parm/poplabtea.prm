@@ -1,0 +1,48 @@
+1                                 //ievrgrn   -- Evergreen plant Species -- Yes/No()
+0.,5*.005                          //germrt    -- Maximum Establishment Rate for each size class - plants/plant/week- as if at max size, is then scaled down based on size- can be via vegetative and/or seed-based repro
+6*0.                              //sckrt     -- Resprouting rate per dying tree - no resprouting
+6*0.                              //cutsckrt  -- resprout rate after stem cutting
+.9,1.,1.,.2,1.5,0.                //ewdcvrsck -- Effect of woody canopy cover on resprouting rate
+10,1,20,1                         //etgrmt    -- Effect of Temperature on establishement - for seed germination
+.8,1,1,1                          //ewgrmt    -- Effect of RWC on Establishment() - 
+1.,1.,5.,.1                       //ewdlaigrm -- Effect of woody total lai on establishment - 
+.4,1., 1.,.05, 1.1,.05/.11,1.,.12,.0,.13,0.              //ewdcvrgrm -- Effect of woody canopy cover on establishment
+10.,1.,150.,0.                    //ehrbet    -- Effect of Grass/Herbaceous Root Biomass on Establishment() no data - a guess
+.03,.025,.02,.02,.02,.015         //drintr    -- Nominal plant Death Rate (1/yr) for each Size Class
+.015                              //drincrmn - minimum annual stem (mm/yr)or crown diameter (m/yr) increment 
+0.05                              //drslowgr - rate of slow growth mortality per year (also produces self-thinning)
+0.,.05,.5,0./0.,.0,.1,0.                       //drwatr    -- Mortality rate vs. RWC (per year)
+4*0                               //drtmpsd   -- Death rate of saplings (per year!, size class 1) vs. temperature /NO DATA -
+1                                 //iplkillwd -- Flag for which fraction to use in plkillhb and brkillhb, 1-wood, 2-leaf+cag, 3-leaf  
+0.,0.,.25,0.                      //plkillhb  -- Fraction of plants killed vs. fraction biomass browsed-
+0.,0.,1.,0.007                    //seedlingkill -- Fraction of seedlings kills vs. fraction biomass browsed --
+0.,0.,1.,.1                       //brkillhb  -- Fraction of branches killed vs. fraction biomass browsed -- (important to mantain the size of the plant under high level of herbivory)
+0.134 0.268 0.402 0.536 0.670 0.804 //cantop    -- Plant Canopy Top Height for each Size Class(m) (empirical loght vs. logvol) 
+ 0.0  0.03 0.05 0.08 0.1  0.1       //canbot    -- Plant Canopy Bottom Height for each Size Class(m)  (Height reduced)
+0.134 0.268 0.402 0.536 0.670 0.804 //cdiam     -- Crown Diameters for each Size Class(m) (from leaf mass, geometric, from height) 
+100.,5*350.                         //rtbiodens -- The g/m2 of roots in fully occupied soil, based on root mass in RMNP upland
+6*-99.                              //rdiam     -- If >0, specifying a root zone diameter 
+6*-99.                              //rtcrrat   -- Ratio of root zone diameter to crown diameter - only used if rtbiodens and rdiam both <0
+6*-99.                              //sdiam     -- The mm stem diam  (set to <0 to use max crown diam increments instead of max stem diam increments)
+6*.05                               //dincrmx   -- Max m/MONTH stem or crown (if sdiam<0) diam increment  (if max year incr. is 25cm, and grow season is 4m, then 6.25cm/mo)
+ 0.005 0.038 0.130 0.307 0.600 1.037   //sbsize    -- Mean Above Ground Wood per plant for each Size Class(kg)  
+ 0.007 0.027 0.060 0.108 0.168 0.242   //rbsize    -- Root Quantity per plant for each Size Class(kg)  
+.005,.007                              //sbsizesdlg,rbsizesdlg - seedling sbsize and rbsize
+.005,.014                              //sbsizersprt,rbsizersprt -resprout sbsize and rbsize
+.004,.018,.038,.068,.105,.151          //bleaf     -- Leaf Biomass per plant for each Size Class(kg)
+.005,.028,.06,.11,.16,.25              //fbsize    -- Fine branch mass per plant (kg)
+ 0.003 0.013 0.029 0.052 0.081 0.117   //frsize    -- Fine root mass per plant (kg)
+6*-99.                           //brnchlai  -- Projected LAI from branches for each Size Class(m2/m2), if <0 then use spec. branch wt below (Values from RMNP files, where MBC tested several groups with these values)
+6*1300.                          //spbrwt    -- Specific branch weight g/m2 projected area (Miller 1981)  (From RMNP, but could use -99)
+6*.25                            //rplfratio    -- ratio of reproductive biomass to leaf biomas by size class
+.45,.45,.1                       //prseed,prflower,prfruit - fraction of reproductive mass that is seed, flower, fruit
+0.                               //canoverlap -- Proportion of canopy that overlaps others
+.75                              //contagn   -- 0-1 index of contagion, for light model, recommend values in range .5-1
+0.8                              //prsapwd   -- Fraction of coarse wood and root that is sapwood
+1                                //nform     -- Crown form, 1=cylinder, 2-cone
+20                               //ageint - interval (yrs) for checking for size class promotions, if using size classes, or if using age classes, the age class length, age of will be 6*ageint
+0                                //iwdagesiz -- Switch 0-age only, 1-age/size transfer all, 2-age/size fractional transfer. 3- size only
+0                                //icntnage1 -- Switch 1-fractionally age class 1 every year, 0-do not (smooths if ageclass 1 is nonreporductive)
+-999                             //end of file mark
+
+// 

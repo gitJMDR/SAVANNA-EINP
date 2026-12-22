@@ -1,0 +1,40 @@
+2 /number of populations on file - set to 0 if none, file must exist anyway, see note at bottom
+1 17 / Northern Bison	/index of herd, number of ages
+1	0.116	0.084      Distribution for a stable age/sex distribution
+2	0.098	0.062      computed from fitted survivorship curves and calf sex ratio of 58/42
+3	0.082	0.046      results in an all bull ratio of .36
+4	0.069	0.034      this would be for 1988/89
+5	0.058	0.025      
+6	0.049	0.018      cullcompage(nage,1=females,nscn) cullcompage(nage,2=males,nscn)  
+7	0.041	0.013
+8	0.034	0.01
+9	0.029	0.007
+10	0.024	0.005
+11	0.020	0.004
+12	0.017	0.003
+13	0.014	0.002
+14	0.012	0.002
+15	0.010	0.000
+16	0.009	0.000
+17	0.000	0.000
+2 17 / Southern Bison	/index of herd, number of ages
+1	0.116	0.084      Distribution for a stable age/sex distribution
+2	0.098	0.062      computed from fitted survivorship curves and calf sex ratio of 58/42
+3	0.082	0.046      results in an all bull ratio of .36
+4	0.069	0.034      this would be for 1988/89
+5	0.058	0.025      
+6	0.049	0.018
+7	0.041	0.013
+8	0.034	0.010
+9	0.029	0.007
+10	0.024	0.005
+11	0.020	0.004
+12	0.017	0.003
+13	0.014	0.002
+14	0.012	0.002
+15	0.010	0.000
+16	0.009	0.000
+17	0.000	0.000
+
+values are read into cullcompage (target herd composition by sex and age classes- 
+  can be in any units (prop perc anim#)-gets normalized to props summing to 1.0 on initialization

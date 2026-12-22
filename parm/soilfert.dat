@@ -1,0 +1,28 @@
+15 /nfert - number of types												
+0.03	0.25	0.72 / fractions of C as SOM1,SOM2,SOM3	for initializing	
+0.001 /fraction of total soil N in mineral form for initializing		
+1	1.40	0.04	0.02	0.07	0.01	0.00	1.28	1.33	1.38	8	17	4		lichen
+2	3.57	2.02	1.43	0.27	0.16	0.13	1.20	1.30	1.35	8	17	4		horsetail
+3	1.50	0.39	0.02	0.06	0.02	0.00	1.23	1.35	1.40	8	17	4		lab tea subhygric
+4	1.50	0.39	0.02	0.06	0.02	0.00	1.23	1.35	1.40	8	17	4		lab tea horsetail
+5	1.49	0.28	0.04	0.06	0.02	0.00	1.25	1.35	1.40	8	17	4		bog
+6	3.00	0.90	0.19	0.19	0.07	0.02	1.20	1.30	1.35	8	17	4		poor fen
+7	3.57	2.02	1.43	0.27	0.16	0.13	1.20	1.30	1.35	8	17	4		rich fen
+8	4.5	3.6	1.1	0.38	0.32	0.16	1.10	1.28	1.34	8	17	4		grassland-shrubland
+9	43.78   43.78   43.78	1.26	1.26	1.26	1.03	1.03	1.03	8	17	4		marsh/cattail - from Yukon app
+10	3.37	1.87	1.29	0.25	0.16	0.11	1.10	1.28	1.34	8	17	4		anthro
+11	1.49	0.28	0.04	0.06	0.02	0.00	1.25	1.35	1.40	8	17	4		lab tea mesic
+12	3.44	1.58	0.04	0.16	0.10	0.00	1.26	1.36	1.40	8	17	4		lowbush cranberry
+13	4.5	3.6	1.1	0.38	0.32	0.16	1.10	1.28	1.34	8	17	4		grassland
+14	3.0	0.56	0.40	0.37	0.16	0.15	1.23	1.40	1.38	8	17	4		poplar/dogwood
+15	1.49	0.28	0.04	0.06	0.02	0.00	1.25	1.35	1.40	8	17	4		water
+
+Nhab	C1	C2	C3	N1	N2	N3	BD1	BD2	BD3   SOM3C/N SOM2C/N SOM1C/N		
+														
+	field (column)													
+	1 habitat ID (could correspond with veg map ID if isoilfertmap =1, or if isoilfertmap=2 on mapprm.prm and a separate soil fertility map		2-4 %C layers 1-3													
+	5-7 %N layers 1-3													
+	8-10 bulk density layers 1-3 g/cm3													
+	11 C/N SOM3													
+	12 C/N SOM2													
+	13 C/N SOM1 													

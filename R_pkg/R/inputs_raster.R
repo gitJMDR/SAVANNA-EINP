@@ -1,0 +1,215 @@
+# =============================================================================
+# inputs_raster.R  --  sv_geotiff_to_input(): ingest an arbitrary GeoTIFF and
+# write a model-readable Idrisi .rst/.rdc input raster.
+#
+# Decision D-9: GeoTIFF support lives in R, not in the Fortran. The model reads
+# inputs via Mapread.f/Headerin.f as Idrisi `.rst` (raw row-major binary) + a
+# `.rdc` header parsed STRICTLY by line position. So we:
+#   * reproject/resample the GeoTIFF onto the model grid (a gis/ reference);
+#   * write the .rst raw, north-row-first (Mapread reads record 1 -> top row),
+#     with the datatype the model expects (real=4B, integer=2B, byte=1B);
+#   * write the .rdc by CLONING a reference .rdc and substituting only the value
+#     fields -- guaranteeing the exact line layout Headerin.f requires.
+#
+# Uses terra (a package Import). Validate any new map with a real-run round-trip before
+# relying on it (.sv_compat / same datatype / row order must match the model).
+# =============================================================================
+
+# integer-valued within tolerance?
+.sv_is_intish <- function(v) {
+  v <- v[!is.na(v)]
+  length(v) > 0L && all(abs(v - round(v)) < 1e-6)
+}
+
+# Path to the .rdc beside a .rst (or pass a .rdc through).
+.sv_rdc_path <- function(ref) {
+  if (grepl("\\.rdc$", ref, ignore.case = TRUE)) ref
+  else sub("\\.rst$", ".rdc", ref, ignore.case = TRUE)
+}
+
+# Clone a reference .rdc and substitute the value fields (keeps the exact
+# line layout Headerin.f reads by position).
+.sv_write_rdc <- function(ref_rdc, out, type, ncol, nrow, ext, res,
+                          vmin, vmax, nodata) {
+  lines <- readLines(ref_rdc, warn = FALSE)
+  set <- function(lines, key, val) {
+    i <- grep(paste0("^\\s*", key), lines, ignore.case = TRUE)
+    if (length(i)) lines[i[1]] <- sub(":.*$", paste0(": ", val), lines[i[1]])
+    lines
+  }
+  num <- function(x) formatC(x, format = "f", digits = 7)
+  lines <- set(lines, "data type",  type)
+  lines <- set(lines, "file type",  "binary")
+  lines <- set(lines, "columns",    ncol)
+  lines <- set(lines, "rows",       nrow)
+  lines <- set(lines, "min\\. X",   num(ext[["xmin"]]))
+  lines <- set(lines, "max\\. X",   num(ext[["xmax"]]))
+  lines <- set(lines, "min\\. Y",   num(ext[["ymin"]]))
+  lines <- set(lines, "max\\. Y",   num(ext[["ymax"]]))
+  lines <- set(lines, "resolution", num(res))
+  lines <- set(lines, "min\\. value", num(vmin))
+  lines <- set(lines, "max\\. value", num(vmax))
+  lines <- set(lines, "flag value", if (is.null(nodata)) "none" else num(nodata))
+  writeLines(lines, out)
+  invisible(out)
+}
+
+#' Convert a GeoTIFF into a model-readable Idrisi input raster
+#'
+#' Ingests an arbitrary GeoTIFF (any CRS/resolution), reprojects and resamples it
+#' onto the model grid defined by a `reference` GIS raster (from the deck's `gis/`
+#' folder), and writes the
+#' Idrisi `.rst` (+ `.rdc`) pair the SAVANNA model reads -- without touching the
+#' model (decision D-9). Use it to supply fire-severity, habitat-class, or other
+#' map inputs from modern rasters.
+#'
+#' The `.rst` is written raw, north-row-first, with the datatype the model expects
+#' (`real` 4-byte / `integer` 2-byte / `byte` 1-byte); the `.rdc` is cloned from
+#' the reference and its value fields substituted, so the header keeps the exact
+#' line layout `Headerin.f` parses. **Validate a new map with a real-run
+#' round-trip before relying on it.**
+#'
+#' @param x A GeoTIFF path or `SpatRaster` (first band used).
+#' @param out Output `.rst` path (the `.rdc` is written beside it).
+#' @param reference A GIS `.rst`/`.rdc` (from `gis/`) at the target resolution;
+#'   defines the output grid and the `.rdc` template.
+#' @param type `"auto"` (categorical -> byte/integer, continuous -> real), or
+#'   force `"real"`/`"integer"`/`"byte"`.
+#' @param method Resample method; default `"bilinear"` for real, `"near"` for
+#'   categorical.
+#' @param mask Optional `SpatRaster`/path; cells where it is 0 or `NA` become
+#'   `nodata`.
+#' @param nodata Flag value for missing cells; default `-9999` (real/integer) or
+#'   `0` (byte).
+#' @param crs CRS to assume if `x` lacks one (default `"EPSG:26912"`).
+#' @return The output `.rst` path, invisibly.
+#' @export
+sv_geotiff_to_input <- function(x, out, reference,
+                                type = c("auto", "real", "integer", "byte"),
+                                method = NULL, mask = NULL, nodata = NULL,
+                                crs = "EPSG:26912") {
+  type <- match.arg(type)
+  r <- .sv_rast(x); if (terra::nlyr(r) > 1L) r <- r[[1L]]
+  ref <- .sv_rast(reference)
+  if (is.na(terra::crs(r, describe = TRUE)$code) && !nzchar(terra::crs(r)))
+    terra::crs(r) <- crs
+
+  if (type == "auto") {
+    vv <- terra::values(r)
+    type <- if (.sv_is_intish(vv)) {
+      rng <- range(vv, na.rm = TRUE)
+      if (rng[1] >= 0 && rng[2] <= 127) "byte" else "integer"
+    } else "real"
+  }
+  if (is.null(method)) method <- if (type == "real") "bilinear" else "near"
+
+  aligned <- if (isTRUE(terra::same.crs(r, ref))) {
+    terra::resample(r, ref, method = method)
+  } else {
+    terra::project(r, ref, method = method)
+  }
+
+  if (!is.null(mask)) {
+    m <- .sv_rast(mask)
+    if (!isTRUE(terra::same.crs(m, ref))) m <- terra::project(m, ref, method = "near")
+    else if (!.sv_compat(m, ref)) m <- terra::resample(m, ref, method = "near")
+    aligned <- terra::mask(aligned, m, maskvalue = 0)
+    aligned <- terra::mask(aligned, m)                  # also NA where mask is NA
+  }
+
+  if (is.null(nodata)) nodata <- if (type == "byte") 0 else -9999
+  v <- terra::values(aligned)[, 1L]
+  finite <- v[!is.na(v)]
+  v[is.na(v)] <- nodata
+
+  con <- file(out, "wb"); on.exit(close(con))
+  switch(type,
+    real    = writeBin(as.double(v),          con, size = 4L),
+    integer = writeBin(as.integer(round(v)),  con, size = 2L),
+    byte    = writeBin(as.integer(round(v)),  con, size = 1L))
+
+  .sv_write_rdc(.sv_rdc_path(reference), sub("\\.rst$", ".rdc", out, ignore.case = TRUE),
+                type = type, ncol = terra::ncol(aligned), nrow = terra::nrow(aligned),
+                ext = as.list(as.vector(terra::ext(aligned))),
+                res = terra::res(aligned)[1L],
+                vmin = if (length(finite)) min(finite) else 0,
+                vmax = if (length(finite)) max(finite) else 0, nodata = nodata)
+  invisible(out)
+}
+
+
+# ---- map-era selection (D-182) ---------------------------------------------
+
+# The four mapprm.prm keys that name an era-specific vegetation layer. Kept in
+# one place so a new era cannot be half-applied.
+.sv_map_era_keys <- c("vegmap", "treehtmap(1)", "trcancvmap(1)", "shcancvmap(1)")
+.sv_map_era_stems <- c(vegmap = "vegtype", `treehtmap(1)` = "tree_height",
+                       `trcancvmap(1)` = "treed_area_percent",
+                       `shcancvmap(1)` = "shrub_area_percent")
+
+#' Run on a different vegetation-map era
+#'
+#' Returns a deck writer that repoints `mapprm.prm`'s four era-specific map keys
+#' -- `vegmap`, `treehtmap(1)`, `trcancvmap(1)`, `shcancvmap(1)` -- at the layers
+#' for a given AVI era. Pass it in `config$writers` (see [sv_run()]).
+#'
+#' The shipped deck runs on **2023**, which is the right era for present-day
+#' management questions, and this does not change that. It exists for
+#' **spatially explicit historical** runs.
+#'
+#' @section Why it matters (D-182):
+#' The model carries *1983's levels with 2023's arrangement*. On the 1800
+#' grassland cells the best predictor of the model's 1983 woody field is AVI
+#' **2023** same-cell (Spearman 0.560), beating AVI **1983** (0.416) -- because
+#' the deck initialises its woody population from the 2023 map and the
+#' encroachment source term is 80--95 % exogenous, i.e. driven by that inherited
+#' matrix. A run asking where woody cover sat in a historical year should
+#' therefore start from that era's map.
+#'
+#' @section What this does NOT change:
+#' Only the four map keys. The warm-start **state**, the herd series, the fire
+#' schedule and every calibrated parameter are untouched -- so a historical-era
+#' run started from the shipped warm state is still inheriting a 2023-seeded
+#' population. For a clean historical run, combine this with `spinup = FALSE` or
+#' a state re-seated on the same era.
+#'
+#' @param era `"1983"` or `"2023"`.
+#' @param resolution `100` or `500`; must match the deck being written.
+#' @return A function of one argument (the run's `parm/` directory), suitable
+#'   for `config$writers`.
+#' @seealso [sv_run()]
+#' @examples
+#' \dontrun{
+#' cfg <- sv_base_config(resolution = 100)
+#' cfg$writers <- list(sv_map_era_writer("1983", 100))
+#' }
+#' @export
+sv_map_era_writer <- function(era = c("2023", "1983"), resolution = 100) {
+  era <- match.arg(era)
+  resolution <- as.integer(resolution)
+  if (!resolution %in% c(100L, 500L))
+    stop("resolution must be 100 or 500, not ", resolution, call. = FALSE)
+  force(era)
+  function(parm_dir) {
+    p <- file.path(parm_dir, "mapprm.prm")
+    if (!file.exists(p)) stop("no mapprm.prm in ", parm_dir, call. = FALSE)
+    raw <- readBin(p, "raw", file.size(p))
+    txt <- rawToChar(raw)
+    crlf <- grepl("\r\n", txt, fixed = TRUE)
+    L <- strsplit(txt, if (crlf) "\r\n" else "\n", fixed = TRUE)[[1]]
+    for (k in .sv_map_era_keys) {
+      pat <- sprintf("^\\s*%s\\s*=", gsub("([()])", "\\\\\\1", k))
+      i <- grep(pat, L)
+      if (length(i) != 1L)
+        stop("expected exactly one '", k, "' line in mapprm.prm, found ",
+             length(i), call. = FALSE)
+      newfile <- sprintf("%s_avi%s_%d.rst", .sv_map_era_stems[[k]], era, resolution)
+      L[i] <- sub("'[^']*'", sprintf("'%s'", newfile), L[i])
+    }
+    con <- file(p, "wb")
+    writeBin(charToRaw(paste0(paste(L, collapse = if (crlf) "\r\n" else "\n"),
+                              if (grepl("\n$", txt)) if (crlf) "\r\n" else "\n" else "")), con)
+    close(con)
+    invisible(p)
+  }
+}

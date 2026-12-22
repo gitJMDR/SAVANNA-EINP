@@ -1,0 +1,3 @@
+ 0    // on-off flag, rest of lines are the 2 lines with base station #, and either slopes or intercepts for each base station, for 12 months (columns)
+
+      // Regression not used on rainfall here

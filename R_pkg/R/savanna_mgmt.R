@@ -1,0 +1,462 @@
+# =============================================================================
+# savanna_mgmt.R  --  compose management-action ("cull") scenarios from R and
+# drive the model end-to-end.
+#
+# Phase 3B SEED HELPER (throwaway).  This is deliberately minimal: it exists to
+# author the management-action engine's input files (mgmt_actions.prm,
+# mgmt_floor.prm, mgmt_max.prm), run a scenario, and read the per-action log
+# (mgmt_actions.out) back.  It is the working sketch that the Phase 4 package
+# formalises as the `sv_mgmt_*` API (see notes/08 section 15, notes/09 section 9);
+# the run driver here is intentionally thin -- Phase 4 owns the isolated
+# run-directory model (D-3).
+#
+# Engine + schema: notes/08_culling_redesign.md (section 13).  The Fortran reader
+# resets every &mgmt_action field to its default before each read, so the writer
+# below only emits the fields a scenario actually sets.
+#
+# Base R only (no dependencies) -- matches the rest of R/ and keeps the helper
+# runnable on the bare MSYS2 setup that drives the model.
+# =============================================================================
+
+
+# ---- field schema -----------------------------------------------------------
+# Maps each &mgmt_action field to how it is rendered into namelist text.
+# type: "chr" -> single-quoted; "int"/"real" -> bare scalar; "intvec" -> space
+# separated integers (herds=3 4); "realvec" likewise.  Order here = emit order.
+.sv_mgmt_fields <- list(
+  name         = "chr",
+  herds        = "intvec",
+  order        = "int",
+  enabled      = "int",
+  months       = "intvec",  # one distinct month per enabled action (A-7, notes/141)
+  cadence      = "int",
+  year_start   = "int",
+  year_end     = "int",
+  trigger      = "chr",
+  trig_size    = "real",
+  trig_var     = "chr",
+  trig_pfg     = "intvec",
+  trig_thresh  = "real",
+  deadband     = "real",
+  gain         = "real",
+  trig_scope   = "chr",
+  method       = "chr",
+  target_size  = "real",
+  compos_herd  = "int",
+  rate         = "real",
+  number       = "real",
+  yfrac        = "real",
+  sex          = "chr",
+  age_min      = "int",
+  age_max      = "int",
+  series_ref   = "chr",
+  area_id      = "int",
+  area_mask    = "chr",
+  floor        = "real",
+  floor_scope  = "chr",
+  cap          = "real",
+  success      = "real",
+  success_sd   = "real",
+  disposition  = "chr",
+  dest_herd    = "int",
+  release_mon  = "int"
+)
+
+
+# ---- action constructor -----------------------------------------------------
+
+#' Build one management action.
+#'
+#' Returns a named list holding only the fields you set (plus `name`); unset
+#' fields fall to the engine's defaults.  Field names and meanings follow the
+#' schema in `notes/12` (section 3.1) / `notes/08` section 13.3, as amended by
+#' A-7 (`notes/141`) below.  `herds` and `trig_pfg` may be vectors.
+#' Commonly-set fields include: `herds`, `months` (the one calendar month the
+#' action fires in), `cadence` (fire every N years; `2` = biennial),
+#' `year_start`/`year_end` (active calendar-year window -- offset two biennial
+#' actions' `year_start` by 1 to fire in alternating years), `method`
+#' (`"to_size"`, `"rate"`, `"fixed_number"`, ...), `target_size`/`rate`/`number`,
+#' `cap` (absolute max removed per firing), and `success` (operational success
+#' rate as a 0-1 fraction; `1` = 100%, `0.85` = 85% of the attempt actually
+#' removed, drawn with SD `success_sd`).
+#'
+#' @section One month per action:
+#' An action fires in one calendar month only. `months` takes a single month
+#' (1-12); an enabled action listing more than one distinct month is an error
+#' here, and the model refuses such a deck at start-up (exit status 1). For
+#' removals in several months, write one action per month. The same month
+#' written twice, or a disabled action (`enabled = 0`), is accepted, as the
+#' model accepts it.
+#'
+#' @section Trigger scope:
+#' `trig_scope` applies to the state triggers (`trigger = "state_above"` or
+#' `"state_below"`). Its default, and the only value supported, is
+#' `"park_wide"`: utilisation and forage are measured over the whole park, and
+#' condition over the whole herd, whatever the action's area. Any other value
+#' on a state trigger (for example `"in_area"`) is an error here, and the model
+#' refuses it at start-up. Leave `trig_scope` out or set `"park_wide"`.
+#'
+#' @section Fixed herds:
+#' A fixed (pinned, `ipopfix = 1`) herd follows its population file, so the
+#' model removes nothing from it. At start-up the model prints one line per
+#' enabled action and fixed herd it names ("mgmtaction: action ... skipped for
+#' herd ...") and a count of such pairs; [sv_config()] also warns before the
+#' run.
+#'
+#' @section When and how removals are applied:
+#' * Within a month the model ages the herd (in its birth month), then applies
+#'   deaths and births, and only then removals.
+#' * Give a removal the calendar month and year in which it happened. A
+#'   December removal in the winter of Y-1/Y belongs to year Y-1. The annual
+#'   maximum (`mgmt_max.prm`) resets each January.
+#' * The count methods (`fixed_number`, `selective`, and `observed` with a
+#'   series of counts) spread the count over the sex and age classes in
+#'   proportion to their abundance, unless the series gives a male share or
+#'   the action a young fraction (`yfrac`, taken from age classes 1-2).
+#' * If a class cannot supply its share, the shortfall is not moved to other
+#'   classes. Whenever a count is not removed as asked (too few animals, `cap`,
+#'   `success`, a floor or the annual maximum), the model prints a
+#'   "count not met" line naming the action, herd, year, the count asked and
+#'   the number removed.
+#' * With the defaults and fractional animals (`idemostoc = 0` in the herd's
+#'   population file, as for the shipped bison herds) a count is removed
+#'   exactly. With whole-animal rounding on (`idemostoc = 1`) each class's
+#'   removal is rounded to whole animals at random, so the total removed is
+#'   not exact to the animal (it is off by a few animals in most firings).
+#'
+#' @examples
+#'   # remove 15% of elk each February
+#'   sv_mgmt_action("elk", herds = c(3, 4), months = 2, method = "rate",
+#'                  rate = 0.15)
+#'
+#'   # biennial cull of bison down to 400, 85% operational success
+#'   sv_mgmt_action("bison_cull", herds = 1, months = 2, cadence = 2,
+#'                  method = "to_size", target_size = 400, success = 0.85)
+#'
+#'   # two staggered biennial actions firing in alternating years
+#'   a_even <- sv_mgmt_action("north", herds = 2, months = 2, cadence = 2,
+#'                            year_start = 1983, method = "to_size",
+#'                            target_size = 300)
+#'   a_odd  <- sv_mgmt_action("south", herds = 5, months = 2, cadence = 2,
+#'                            year_start = 1984, method = "to_size",
+#'                            target_size = 300)
+#' @param name Action label.
+#' @param ... `&mgmt_action` fields to set (see `notes/12` 3.1, and the sections
+#'   above for `months` and `trig_scope`); unset fields take the engine defaults.
+#' @return A named list holding the set fields (an action spec).
+#' @export
+sv_mgmt_action <- function(name, ...) {
+  a <- list(name = name, ...)
+  unknown <- setdiff(names(a), names(.sv_mgmt_fields))
+  if (length(unknown))
+    stop("unknown &mgmt_action field(s): ", paste(unknown, collapse = ", "),
+         call. = FALSE)
+  .sv_check_mgmt_contract(a)
+  if (is.null(a$method) && (is.null(a$trigger) || a$trigger != "always") &&
+      is.null(a$series_ref))
+    # not fatal -- the engine validates -- but a common omission worth flagging
+    warning("action '", name, "' has no method set", call. = FALSE)
+  a
+}
+
+# A-7 (notes/141): the two contracts mgmtaction.f enforces at start-up, checked
+# when an action is built or written so the deck fails in R, not in the model.
+# Both apply only to an enabled action (enabled != 0), as in the engine.
+.sv_check_mgmt_contract <- function(action) {
+  enabled <- suppressWarnings(as.numeric(action$enabled %||% 1))
+  if (isTRUE(enabled[1] == 0)) return(invisible(action))
+  name <- action$name %||% "(unnamed)"
+
+  # one month per action: the engine fires an action in its first month only
+  mon <- suppressWarnings(as.numeric(action$months))
+  mon <- unique(mon[! is.na(mon) & mon > 0])
+  if (length(mon) > 1)
+    stop(sprintf(paste0("management action '%s' lists more than one month (%s): an action ",
+                        "fires in one month only, so write one action per month."),
+                 name, paste(mon, collapse = ", ")), call. = FALSE)
+
+  # state triggers are measured park-wide; no other scope is implemented
+  trg   <- action$trigger %||% "always"
+  scope <- action$trig_scope
+  if (trg[1] %in% c("state_above", "state_below") && ! is.null(scope) &&
+      ! identical(sub("\\s+$", "", as.character(scope[1])), "park_wide"))
+    stop(sprintf(paste0("management action '%s' has trig_scope = '%s': state triggers are ",
+                        "measured over the whole park (utilization, forage) or the whole herd ",
+                        "(condition), so set trig_scope = 'park_wide' or leave it out."),
+                 name, scope[1]), call. = FALSE)
+  invisible(action)
+}
+
+
+# ---- namelist rendering -----------------------------------------------------
+
+.sv_fmt_num <- function(x) {
+  # compact, locale-independent number text (no scientific notation, no padding)
+  trimws(formatC(x, format = "fg", digits = 12, drop0trailing = TRUE,
+                 width = 1L))
+}
+
+# Coerce a namelist vector field to numeric, failing early and clearly rather than
+# letting a bad entry become NA and be written as the literal token "NA".
+.sv_chk_num <- function(value, key, whole = FALSE) {
+  v <- suppressWarnings(as.numeric(value))
+  bad <- is.na(v) & !is.na(value)
+  if (any(bad) || anyNA(value))
+    stop(key, " must be ", if (whole) "whole numbers" else "numeric",
+         "; got \"", paste(value[is.na(v)], collapse = ", "), "\".", call. = FALSE)
+  if (whole) {
+    if (any(v != trunc(v)))
+      stop(key, " must be whole numbers; got ",
+           paste(v[v != trunc(v)], collapse = ", "), ".", call. = FALSE)
+    v <- as.integer(v)
+  }
+  v
+}
+
+.sv_fmt_field <- function(key, value) {
+  type <- .sv_mgmt_fields[[key]]
+  rendered <- switch(type,
+    chr     = sprintf("'%s'", value),
+    int     = .sv_fmt_num(as.integer(value)),
+    real    = .sv_fmt_num(as.numeric(value)),
+    # A non-numeric entry used to coerce silently to NA and be written as the
+    # literal token "NA" into the &mgmt_action namelist, which the Fortran reader
+    # then misparses -- a late, cryptic failure. Reject it here instead.
+    intvec  = paste(.sv_fmt_num(.sv_chk_num(value, key, whole = TRUE)), collapse = " "),
+    realvec = paste(.sv_fmt_num(.sv_chk_num(value, key)), collapse = " ")
+  )
+  sprintf("%s=%s", key, rendered)
+}
+
+#' Render one action to a single `&mgmt_action ... /` namelist group.
+#'
+#' Checks the same contracts as [sv_mgmt_action()] (one month per action; a
+#' state trigger's `trig_scope` is `"park_wide"`), so a hand-built action list
+#' that the model would refuse fails here instead.
+#' @param action An action spec from [sv_mgmt_action()].
+#' @return A single `&mgmt_action ... /` namelist line (character).
+#' @export
+sv_format_mgmt_action <- function(action) {
+  .sv_check_mgmt_contract(action)
+  keys <- intersect(names(.sv_mgmt_fields), names(action))
+  fields <- vapply(keys, function(k) .sv_fmt_field(k, action[[k]]), character(1))
+  paste0("&mgmt_action ", paste(fields, collapse = ", "), " /")
+}
+
+#' Write a list of actions to a mgmt_actions.prm file.
+#'
+#' Each action is checked as in [sv_format_mgmt_action()]; if any breaks a
+#' contract nothing is written.
+#'
+#' @inheritSection sv_mgmt_action One month per action
+#' @inheritSection sv_mgmt_action Trigger scope
+#' @inheritSection sv_mgmt_action When and how removals are applied
+#' @param actions list of `sv_mgmt_action()` results (or one action).
+#' @param file    output path.
+#' @param header  optional comment line(s) written at the top.
+#' @export
+sv_write_mgmt_actions <- function(actions, file, header = NULL) {
+  if (!is.null(actions$name)) actions <- list(actions)  # single action
+  lines <- c(
+    if (!is.null(header)) paste("!", header),
+    vapply(actions, sv_format_mgmt_action, character(1))
+  )
+  writeLines(lines, file)
+  invisible(file)
+}
+
+
+# ---- bound files (mgmt_floor.prm / mgmt_max.prm) -----------------------------
+
+#' Write mgmt_floor.prm.  `floors` is a named/keyed list of per-herd MVP floors.
+#' Each element is either a single number (mode 0, a total) or a data.frame with
+#' columns age, female, male (mode 1, an age/sex table).  `names()` / a `herd`
+#' field give the herd index.
+#' @param floors Named/keyed list of per-herd floors (see above).
+#' @param file Output path.
+#' @param apply_observed `1` to also clamp `observed`-method removals.
+#' @return `file`, invisibly.
+#' @export
+sv_write_mgmt_floor <- function(floors, file, apply_observed = 0L) {
+  out <- c(as.character(as.integer(apply_observed)), as.character(length(floors)))
+  herds <- if (!is.null(names(floors))) as.integer(names(floors)) else
+           vapply(floors, function(f) as.integer(attr(f, "herd")), integer(1))
+  for (i in seq_along(floors)) {
+    f <- floors[[i]]; h <- herds[i]
+    if (is.data.frame(f)) {
+      out <- c(out, sprintf("%d 1 %d", h, nrow(f)),
+               sprintf("   %d %s %s", f$age, .sv_fmt_num(f$female),
+                       .sv_fmt_num(f$male)))
+    } else {
+      out <- c(out, sprintf("%d 0", h), sprintf("   %s", .sv_fmt_num(f)))
+    }
+  }
+  writeLines(out, file); invisible(file)
+}
+
+#' Write mgmt_max.prm.  `maxes` is a keyed list (names = herd index); each element
+#' is `c(mode, value)` -- mode 0 = absolute number/yr, mode 1 = proportion of the
+#' year-start herd.
+#' @param maxes Keyed list of per-herd annual-removal ceilings (see above).
+#' @param file Output path.
+#' @param apply_observed `1` to also clamp `observed`-method removals.
+#' @return `file`, invisibly.
+#' @export
+sv_write_mgmt_max <- function(maxes, file, apply_observed = 0L) {
+  out <- c(as.character(as.integer(apply_observed)), as.character(length(maxes)))
+  herds <- as.integer(names(maxes))
+  for (i in seq_along(maxes)) {
+    m <- maxes[[i]]
+    out <- c(out, sprintf("%d %d %s", herds[i], as.integer(m[1]),
+                          .sv_fmt_num(m[2])))
+  }
+  writeLines(out, file); invisible(file)
+}
+
+
+# ---- read the per-action log ------------------------------------------------
+
+#' Parse mgmt_actions.out into a data.frame (one row per logged removal).
+#' @param file Path to a `mgmt_actions.out`.
+#' @return A data.frame, one row per logged removal.
+#' @export
+sv_read_mgmt_log <- function(file) {
+  df <- utils::read.csv(file, stringsAsFactors = FALSE, strip.white = TRUE)
+  names(df) <- trimws(names(df))
+  for (col in c("action", "type", "sex")) if (col %in% names(df))
+    df[[col]] <- trimws(df[[col]])
+  df
+}
+
+
+# ---- drive a run ------------------------------------------------------------
+
+#' Set imgmt in a CULL.PRM file (1 = management-action engine, 0 = legacy).
+#' @param cull_prm Path to a `CULL.PRM` that already contains an `imgmt=` line.
+#' @param value `1` = engine, `0` = legacy rules.
+#' @return `cull_prm`, invisibly.
+#' @export
+sv_set_imgmt <- function(cull_prm, value = 1L) {
+  ln <- readLines(cull_prm)
+  i <- grep("^\\s*imgmt\\s*=", ln)
+  repl <- sub("=\\s*[0-9]+", sprintf("= %d", as.integer(value)), ln[i])
+  ln[i] <- repl
+  writeLines(ln, cull_prm); invisible(cull_prm)
+}
+
+#' Run a management scenario end-to-end against a prepared parm deck.
+#'
+#' Writes the mgmt_*.prm files into `parm_dir`, switches the deck to the engine
+#' (imgmt=1), and runs `exe` from `parm_dir` (so it finds svpaths.dat), returning
+#' the parsed per-action log.  `out_dir` is where the model writes its outputs
+#' (its svpaths `outpath`); default assumes the sibling `out/` of `parm_dir`.
+#'
+#' The model is launched in a child shell that `cd`s into `parm_dir` -- we do NOT
+#' setwd() inside R nor capture the exe's stdout in R, because native R on this
+#' Windows/MSYS setup can segfault on CWD drift + stdout redirect (notes/00).
+#'
+#' Thin by design -- Phase 4 replaces this with the isolated run-directory engine.
+#'
+#' @inheritSection sv_mgmt_action One month per action
+#' @inheritSection sv_mgmt_action When and how removals are applied
+#' @param actions A list of [sv_mgmt_action()]s (or one action).
+#' @param parm_dir Parameter directory to write the deck into and run from.
+#' @param exe Path to the model executable.
+#' @param out_dir Where the model writes outputs (default sibling `out/`).
+#' @param floor,max Optional inputs for [sv_write_mgmt_floor()]/[sv_write_mgmt_max()].
+#' @param header Optional comment line for `mgmt_actions.prm`.
+#' @return A list: `status` (the exit code), `verdict` (the completion check
+#'   [sv_run()] applies: `ok` is `TRUE` only with exit 0, a `Done!` line in
+#'   `parm_dir/run.log`, and the final requested month reached; `reason` says why
+#'   not), `out_dir`, and the parsed `log` (`NULL` if the run did not complete,
+#'   with a warning, or if `mgmt_actions.out` is absent).
+#' @export
+sv_run_mgmt <- function(actions, parm_dir, exe,
+                        out_dir = file.path(dirname(parm_dir), "out"),
+                        floor = NULL, max = NULL, header = NULL) {
+  parm_dir <- normalizePath(parm_dir, mustWork = TRUE)
+  exe <- normalizePath(exe, mustWork = TRUE)
+  out_dir <- normalizePath(out_dir, mustWork = FALSE)
+  sv_write_mgmt_actions(actions, file.path(parm_dir, "mgmt_actions.prm"), header)
+  if (!is.null(floor)) sv_write_mgmt_floor(floor, file.path(parm_dir, "mgmt_floor.prm"))
+  if (!is.null(max))   sv_write_mgmt_max(max, file.path(parm_dir, "mgmt_max.prm"))
+  sv_set_imgmt(file.path(parm_dir, "CULL.PRM"), 1L)
+
+  if (.Platform$OS.type == "windows") {
+    cmd <- sprintf('cd /d "%s" && "%s" > run.log 2>&1', parm_dir, exe)
+    status <- shell(cmd)
+  } else {
+    cmd <- sprintf('cd "%s" && "%s" > run.log 2>&1', parm_dir, exe)
+    status <- system(cmd)
+  }
+  # A-2: the D-187 completion rule, as sv_run() applies it -- the model's
+  # console output is in parm_dir/run.log. An aborted run's action log is not
+  # returned as if the scenario had finished.
+  verdict <- .sv_run_verdict(status, file.path(parm_dir, "run.log"), parm_dir,
+                             out_dir = out_dir)
+  if (!verdict$ok) warning("sv_run_mgmt: RUN FAILED: ", verdict$reason, call. = FALSE)
+  log <- file.path(out_dir, "mgmt_actions.out")
+  list(status  = status,
+       verdict = verdict,
+       out_dir = out_dir,
+       log     = if (verdict$ok && file.exists(log)) sv_read_mgmt_log(log) else NULL)
+}
+
+
+# ---- worked scenarios (the four notes/08 examples, as R) ---------------------
+# These mirror the Fortran validation decks; sourcing this file only DEFINES
+# them -- nothing runs until you call sv_run_mgmt().
+
+#' Worked management-action example scenarios
+#'
+#' Returns a named list of example scenarios (each a list of [sv_mgmt_action()]s):
+#' `EX1` (compound seasonal schedule), `EX2` (cross-herd state-triggered cull),
+#' `AREA` (area-restricted cull), `HISTORIC` (observed replay then future rule).
+#' Defining them runs nothing; pass one to [sv_run_mgmt()].
+#'
+#' @return A named list of example action lists.
+#' @export
+sv_mgmt_examples <- function() list(
+
+  # EX1: compound seasonal schedule on one herd -- fall bull harvest + biennial
+  #      winter cull to a composition.
+  EX1 = list(
+    sv_mgmt_action("bison_fall_bulls", herds = 1, order = 1, months = 10,
+                   cadence = 1, method = "selective", sex = "male",
+                   age_min = 3, number = 15),
+    sv_mgmt_action("bison_winter", herds = 1, order = 2, months = 2, cadence = 2,
+                   trigger = "pop_above", trig_size = 360,
+                   method = "to_composition", target_size = 310, floor = 50)
+  ),
+
+  # EX2: bison to a composition, THEN elk culled until prior-season upland-grass
+  #      utilization <= threshold (proportional-deadband control law).
+  EX2 = list(
+    sv_mgmt_action("bison_comp", herds = c(1, 2), order = 1, months = 2,
+                   cadence = 1, trigger = "pop_above", trig_size = 330,
+                   method = "to_composition", target_size = 300),
+    sv_mgmt_action("elk_util", herds = c(3, 4), order = 2, months = 2,
+                   cadence = 1, trigger = "state_above", trig_var = "utilization",
+                   trig_pfg = 1, trig_thresh = 0.10, deadband = 0.02, gain = 2,
+                   method = "rate", floor = 100)
+  ),
+
+  # Area: a north-zone bison cull (area via the cullarea raster id, or an
+  #       R-generated mask that overrides it).
+  AREA = list(
+    sv_mgmt_action("bison_north", herds = c(1, 2), area_id = 1, months = 2,
+                   cadence = 1, method = "rate", rate = 0.20)
+  ),
+
+  # Historic -> future on one timeline: replay an observed removal series for the
+  #       historic window, then a future rule-based action.
+  HISTORIC = list(
+    sv_mgmt_action("hist_elk", herds = c(3, 4), order = 1, year_start = 1983,
+                   year_end = 1985, months = 2, cadence = 1, method = "observed",
+                   series_ref = "removals_test.dat"),
+    sv_mgmt_action("future_elk", herds = c(3, 4), order = 2, year_start = 1986,
+                   year_end = 1999, months = 2, cadence = 1,
+                   trigger = "pop_above", trig_size = 400, method = "to_size",
+                   target_size = 400)
+  )
+)

@@ -1,0 +1,3 @@
+.02 /.01 /.0067 /baseflowrt per day  1/150=.0067 1/100=.01
+.5 /fsrcdrnbase - fraction of deep drainage from source cells that goes to runoff into sink cells, as opposed to going to baseflow
+5.,0.,50.,1./frunfreeze - fraction of excess water that goes to runoff rather than drainage as f(snow water,mm)

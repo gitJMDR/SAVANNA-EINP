@@ -1,0 +1,5 @@
+2                     /nspprd  - number of predator species (1=wolf, 2=black bear)
+1                     /ngroups - wolf: whole park = a single territory group
+'allones_500m.rst'    /predator range map, species 1 (wolf) - all park cells = group 1
+1                     /ngroups - black bear: whole park = a single territory group
+'allones_500m.rst'    /predator range map, species 2 (black bear) - all park cells = group 1

@@ -1,0 +1,27 @@
+&spacedat
+irowcol = 1             !/ 1-use Idrisi numbering system
+nfrow = 0 !20 !0        !/ First row in simulated window (row 0=bottom=south)
+nlrow = 228 !20 !44     !/ Last row in window
+nfcol = 0 !9 !0         !/ First column in window (col 0=left=west)
+nlcol = 118 !9 !22      !/ Last column in window
+nsubar = 1              !/ Number of subareas simulated
+nfacet = 3              !/ Number of facets simulated
+irunof = 0              !/ Flags designating subareas as runoff(1),runon(2), neutral(0)
+sbname(1)='Upland'   !/ Name of subarea 1
+fcname(1)='Open'     !/ Name of facet 1 (Herb Dominated)
+fcname(2)='Tree  '   !/ Name of facet 2 (Trees Dominated)
+fcname(3)='Shrub'    !/ Name of facet 3 (Shrubs Dominated (Not in Forest Understory))
+binname = 'Grass','Wetgrass','Forb','InvGram','InvForb','Hazel','Willow','Shrub','Dogwood','Labtea' !/ ,'Aspen','Spruce'     !/ plant bin names SMS can't handle >10 now, need to fix in SMS 
+ibinfg = 1,1,1,1,1,2,2,2,2,2,3,3     !/ functional group classes of plant bins (1=herb,2=shrub,3=tree)
+ndiagt = 1              !/ Number of diagn. cells
+nrdiag = 124 !7 !30 !26 !2 !10 !17 !22 !39 !40 !38 !27     !/ Row of diagnostic cell
+ncdiag = 40 !14 !14 !16 !16 !20 !12 !12 !17 !18 !17 !15     !/ Column of diagnostic cell
+nfdiag = 1 !3 !1 !2     !/ Facet of diag. output (1-herb, 2-tree, 3-shrub)
+nsdiag = 1              !/ Subarea of diag output (always 1)
+nspdiag = 1             !/ Plant group for diag. output (bin# not species index#)
+ilocsfl = 1             !/ Ilocsfl - flag - 1-write out locs.out file, 2 - do not
+nrpop = -1              !/ Save animal pop. output for this row, unless <0
+ncpop = -1              !/ Save animal pop. output for this col, unless <0
+iruncells = 0           !/ 1-run only cells selected on runcells.dat
+ionecell = 0            !/ 1-run only once cell
+/

@@ -1,0 +1,87 @@
+ !/ THIS FILE SPECIFIES THE UNGULATE RANGES BY SEASON AND SPECIES, AND WATER MAPS
+ &rangemaps
+ 
+ prefmap='' !preferred area map - not used
+ ifrcvl=           1
+iforcemethod = 2        !/ 1-monthly, 2-weekly
+
+nfmapt( 1)= 1                    ! Plains Bison      !/number of force maps
+ frcmap(1,1)= 'northmask_500.rst' !/northern area(map#,popul#)
+  monfrc(1,1, 1)=1,1,1,1,1,1,1,1,1,1,1,1      !/month (month,map#,popul#)
+  nyrfrc(1,1, 1)=1958,2021  
+  monthfrcstrt(1,1)=1
+  nweekfrcstrt(1,1)=1
+
+ nfmapt( 2)= 1                    ! Wood Bison      !/number of force maps
+ frcmap(1,2)= 'southmask_500.rst' !/isolation area (map#,popul#)
+  monfrc(1,1, 2)=1,1,1,1,1,1,1,1,1,1,1,1      !/month (month,map#,popul#)
+  nyrfrc(1,1, 2)=1958,2021 
+  monthfrcstrt(1,2)=1
+  nweekfrcstrt(1,2)=1
+
+nfmapt( 3)= 1                    ! North Elk   !/number of force maps
+ frcmap(1,3)= 'northmask_500.rst' !/northern area (map#,popul#)
+  monfrc(1,1, 3)=1,1,1,1,1,1,1,1,1,1,1,1      !/month (month,map#,popul#)
+  nyrfrc(1,1, 3)=1958,2021 
+  monthfrcstrt(1,3)=1
+  nweekfrcstrt(1,3)=1    
+
+ nfmapt( 4)= 1                    ! South Elk     !/number of force maps
+ frcmap(1,4)= 'southmask_500.rst' !/isolation area (map#,popul#)
+  monfrc(1,1, 4)=1,1,1,1,1,1,1,1,1,1,1,1      !/month (month,map#,popul#)
+  nyrfrc(1,1, 4)=1958,2021 
+  monthfrcstrt(1,4)=1
+  nweekfrcstrt(1,4)=1
+
+nfmapt( 5)= 1                    ! North Deer   !/number of force maps
+ frcmap(1,5)= 'northmask_500.rst' !/northern area (map#,popul#)
+  monfrc(1,1, 5)=1,1,1,1,1,1,1,1,1,1,1,1      !/month (month,map#,popul#)
+  nyrfrc(1,1, 5)=1958,2021 
+  monthfrcstrt(1,5)=1  
+  nweekfrcstrt(1,5)=1  
+
+ nfmapt( 6)= 1                    ! South Deer     !/number of force maps
+ frcmap(1,6)= 'southmask_500.rst' !/isolation area (map#,popul#)
+  monfrc(1,1, 6)=1,1,1,1,1,1,1,1,1,1,1,1      !/month (month,map#,popul#)
+  nyrfrc(1,1, 6)=1958,2021 
+  monthfrcstrt(1,6)=1
+  nweekfrcstrt(1,6)=1          
+
+nfmapt( 7)= 1                    ! North Moose   !/number of force maps
+ frcmap(1,7)= 'northmask_500.rst' !/northern area (map#,popul#)
+  monfrc(1,1, 7)=1,1,1,1,1,1,1,1,1,1,1,1      !/month (month,map#,popul#)
+  nyrfrc(1,1, 7)=1958,2021 
+  monthfrcstrt(1,7)=1 
+  nweekfrcstrt(1,7)=1   
+
+ nfmapt( 8)= 1                    ! South Moose     !/number of force maps
+ frcmap(1,8)= 'southmask_500.rst' !/isolation area (map#,popul#)
+  monfrc(1,1, 8)=1,1,1,1,1,1,1,1,1,1,1,1      !/month (month,map#,popul#)
+  nyrfrc(1,1, 8)=1958,2021  
+  monthfrcstrt(1,8)=1
+  nweekfrcstrt(1,8)=1 
+
+nfmapt( 9)= 1                    ! North Beaver   !/number of force maps
+ frcmap(1,9)= 'northmask_500.rst' !/northern area (map#,popul#)
+  monfrc(1,1, 9)=1,1,1,1,1,1,1,1,1,1,1,1      !/month (month,map#,popul#)
+  nyrfrc(1,1, 9)=1958,2021 
+  monthfrcstrt(1,9)=1 
+  nweekfrcstrt(1,9)=1   
+
+ nfmapt( 10)= 1                    ! South Beaver     !/number of force maps
+ frcmap(1,10)= 'southmask_500.rst' !/isolation area (map#,popul#)
+  monfrc(1,1, 10)=1,1,1,1,1,1,1,1,1,1,1,1      !/month (month,map#,popul#)
+  nyrfrc(1,1, 10)=1958,2021  
+  monthfrcstrt(1,10)=1
+  nweekfrcstrt(1,10)=1 
+
+ nwatr=           1
+ wmapdsc(1)=' '
+ wmapdis(1)='water_distance_500.rst '
+ monwat(1,1)=12*1   !flag months that this water map is to be used
+ ef3w=100.,1.,300.,1.
+ ef12w=1000.,1.,2000.,1.
+ ipermw(1)=3
+
+ /
+            

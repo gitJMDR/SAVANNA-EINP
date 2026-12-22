@@ -1,0 +1,7 @@
+# made on a computer that builds or runs the model
+build/
+build_checked/
+build_strict/
+runs/
+.lfs-ids
+BUILD_INFO.txt

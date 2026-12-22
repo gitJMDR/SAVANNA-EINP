@@ -1,0 +1,59 @@
+ &mapprm
+ mapfmt=          4             ! 1 = IDRISI16, 2 = ARC, 3=GRASS, 4=IDRISI32
+ nsbs=            1             ! # of subareas
+ irunmask = 0
+ runmask(1)=''   
+ runmask(2)=''
+ ioutmask=0                     ! 0 = no mask, 1 = mask
+ outmask='  '                   ! Output mask, if set to use in above line.
+ioutanmask = 0          !/ 1-out to anmask.out in data file format, 2-out in plot format, if 1 or 2 need anmaskcats.prm file 
+idtanmask = 1           !/ 1-out to anmask.out monthly, 2-weekly
+ anmaskmap='     '              !
+ zonemap='         '            ! 
+ cullmap='           '
+ elevmap='dtm_lidar_500m.rst'   ! Elevation map
+ slopemap='slope_500m.rst'      ! Slope map
+ aspectmap='aspect_500m.rst'    ! Aspect map
+ pptmap=' '                     ! Map for precip interpolation, if iwthr = 3 on simcon.prm
+ tmimap=' '                     ! Thornthwaite moisture index map - used with fire model
+ ipptdomain=0                   ! flag 0-no precip domain map, 1-use one
+ pptdomainmap='  '              ! Precip. regression domains map (where precip regressions differ by regions)
+ vegmap='vegtype_new_final_500_thin.rst'  !'vegtype_water_500.rst' ! ! Vegetation map
+ itreecovtypemap=0              ! Flag to use tree cover map
+ treecovtypemap(1)='        '   ! Tree cover map in addition to veg map, used to initialize post-disturbance vegetation
+ ihbmap=0                       ! Flag for overstory herb. biomass map
+ ihbmapunder=0                  ! Flag for understory herb. biomass map
+ herbmap='                    ' ! Map for overstory herbaceous production if using complex veg. initialization
+ herbundermap='               ' ! Map for understory herb. production
+ soilmap(1)='soil_texture_500_south.rst' !'soil_texture_water_500.rst' !  ! Soils map
+ isoilfertmap=1                 ! Flag for a soil fertility map -if 1, then data on soilfert.dat corresponds to veg types, if 2 use a separate map
+ soilfertmap='                ' ! Soil fertility map
+ subarmap(1)=' '                ! Subarea map - set values to 100's
+ itrcvmap=1                     ! Flag for using a tree cover map - must be in % cover, not fractional cover
+ ishcvmap=1                     ! Flag for using a shrub cover map - must be in % cover, not fractional cover
+ itrhtmap=1                     ! Flag for using a tree height map
+ ishhtmap=0                     ! Flag for using a shrub height map
+ treehtmap(1)='tree_height_new_500m.rst'   ! Tree height map
+ trcancvmap(1)='treed_area_percent_500m.rst'   ! Tree cover map 
+ shrubhtmap(1)='            '   ! Shrub height map' !
+ shcancvmap(1)='shrub_area_percent_500m.rst'    ! Shrub cover map
+ iredisrunoff= 1 !1                ! flag to perform redistribution of runoff using a tsi map
+ tsimap='tsi_500m.rst '         ! tsi map (topgraphic similarity index)
+ tsimxsnw=3.                    ! max tsi for snow redistribution
+ ihydro=1 !1                       ! flag to use hydrological units - must use if iredisrunoff=1
+ hydunitmap='allones_500m.rst'  ! hydrological units map (watersheds) 
+ istrmflwout=1                  ! flag 1-monthly, 2-weekly
+ igeotherm=0                    ! flag to turn on use of a geothermal area map affecin snowmelt 
+ geothermmap='     '            ! geothermal areas map
+ nfires=0                       ! Number of fires -1 if annual
+ nfyear(1)=1970                 ! Year to start fires
+ nfmnth(1)=5                    ! Month of fire
+ nfweek(1)=2                    ! Week of fire
+ firefl(1)=' '                  ! Fire map
+ iregionmap= 0                  ! flag to turn on calling of the veg diversity routine and outputs for regions           
+ regionmap='     '              ! region map
+ /
+
+
+
+

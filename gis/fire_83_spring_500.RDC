@@ -1,0 +1,26 @@
+file format : IDRISI Raster A.1
+file title  : 
+data type   : byte
+file type   : binary
+columns     : 23
+rows        : 45
+ref. system : us83tm12
+ref. units  : m
+unit dist.  : 1.0000000
+min. X      : 370716.0000000
+max. X      : 382216.0000000
+min. Y      : 5930843.0000000
+max. Y      : 5953343.0000000
+pos'n error : unknown
+resolution  : unknown
+min. value  : 0
+max. value  : 1
+display min : 0
+display max : 1
+value units : unspecified
+value error : unknown
+flag value  : none
+flag def'n  : none
+legend cats : 0
+lineage     : This file was created by CONTRACT with the command line: 
+lineage     : 1*1*C:\projects\ElkIsland2020\GIS_final\fire_83_spring.rst*C:\projects\ElkIsland2020\GIS_final\fire_83_spring_500.rst*1*5*5

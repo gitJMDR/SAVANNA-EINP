@@ -1,0 +1,4 @@
+0/ flag to switch on (1) or off(0)
+12*.65/CCC /multiplier on precip by month
+12*0/CCC /change to tmin by month
+12*0  /CCC /change to tmax by month

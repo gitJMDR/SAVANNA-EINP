@@ -1,0 +1,24 @@
+10                /number of filenames/populations on this file - there will be 2 lines of data per popul (a parm file and an age/sex distrib file)
+'popbison.prm'    /name of popul parm file for popul. 1
+  'bisonage.dat'     /name of age/sex class distribution data file for popul 1
+'popwoodbison.prm'    
+  'bisonage.dat'    
+'popelk.prm'    
+  'elkage.dat'    
+'popelk.prm'    
+  'elkage.dat'    
+'popdeer.prm'    
+  'deerage.dat'    
+'popdeer.prm'    
+  'deerage.dat'    
+'popmoose.prm'    
+  'mooseage.dat'    
+'popmoose.prm'    
+  'mooseage.dat'
+'popbeaver.prm'    
+  'beaverage.dat'    
+'popbeaver.prm'    
+  'beaverage.dat'    
+    
+
+

@@ -1,0 +1,41 @@
+Package: SAVANNA
+Title: Drive, Configure, and Analyse the SAVANNA Ecosystem Model
+Version: 1.2.6
+Authors@R:
+    person("Jonathan", "DeMoor", email = "15347410+gitJMDR@users.noreply.github.com",
+           role = c("aut", "cre"))
+Description: An R interface to the SAVANNA ver5c spatially-explicit ecosystem
+    model as configured for Elk Island National Park.  Reads, edits, and writes
+    the model's Fortran namelist parameter deck; authors management-action,
+    weather, and population inputs; drives runs and parallel ensembles in
+    isolated run directories; and bridges the Phase 3 tidy/GeoTIFF output layer
+    for analysis.  Every exported function is prefixed 'sv_'.
+License: file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Depends:
+    R (>= 4.1)
+Imports:
+    cli,
+    dplyr,
+    ggplot2,
+    parallel,
+    processx,
+    purrr,
+    rlang,
+    stats,
+    terra,
+    tibble,
+    tidyr,
+    utils
+Suggests:
+    bslib,
+    httr2,
+    knitr,
+    rmarkdown,
+    shiny,
+    testthat (>= 3.0.0),
+    withr
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.0.0

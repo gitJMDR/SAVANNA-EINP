@@ -1,0 +1,77 @@
+15                 /nptyp - number of plant types in system (must match plfile.prm)
+.15,0.,.65,1.                   /hazel /esckrsv - reserve fullness vs suckering multiplier
+0.,.4,400.,1.,3000.,.2          /hazel /esckrfli - fireline intensity (kW/m) vs suckering multiplier
+1.0                             /hazel /fsckrcost - g reserve C per g sucker shoot biomass
+.15,0.,.65,1.                   /willow /esckrsv - reserve fullness vs suckering multiplier
+0.,.4,400.,1.,3000.,.2          /willow /esckrfli - fireline intensity (kW/m) vs suckering multiplier
+1.0                             /willow /fsckrcost - g reserve C per g sucker shoot biomass
+.15,0.,.65,1.                   /othershrub /esckrsv - reserve fullness vs suckering multiplier
+0.,.4,400.,1.,3000.,.2          /othershrub /esckrfli - fireline intensity (kW/m) vs suckering multiplier
+1.0                             /othershrub /fsckrcost - g reserve C per g sucker shoot biomass
+.15,0.,.65,1.                   /dogwood /esckrsv - reserve fullness vs suckering multiplier
+0.,.4,400.,1.,3000.,.2          /dogwood /esckrfli - fireline intensity (kW/m) vs suckering multiplier
+1.0                             /dogwood /fsckrcost - g reserve C per g sucker shoot biomass
+.15,0.,.65,1.                   /labtea /esckrsv - reserve fullness vs suckering multiplier
+0.,.4,400.,1.,3000.,.2          /labtea /esckrfli - fireline intensity (kW/m) vs suckering multiplier
+1.0                             /labtea /fsckrcost - g reserve C per g sucker shoot biomass
+.15,0.,.65,1.                   /aspen /esckrsv - reserve fullness vs suckering multiplier
+0.,.4,400.,1.,3000.,.2          /aspen /esckrfli - fireline intensity (kW/m) vs suckering multiplier
+1.0                             /aspen /fsckrcost - g reserve C per g sucker shoot biomass
+.15,0.,.65,1.                   /spruce /esckrsv - reserve fullness vs suckering multiplier
+0.,.4,400.,1.,3000.,.2          /spruce /esckrfli - fireline intensity (kW/m) vs suckering multiplier
+1.0                             /spruce /fsckrcost - g reserve C per g sucker shoot biomass
+
+
+---------------------------------------------------------------------------
+suckering.prm -- D-62 reserve-limited fire-suckering engine (notes/39).
+
+Read by Fireresp.f ONLY when simcon.prm has isuckmodl = 1.  Nothing reads past
+the last data line above, so this trailing documentation is safe (the deck's
+usual convention: values first, a /tag comment after the slash, prose at the end).
+
+One 3-line block per WOODY species, in plfile.prm order (herbaceous species have
+no block): hazel, willow, other shrub, dogwood, labrador tea, aspen, spruce.
+
+In wdyfire.f the constant multiplier firesckr (fireresp.prm) is modulated by
+
+    resprt = dth(n) * firesckr * ewcv * frsv * fsev
+
+where ewcv is the canopy-cover brake (reuses the species' existing ewdcvrsck
+curve in pop*.prm -- not repeated here), and frsv/fsev come from this file.
+
+  esckrsv   2 x-y pairs.  x = reserve fullness = rsrvs / (rsrv_shtrt_max * storbio)
+            with storbio = root+wood+gbiom -- i.e. reserves as a fraction of the
+            pool's own physiological ceiling, the same quantity Bupdate.f clamps
+            against.  y = suckering multiplier 0..1.  Suckers draw the pool down
+            (fsckrcost) and producer.f regrows it only as fast as the remaining
+            canopy can supply photosynthate -- so a clone burned again before its
+            reserves recover suckers far less vigorously.  This is the negative
+            feedback the legacy constant firesckr lacked.
+            Default (.15,0.,.65,1.): a healthy clone sits at 0.57-1.0 of the
+            ceiling (producer.f targets 0.085-0.15 of storbio against a 0.15 cap),
+            so it suckers freely; the brake bites only once a flush has drawn the
+            reserves down below ~0.65, and shuts suckering off below 0.15.
+            NB do NOT normalize on root+rootcrs: coarse roots dwarf storbio, which
+            pinned reserve fullness near 0.13 and silently zeroed the fire flush in
+            86 % of burning cells (measured; notes/39 P2).
+
+  esckrfli  3 x-y pairs.  x = fireline intensity (kW/m) from the ifiremod=4
+            Rothermel/Byram engine; y = suckering multiplier 0..1.  Hump-shaped
+            (Dawe et al. 2025): moderate topkill maximizes suckering; high-severity
+            fire that heats the shallow root system reduces it.  The peak sits at
+            400 kW/m, spanning EINP's IC2 prescribed-burn band (~100-500 kW/m;
+            notes/20).  Under ifiremod<=3 there is no fireline intensity and this
+            curve is not used (fsev = 1).
+
+  fsckrcost grams of labile C drawn from rsrvs per gram of sucker shoot biomass
+            (sbsizersprt) created.  1.0 = the sucker's standing mass; >1 charges
+            construction respiration as well.
+
+Aspen is the species that matters: it is the only one whose firesckr (2.0) is
+above replacement, and the only one that ran away under repeated fire (G19:
+grassland woody canopy cover 31 % -> 113 % under a 15-yr burn regime).  The shrubs
+are all sub-replacement (0.25-0.75) and stable; they get the same curve shapes so
+the mechanism is uniform, and their own ewdcvrsck curves (weak -- effect stays
+>= 0.2 even at full cover) keep the change small for them.  Spruce has
+firesckr = 0 and never suckers at all.
+---------------------------------------------------------------------------

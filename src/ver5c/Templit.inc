@@ -1,0 +1,16 @@
+      common/templit/temper,tempermon,tmax(12),tmin(12),trelev,
+     -tlapsd(12),tlapsn(12), tday,tnite,tdaymon,tnitemon,stemp,
+     -vdef,wdef,relh(12),radgl(12),ipetcalc,ptcoef,pett,
+     -dayln,slpvpt,gamma,rho,lambda,swrad,swradintday,swradint24,
+     -slpvptday,gammaday,rhoday,lambdaday,wdefday,vdefday,
+     -eair,esatair,esatairday,tmx,tmn,
+     -radsite,cldsite, penveght,
+     -par,pardir,pardiff,parsp,sinphi,fdiffrad,
+     -co2ppm,press,pptmon(12),strmn(2),
+     -tminavg(12),tmaxavg(12),pptavg(12),cloudavg(12),
+     -wind(12),pptelev_slp(12),baselat,yshift,iradcalc,irad0calc,
+     -tiltfac,cldbase(12),ebase(12),rad0base(4,12),radgbase(4,12),
+     -cldalpha,cldbeta,tmpannbase,nywthfile,
+     -nptinter,nregmin,slpmin,rsqmin,npower,ithornth,
+     -jday
+      real lambda,lambdaday

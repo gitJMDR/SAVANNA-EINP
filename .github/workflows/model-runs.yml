@@ -1,0 +1,471 @@
+# Model runs on GitHub's computers (hosted runners), one or two runs ("arms") per job.
+#
+# What it does: builds sav6.exe from the pushed commit (only the builds the
+# arms ask for: production, checked or both), installs R's packages once, then
+# runs the arms listed in tools/gh/arms.csv side by side, each job on its own
+# Windows machine, and keeps each arm's outputs as a downloadable artifact.
+# Arms that share a value in the optional "job" column (W-11) run together in
+# one job, two at most, since a runner has two processors; an arm with a blank
+# cell, or a table without the column, has a job of its own.
+# A batch with a candidate arm (the "source" column, W-10) also builds the
+# control commit named in tools/gh/control_commit.txt, after a guard that the
+# pushed commit differs from it only in src/ and the batch's own files.
+#
+# Each arm writes everything under runs/gh/<arm>/, and its artifact run-<arm>
+# holds that folder: the run's out/, parm/ and run.log (or, for an arm made by
+# sv_run_arms(), its arm folder without the state copy and tidy/), TIMES.csv,
+# MD5_<arm>.csv, TREE_<arm>.csv and console.log (what Rscript printed).
+#
+# How to start it: push a branch whose name begins with "gh-run/". The arms are
+# read from tools/gh/arms.csv on that branch. Once this file is on the default
+# branch it can also be started by hand ("Run workflow") or with `gh workflow run`.
+#
+# Read tools/gh/README.md before relying on a result: a run here is not known
+# to be byte-identical to a run on the owner's computer until that is tested.
+
+name: model-runs
+
+on:
+  push:
+    branches: ["gh-run/**"]
+  workflow_dispatch:
+    inputs:
+      arms:
+        description: "Arms table (path in the repo)"
+        default: "tools/gh/arms.csv"
+
+permissions:
+  contents: read
+
+env:
+  ARMS: ${{ inputs.arms || 'tools/gh/arms.csv' }}
+
+jobs:
+
+  # 1. Read the arms table into a job list -------------------------------------
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.read.outputs.matrix }}
+      tip_prod: ${{ steps.read.outputs.tip_prod }}
+      tip_checked: ${{ steps.read.outputs.tip_checked }}
+      control: ${{ steps.read.outputs.control }}
+      control_tree: ${{ steps.read.outputs.control_tree }}
+      control_prod: ${{ steps.read.outputs.control_prod }}
+      packed: ${{ steps.states.outputs.packed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      # how this repository keeps the start states: packed (statesv/*.bin.gz, ordinary
+      # files, as in the public repository: W-15) or in Git LFS
+      - id: states
+        run: |
+          if ls statesv/*.bin.gz >/dev/null 2>&1; then echo "packed=true"; else echo "packed=false"; fi >> "$GITHUB_OUTPUT"
+      - id: read
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import csv, json, os, re, subprocess, sys
+          lines = [l for l in open(os.environ["ARMS"]) if l.strip() and not l.startswith("#")]
+          rows = list(csv.DictReader(lines))
+          assert rows, "no arms in the table"
+          assert len({r["arm"] for r in rows}) == len(rows), "arm names must be unique"
+          # an unknown build would leave the build step with nothing to make
+          bad = sorted({r.get("build") or "" for r in rows} - {"prod", "checked"})
+          assert not bad, "build must be prod or checked, not: " + ", ".join(bad)
+          # "upload": blank means no images for a 100 m arm and everything for a
+          # 500 m arm, all means everything, no_images leaves out out/image1.img
+          # and out/image2.img. Any other value stops the batch here (run_arm.R
+          # applies the same rule and stops the arm)
+          uploads = [r.get("upload") or "" for r in rows]
+          bad = sorted(set(uploads) - {"", "all", "no_images"})
+          assert not bad, "upload must be blank, all or no_images, not: " + ", ".join(bad)
+          def is_500(res):
+            try: return float(res) == 500
+            except (TypeError, ValueError): return False
+          def images(r):
+            u = r.get("upload") or ""
+            return u == "all" or (u == "" and is_500(r.get("resolution")))
+          # "job" (W-11): arms with the same value run side by side in one job,
+          # two at most; blank, "alone", or no column, means a job of its own.
+          # send_batch.R fills the cells of a matched control and candidate
+          jobs = {}
+          for r in rows:
+            j = (r.get("job") or "").strip()
+            key = ("\0" + r["arm"]) if j in ("", "alone") else j
+            jobs.setdefault(key, []).append(r)
+          big = sorted(k for k, v in jobs.items() if len(v) > 2)
+          assert not big, "at most two arms per job; too many in: " + ", ".join(big)
+          # "source" (W-10): blank or control builds the arm from the control
+          # commit named in tools/gh/control_commit.txt, candidate from the pushed
+          # commit. A table with no candidate arm (or without the column) builds
+          # once from the pushed commit
+          CONTROL_FILE = "tools/gh/control_commit.txt"
+          sources = [r.get("source") or "" for r in rows]
+          bad = sorted(set(sources) - {"", "control", "candidate"})
+          assert not bad, "source must be blank, control or candidate, not: " + ", ".join(bad)
+          two_trees = "candidate" in sources
+          def source(r):
+            s = r.get("source") or ""
+            return (s or "control") if two_trees else ""
+          # one matrix entry per job: slot a, and slot b when the job has two arms
+          include = []
+          for v in jobs.values():
+            e = {"name": " + ".join(r["arm"] for r in v),
+                 "a_arm": v[0]["arm"], "a_images": images(v[0]), "a_source": source(v[0]),
+                 "b_arm": "", "b_images": False, "b_source": ""}
+            if len(v) == 2:
+              e.update(b_arm=v[1]["arm"], b_images=images(v[1]), b_source=source(v[1]))
+            e["ctl"] = "control" in (e["a_source"], e["b_source"])
+            include.append(e)
+          # the builds the pushed commit must give: every arm's in a one-tree
+          # batch, the candidate arms' in a two-tree batch
+          tip = [r for r in rows if source(r) in ("", "candidate")]
+          tip_out = ["tip_prod=" + str(any(r["build"] == "prod" for r in tip)).lower(),
+                     "tip_checked=" + str(any(r["build"] == "checked" for r in tip)).lower()]
+          if not two_trees:
+            assert "control" not in sources and not os.path.exists(CONTROL_FILE), \
+              "a control is named (a source cell or " + CONTROL_FILE + ") but no arm is a candidate"
+            print("matrix=" + json.dumps({"include": include}))
+            print("\n".join(tip_out))
+            sys.exit(0)
+          # two trees: the guard. Between the control commit and the tip only
+          # src/, the arms table, tools/gh/setup/ and the control file may differ
+          # (rule 4 of section 7 of docs/rules/model_run_tickets.md); otherwise
+          # stop here, before any build
+          def stop(msg): sys.exit("STOPPED, nothing built: " + msg)
+          def git(*a): return subprocess.run(["git", *a], capture_output=True, text=True, check=True).stdout.strip()
+          named = [l.strip() for l in open(CONTROL_FILE)] if os.path.exists(CONTROL_FILE) else []
+          named = [l for l in named if l and not l.startswith("#")]
+          if len(named) != 1 or not re.fullmatch(r"[0-9a-f]{40}", named[0]):
+            stop(CONTROL_FILE + " must hold one full 40-character commit hash")
+          control, tip = named[0], git("rev-parse", "HEAD")
+          if git("rev-parse", "--is-shallow-repository") == "true":
+            git("fetch", "--no-tags", "--quiet", "--depth=50", "origin", tip)
+          if subprocess.run(["git", "cat-file", "-e", control + "^{commit}"]).returncode != 0:
+            stop("control commit " + control + " not found within 50 commits of the tip")
+          if subprocess.run(["git", "merge-base", "--is-ancestor", control, tip]).returncode != 0:
+            stop("control commit " + control + " is not an ancestor of the tip")
+          changed = git("diff", "--name-only", "--no-renames", control, tip).splitlines()
+          # the arms table is exempt only under tools/gh/, so a hand-started run cannot exempt another file by naming it
+          arms = os.path.normpath(os.environ["ARMS"]).replace(os.sep, "/")
+          if not arms.startswith("tools/gh/"): stop("a batch with a candidate arm reads its arms table from tools/gh/, not " + arms)
+          outside = [p for p in changed if not (p.startswith(("src/", "tools/gh/setup/"))
+                                                or p in (arms, CONTROL_FILE))]
+          if outside:
+            stop("the tip changes files outside src/, the arms table, tools/gh/setup/ and "
+                 + CONTROL_FILE + ":\n  " + "\n  ".join(outside))
+          if not any(p.startswith("src/") for p in changed):
+            stop("a candidate arm, but the tip's src/ is the control's")
+          control_tree = git("rev-parse", control + ":src")
+          print("control   " + control + "  src tree " + control_tree, file=sys.stderr)
+          print("candidate " + tip + "  src tree " + git("rev-parse", tip + ":src"), file=sys.stderr)
+          print("changed:\n  " + "\n  ".join(changed), file=sys.stderr)
+          print("matrix=" + json.dumps({"include": include}))
+          print("\n".join(tip_out))
+          print("control=" + control)
+          print("control_tree=" + control_tree)
+          print("control_prod=" + str(any(r["build"] == "prod" and source(r) == "control"
+                                           for r in rows)).lower())
+          EOF
+
+  # 2. Build the executables the arms ask for, and fetch the saved states once --
+  # (from the pushed commit: the candidate tree when the batch has one; it waits
+  # for the plan so that the guard stops a batch before any build)
+  build:
+    needs: plan
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      # the saved states are in Git LFS (about 160 MB). Each download counts
+      # against the account's LFS bandwidth, so they are fetched here once and
+      # passed to the run jobs through the cache.
+      - name: List the LFS objects
+        if: needs.plan.outputs.packed != 'true'
+        shell: bash
+        run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-ids
+      - id: lfs
+        if: needs.plan.outputs.packed != 'true'
+        uses: actions/cache@v4
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-ids') }}
+      - name: Fetch the saved states
+        if: needs.plan.outputs.packed != 'true' && steps.lfs.outputs.cache-hit != 'true'
+        run: git lfs fetch
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc-fortran
+            mingw-w64-ucrt-x86_64-make
+      # production only if an arm of this tree is prod, checked only if one is checked
+      - name: Build the executables the arms ask for
+        shell: msys2 {0}
+        run: |
+          gfortran --version | head -1 | tee BUILD_INFO.txt
+          if [ "${{ needs.plan.outputs.tip_prod }}" = true ]; then mingw32-make -j2; fi
+          if [ "${{ needs.plan.outputs.tip_checked }}" = true ]; then mingw32-make -j2 checked; fi
+          md5sum $(ls build/sav6.exe build_checked/sav6.exe 2>/dev/null) | tee -a BUILD_INFO.txt
+          cat BUILD_INFO.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exe
+          path: |
+            build/sav6.exe
+            build_checked/sav6.exe
+            BUILD_INFO.txt
+          retention-days: 3
+
+  # 2b. Only for a batch with a candidate arm: build the control tree ----------
+  # (the commit named in tools/gh/control_commit.txt; checked, and production
+  # only if a control arm asks for it). Skipped, and not billed, otherwise
+  build-control:
+    needs: plan
+    if: needs.plan.outputs.control != ''
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.control }}
+          lfs: false
+      - name: Check the tree
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ needs.plan.outputs.control }}"
+          test "$(git rev-parse HEAD:src)" = "${{ needs.plan.outputs.control_tree }}"
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc-fortran
+            mingw-w64-ucrt-x86_64-make
+      - name: Build the control tree
+        shell: msys2 {0}
+        run: |
+          gfortran --version | head -1 | tee BUILD_INFO.txt
+          echo "control commit ${{ needs.plan.outputs.control }}, src tree ${{ needs.plan.outputs.control_tree }}" | tee -a BUILD_INFO.txt
+          if [ "${{ needs.plan.outputs.control_prod }}" = true ]; then mingw32-make -j2; fi
+          mingw32-make -j2 checked
+          md5sum $(ls build/sav6.exe 2>/dev/null) build_checked/sav6.exe | tee -a BUILD_INFO.txt
+          cat BUILD_INFO.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exe-control
+          path: |
+            build/sav6.exe
+            build_checked/sav6.exe
+            BUILD_INFO.txt
+          retention-days: 3
+
+  # 2c. Install R's packages once, beside the build ----------------------------
+  # (the SAVANNA package and its Imports, from the pushed commit's R_pkg/). The
+  # library is passed to the run jobs as the artifact rlib, so each run job
+  # sets up R but installs nothing
+  rlib:
+    needs: plan
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.6.0"      # the version on the owner's computer
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          working-directory: R_pkg
+          dependencies: '"hard"'  # Imports only: no Shiny, no vignettes
+          extra-packages: local::.
+      - name: Check the library
+        run: Rscript -e "cat(.libPaths(), sep = '\n'); library(SAVANNA); cat('SAVANNA', format(packageVersion('SAVANNA')), '\n')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rlib
+          path: ${{ env.R_LIBS_USER }}
+          retention-days: 1
+
+  # 3. One job per arm, or per pair of arms ------------------------------------
+  run:
+    name: ${{ matrix.name }}
+    needs: [plan, build, build-control, rlib]
+    # build-control is skipped for a batch with no candidate arm, and a skipped
+    # need would otherwise skip every arm
+    if: >-
+      !cancelled() && needs.build.result == 'success' && needs.rlib.result == 'success' &&
+      (needs.build-control.result == 'success' || needs.build-control.result == 'skipped')
+    runs-on: windows-latest
+    timeout-minutes: 350          # GitHub stops a hosted job at 6 hours
+    strategy:
+      fail-fast: false            # one failed job does not stop the others
+      max-parallel: 20            # the Free plan's limit on jobs at once
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: List the LFS objects
+        if: needs.plan.outputs.packed != 'true'
+        shell: bash
+        run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-ids
+      - uses: actions/cache/restore@v4
+        if: needs.plan.outputs.packed != 'true'
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-ids') }}
+          fail-on-cache-miss: true
+      - name: Put the saved states in place
+        if: needs.plan.outputs.packed != 'true'
+        run: git lfs checkout
+      # packed states: unpack each and compare it with the checksum of the original
+      - name: Unpack the saved states
+        if: needs.plan.outputs.packed == 'true'
+        shell: bash
+        run: |
+          cd statesv
+          gunzip -k *.bin.gz
+          tr -d '\r' < SHA256SUMS | sha256sum -c -
+
+      # the pushed commit's executables at the repo root, and the control
+      # tree's under ctl/ when an arm of this job is a control arm
+      - uses: actions/download-artifact@v4
+        with:
+          name: exe
+      - uses: actions/download-artifact@v4
+        if: matrix.ctl
+        with:
+          name: exe-control
+          path: ctl
+
+      # name the tree each arm's executable was built from, beside its outputs:
+      # source (single for a batch with one tree), commit, git rev-parse
+      # <commit>:src, and the md5 of each executable the arm could use
+      - name: Name the tree
+        shell: bash
+        run: |
+          name_tree() {
+            arm="$1"; source="$2"
+            if [ "$source" = control ]; then
+              root=ctl; commit="${{ needs.plan.outputs.control }}"; tree="${{ needs.plan.outputs.control_tree }}"
+            else
+              root=.; commit="$(git rev-parse HEAD)"; tree="$(git rev-parse HEAD:src)"
+            fi
+            mkdir -p "runs/gh/$arm"
+            f="runs/gh/$arm/TREE_$arm.csv"
+            echo "arm,source,commit,src_tree,exe,exe_md5" > "$f"
+            for exe in build/sav6.exe build_checked/sav6.exe; do
+              if [ -f "$root/$exe" ]; then
+                echo "$arm,${source:-single},$commit,$tree,$exe,$(md5sum "$root/$exe" | cut -d' ' -f1)" >> "$f"
+              fi
+            done
+            cat "$f" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          name_tree "${{ matrix.a_arm }}" "${{ matrix.a_source }}"
+          if [ -n "${{ matrix.b_arm }}" ]; then name_tree "${{ matrix.b_arm }}" "${{ matrix.b_source }}"; fi
+
+      # R itself; its packages come from the rlib job
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.6.0"      # the version on the owner's computer
+          use-public-rspm: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: rlib
+          path: ${{ env.R_LIBS_USER }}
+
+      # each arm in a process of its own, started together (PowerShell, as
+      # before W-11: Rscript is not started from bash), with SAV_EXE_ROOT
+      # pointing at its tree's executables and its output in console.log.
+      # Both logs are printed when both are done; the step fails if either arm did
+      - name: Run the arms
+        run: |
+          $slots = @(@{ arm = "${{ matrix.a_arm }}"; source = "${{ matrix.a_source }}" })
+          if ("${{ matrix.b_arm }}" -ne "") { $slots += @{ arm = "${{ matrix.b_arm }}"; source = "${{ matrix.b_source }}" } }
+          $root = (Get-Location).Path
+          foreach ($s in $slots) {
+            New-Item -ItemType Directory -Force "runs/gh/$($s.arm)" | Out-Null
+            $env:SAV_EXE_ROOT = if ($s.source -eq "control") { "$root/ctl" } else { $root }
+            $cmd = "Rscript tools/gh/run_arm.R `"$($s.arm)`" `"$env:ARMS`" > `"runs\gh\$($s.arm)\console.log`" 2>&1"
+            $s.proc = Start-Process cmd.exe -ArgumentList "/c $cmd" -NoNewWindow -PassThru   # one string: passed to cmd as written
+            $null = $s.proc.Handle   # keep the handle, or ExitCode is lost
+          }
+          $failed = @()
+          foreach ($s in $slots) {
+            $s.proc.WaitForExit()
+            Write-Output "===== $($s.arm): exit status $($s.proc.ExitCode) ====="
+            Get-Content "runs/gh/$($s.arm)/console.log"
+            if ($s.proc.ExitCode -ne 0) { $failed += $s.arm }
+          }
+          if ($failed.Count -gt 0) { Write-Output "FAILED: $($failed -join ', ')"; exit 1 }
+
+      # one artifact per arm, rooted at runs/gh/<arm>/. The copy of the input
+      # state (statesv/, about 150 MB; config/statesv/ in an arm folder) is left out.
+      # An arm made by sv_run_arms() (an arm_spec() setup, E-12) also uploads its
+      # arm folder's records (STATUS.dcf, MANIFEST.dcf, CHANGES.md), its deck under
+      # config/, its outputs under native/ and its arms tables under _arms_in/;
+      # for any other arm these lines match nothing. An arm whose images are not
+      # uploaded (upload no_images, or blank at 100 m) also leaves out the two
+      # image files (90 % of a 100 m, 120-month arm's outputs); their md5 is
+      # still in MD5_<arm>.csv, with uploaded FALSE. For any other arm the two
+      # exclusion lines are empty, and empty lines are skipped
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: run-${{ matrix.a_arm }}
+          path: |
+            runs/gh/${{ matrix.a_arm }}/*/out/
+            runs/gh/${{ matrix.a_arm }}/*/parm/
+            runs/gh/${{ matrix.a_arm }}/*/run.log
+            runs/gh/${{ matrix.a_arm }}/TIMES.csv
+            runs/gh/${{ matrix.a_arm }}/MD5_${{ matrix.a_arm }}.csv
+            runs/gh/${{ matrix.a_arm }}/TREE_${{ matrix.a_arm }}.csv
+            runs/gh/${{ matrix.a_arm }}/console.log
+            runs/gh/${{ matrix.a_arm }}/_arms_in/
+            runs/gh/${{ matrix.a_arm }}/*/native/
+            runs/gh/${{ matrix.a_arm }}/*/config/
+            runs/gh/${{ matrix.a_arm }}/*/STATUS.dcf
+            runs/gh/${{ matrix.a_arm }}/*/MANIFEST.dcf
+            runs/gh/${{ matrix.a_arm }}/*/CHANGES.md
+            !runs/gh/${{ matrix.a_arm }}/*/config/statesv/
+            ${{ !matrix.a_images && format('!runs/gh/{0}/*/out/image1.img', matrix.a_arm) || '' }}
+            ${{ !matrix.a_images && format('!runs/gh/{0}/*/out/image2.img', matrix.a_arm) || '' }}
+            ${{ !matrix.a_images && format('!runs/gh/{0}/*/native/image1.img', matrix.a_arm) || '' }}
+            ${{ !matrix.a_images && format('!runs/gh/{0}/*/native/image2.img', matrix.a_arm) || '' }}
+          compression-level: 9
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.b_arm != ''
+        with:
+          name: run-${{ matrix.b_arm }}
+          path: |
+            runs/gh/${{ matrix.b_arm }}/*/out/
+            runs/gh/${{ matrix.b_arm }}/*/parm/
+            runs/gh/${{ matrix.b_arm }}/*/run.log
+            runs/gh/${{ matrix.b_arm }}/TIMES.csv
+            runs/gh/${{ matrix.b_arm }}/MD5_${{ matrix.b_arm }}.csv
+            runs/gh/${{ matrix.b_arm }}/TREE_${{ matrix.b_arm }}.csv
+            runs/gh/${{ matrix.b_arm }}/console.log
+            runs/gh/${{ matrix.b_arm }}/_arms_in/
+            runs/gh/${{ matrix.b_arm }}/*/native/
+            runs/gh/${{ matrix.b_arm }}/*/config/
+            runs/gh/${{ matrix.b_arm }}/*/STATUS.dcf
+            runs/gh/${{ matrix.b_arm }}/*/MANIFEST.dcf
+            runs/gh/${{ matrix.b_arm }}/*/CHANGES.md
+            !runs/gh/${{ matrix.b_arm }}/*/config/statesv/
+            ${{ !matrix.b_images && format('!runs/gh/{0}/*/out/image1.img', matrix.b_arm) || '' }}
+            ${{ !matrix.b_images && format('!runs/gh/{0}/*/out/image2.img', matrix.b_arm) || '' }}
+            ${{ !matrix.b_images && format('!runs/gh/{0}/*/native/image1.img', matrix.b_arm) || '' }}
+            ${{ !matrix.b_images && format('!runs/gh/{0}/*/native/image2.img', matrix.b_arm) || '' }}
+          compression-level: 9
+          retention-days: 3

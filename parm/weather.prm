@@ -1,0 +1,23 @@
+715.              // Elevation of main base station
+12*0.006           // Lapse rates - TMax
+12*0.005           // Lapse rates - TMin
+53.66              // Baselat -- Latitude of base in degrees
+0.                 //yshift - shift of northings, negative means values are lower than if 0=equator
+.7755   .7566   .7430   .6576   .5949   .6917   .7408   .7555   .7505   .7248   .7914   .7849 //relh -- Mean monthly relative humidity from Elk Island
+ 1.13    1.18    1.43    1.64    1.57    1.23    1.07    1.01    1.13    1.39    1.22    1.13 //wind -- Windspeed in m/s at 2 m: monthly means of the park station (km/h at 10 m, 5.45 to 7.89) divided by 3.6 and multiplied by 0.748 (notes/235)
+2,.1,0.  /nregmin,rsqmin,slpmin - minimum N, r-squared, and regression slope value to use the regression of precip vs. elevation
+6,1      /nptinter,npower - number of points to use in interpolation, power to use in inverse distance weight
+100000.  /distmax - max distance in meters for a station to be considered in interpolation
+12*0.             //pptelev_slp -- A lapse rate for precipitation by month, which is used if iwthr = 4 on simcon
+ 2                 //iradcalc    -- 0-use radgl data below for global radiation, 1-use calculated mean monthly, 2-calculate dynamically
+ 1                 //irad0calc0  -- 1-calculate extraterrestrial radiation by detailed hourly method, 2-use simple monthly approach
+3.65,7.09,12.43,17.53,20.21,21.87,21.89,18.09,12.11,7.69,3.95,2.59 //radgl - global radiation MJ/m2 over 24 hrs  from Elk Island
+362.               //co2 ppm  -- 
+ 2                 //ipetcalc -- 1-use Priestly-Taylor, 2-use Penman PET calculations
+.025               //ptcoef   -- The Priestly-Taylor pet coeff. for site (per oC) - generic value (with radiation in MJ/m2)
+0.15               //penveght -- Height of veg. (m) used in calculating ra for PenmonMonteith 
+1.13,.058          //strmn    -- Parameters in the monthly storm number vs. ppt (in mm) regression , regression using daily weather (1997 work)
+-19.22  -17.03  -11.25   -2.40    3.76    7.51    9.87    8.53    3.68   -1.04   -9.03  -15.59 //tminav - Elk Island
+-8.92   -5.55    0.23    9.43   16.43   19.78   22.23   21.01   15.80    9.67   -0.57   -6.46  //tmaxav - Elk Island
+22.96   18.76   22.61   26.65   44.83   83.88   92.58   63.23   40.24   20.31   19.55   21.75  //pptavg - Elk Island
+

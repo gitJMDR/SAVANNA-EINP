@@ -1,0 +1,12 @@
+      namelist /simcon/
+     -nspcon,ipopfix,hpopfile,hpopkm2,nscdia,
+     -ipopout,ipredmodl,ipmodl,isens,ifiref,iwthr,wthfile,mwthfile,
+     -bpptfile,bdatfile,nmranwth,nyranwth,ndtmn,itemper,
+     -mstrt,nmnths,nystrt,mstrtp,dtpmon,maccum,maccumcon,mondietout,
+     -mreport,imgsav,nfout,nsout,nfgimg,ncout,imgmon,iswin,
+     -ifcout,isbout,iseed,ivegacc,imgfire,imgweek,imgplnt,
+     -iprweek,myrsp,ihdenimg,idistrd,imgcon,icagout,iwatcomp,initcomp,
+     -istatesv,ispatial,ipopstatesv,iagric,idisease,niterdiff,
+     -imgsoc,iagric,idiagcvr,statesvpath,iblockout,burnwind,fbbulk,
+     -ifiremgmt,burnfmdead,iburden,iencroach,dispfac,isuckmodl,
+     -ifuncresp,dispfacsh,dispfacsp

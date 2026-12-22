@@ -1,0 +1,23 @@
+45.           // tmaxd - max temp for decomp
+35.           // toptd - opt temp for decomp /H-1 (2026-12-12): 33->35, decided by the owner on slope and speed evidence, notes/273. Earlier: 35->33 in C1 (S29), notes/24
+.2            // thsr - shape of temp response curve
+2.63          // tshl - shape of temp response curve
+3.9,4.9       // dec1 - decomp rate of structural litter  (per year)  
+14.8,18.5     // dec2 - decomp rate of metabolic litter (per year)                                                 
+6.0,7.3       // dec3 - decomp rate of the SOM pool (per year)
+.0045         // dec4 - decomp rate of slow SOM pool  
+.2            // dec5 - decomp rate of the intermediate SOM pool
+1.5           // decw1 - decomp rate of fine branch
+.3            // decw2 - decomp rate of coarse branch
+.5            // decw3 - decomp rate of coarse root
+2.,2.         // decinvrt - decomp rate of structural litter in layers 1 and 2 due to invertebrates
+.5            // fecesfr - fraction of N to feces vs. urine
+.25           // feclig - feces lignin content
+.2            // urinevol - fraction of urine volatilized
+.05           // vlossg - fraction of gross N min volitalized
+.02           // vlosse - rate of volit. of mineral N
+0.45,.0003   //D-40: was 0.21/.00013 (~2.7 kgN/ha/yr, Tower Falls/YNP NADP); EINP/Alberta bulk N dep ~6 kgN/ha/yr (Koch&Wilson 2005 EINP resin; CAPMoN/ECCC AB). pptnfxa(1)/(2) deposition N fix as f(precip), intercept (dry depos. gN/yr) and slope (wet depos. gN/mm precip). based on Tower Falls NADP data/.21,.00038/ slope based on NADP data (wet) for Beaver Meadows, intercept (dry dep) use Century / .21,.00028 Century model /pptnfxa(1) and (2) parameters for deposition N fix as f(precip), intercept (dry depos. gN/yr) and slope (wet depos. gN/mm precip)
+0.,.005/-1.32,.0033   // pptnfxs(1) and (2) parameters for biotic N fix as f(precip). gN/mm 
+0             // iplantfx/ 1-symb N fix based on plant mass, 0-based on precip
+1             // inlossgn - switch to 1-model N losses and gains from system (N fix, volit, drain), or 0-not
+.25           // flitrmix - degree of mixing of litter fall among facets 0-none, 1-complete

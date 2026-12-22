@@ -1,0 +1,7 @@
+0  /number of populations with an immigration/emmigration event
+1  /index of pop
+  1
+  1968 3  30 5 3  /year, month number of females, males, ageclass
+
+
+ This file specifies immigration events (animals coming into system).

@@ -1,0 +1,11 @@
+      common/popagev/popage(nagex,2,nsphx),
+     -nagemx(nsphx),nyrpopchg,ipopinit(nsphx),idemostoc(nsphx),
+     -effcbrth(2,4,nsphx),monbirth(2,nsphx),condav(nsphx),
+     -brthrtage(nagex,nsphx),pmalebrth(nsphx),dthrtage(nagex,2,nsphx),
+     -birthtot(nsphx),deathtot(nagex,2,nsphx),dthebal(2,2,nsphx),
+     -mongest(12,nsphx),congest(24,nsphx),congestav(nsphx),
+     -dthrtstd(nsphx),effcemm(2,4,nsphx),nmntrns(nsphx),
+     -nyrtrns(nsphx),srvmult(5,nsphx),dthcondmale(2,4,nsphx),
+     -dthcondfemale(2,4,nsphx),dthcondnewbrn(2,4,nsphx),
+     -cullage(nagex,2,nsphx),nmntrnsend(nsphx),nyrtrnsend(nsphx),
+     -holdpop(nagex,2,nsphx),holdpopt(nsphx)

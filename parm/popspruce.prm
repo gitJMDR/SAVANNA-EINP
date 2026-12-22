@@ -1,0 +1,48 @@
+1                                //ievrgrn   -- Evergreen plant Species -- Yes/No()
+6*.0015 /6*.001                           //germrt    -- Maximum Establishment Rate plants/plant/week- as if at max size, is then scaled down based on size
+0.,5*0.                          //sckrt     -- Resprouting rate per dying tree (trees per tree)
+6*0.                             //cutsckrt - resprout rate after stem cutting (trees per tree)
+0.,1.,.2,1.,.4,1.                //ewdcvrsck -- Effect of woody canopy cover on resprouting rate 
+7,0,10,1                         //etgrmt    -- Effect of Temperature on establishement 
+ 0.8,0,2*1                       //ewgrmt    -- Effect of water on Establishment() 
+3.,1.,8.,0.                      //ewdlaigrm -- Effect of woody facet lai on establishment 
+.9,1.,1.,0.,1.5,0.               //ewdcvrgrm -- Effect of woody canopy cover on establishment
+10,1,800,.5                      //ehrbet    -- Effect of Grass/Herbaceous Biomass on Establishment
+.010,.004,.004,.004,.004,.004    //drintr    -- Nominal plant Death Rate (1/yr) for each Size Class. Adult .004 = FEIS 250 yr (1/250), UNCHANGED. S65 D-140: was 6*.004 -- spruce was the ONLY woody type with a FLAT drintr (aspen .02/5*.008; willow .025..008; hazel/dogwood .03..01; labtea .03..015; shrub .05,.05,4*.02), so size class 1 now carries aspen's tree grading of 2.5x the adult rate. notes/86 sec 6a.
+.5                               //drincrmn - minimum annual stem (mm/yr) or crown diameter (m/yr) increment - below which slow growth mortality applies.
+.03                              //drslowgr - rate of slow growth mortality per year (also produces self-thinning)
+0.,.0,.3,0.                      //drwatr    -- Mortality rate vs. RWC (per year)
+4*0                              //drtmpsd   -- Death rate of saplings (per year!, size class 1) vs. temperature
+1                                //iplkillwd -- Flag for which fraction to use in plkillhb and brkillhb, 1-wood, 2-leaf+cag, 3-leaf
+0.,0.,.25,0.                     //plkillhb  -- Fraction of plants killed vs. fraction biomass browsed-
+0.,0.,.25,0.                     //seedlingkill -- Fraction of seedlings killed vs. fraction biomass browsed
+0.,0.,.25,0.                     //brkillhb  -- Fraction of branchs killed vs. fraction biomass browsed -- 
+2.,4.,6.,8.,10.,12.              //cantop    -- Plant Canopy Top Height for each Size Class(m)   FEIS gives 9-15m, say 12
+0.,.5,1.,1.5,2.,3.5              //canbot    -- Plant Canopy Bottom Height for each Size Class(m)
+.5,1.28,1.62,1.89,2.01,2.13      //cdiam     -- Crown Diameters for each Size Class(m) (gbased on Brown 78
+6*-99.                           //rtbiodens  -- The g/m2 of roots in fully occupied soil
+6*-99.                           //rdiam      -- If >0, specifying a root zone diameter (if used in place of rtbiodens, means spacing in a stand)
+2.,1.0,1.0,1.,1.,1.              //rtcrrat    -- Ratio of root zone diameter to crown diameter - only used if rtbiodens and rdiam both <0
+20.,40.,70.,110.,150.,200.       //sdiam     --  mm stem diam  FEIS give 15-25cm
+6*2.                             //dincrmx    -- Max mm/MONTH stem or  m/month crown (if sdiam<0) diam increment for six classes  200mm/200yr =1mm/yr, assume 5mo grow season 1/5=2
+2.5,27.,54.,67.,72.,89.          //sbsize- kg wood/tree - based on LP data mostly from Pearson 1983, Fahey 1983
+.794,14.835,24.98,35.19,41.,47.26 //rbsize - kg root/tree- based on Pearson 
+0.50,0.50                        //sbsizesdlg,rbsizesdlg - seedling sbsize and rbsize
+0.50,0.50                        //sbsizersprt,rbsizersprt -resprout sbsize and rbsize
+1.75,3.26,5.76,8.28,9.72,11.27    //bleaf     -- Leaf Biomass per plant for each Size Class(kg) based on Brown
+1.87,6.4,11.7,17.7,20.2,23.5     //fbsize    -- Fine branch mass per plant (kg) based on Pearson
+.088,1.63,2.87,4.14,4.86,5.63    //frsize    -- Fine root mass per plant (kg) based on Pearson, leaf:fine root=1 in Knight,.20-3.8. in Vogt west conifer 
+ .1,.2,.3,.4,.5,.6               //brnchlai   -- Projected LAI from branches for each Size Class(m2/m2), if <0 then use spec. branch wt 
+6*-99.                           //spbrwt     -- Specific branch weight g/m2 projected area (Miller 1981) (Nativ et al 1999: .619 g/cm3)
+6*.1                             //rplfratio    -- ratio of reproductive biomass to leaf biomas by size class
+.25,.25,.5                       //prseed,prflower,prfruit - fraction of reproductive mass that is seed, flower, fruit
+0.0                              //canoverlap -- Proportion of canopy that overlaps others
+.75                              //contagn    -- 0-1 index of contagion, for light model, recommend values in range .5-1
+.54                               //prsapwd    -- Fraction of coarse wood and root that is sapwood, Kaufman gives .6,.218,.34 for spruce, fir, lodgepole; Long and Smith 88 give .55-.6 for lodgepole,;Maguire and Batista 96 give .6 for Doug fir
+2                                //nform      -- Crown form, 1=cylinder, 2-cone - really, an umbrella!
+40                               //ageint - interval (yrs) for age/size class promotions 250/6=41
+0                                //iwdagesiz  -- Switch 0-age only, 1-age/size transfer all, 2-age/size fractional transfer
+0                                //icntnage1  -- Switch 1-fractionally age class 1 every year, 0-do not
+-999                             //end of file mark
+ 
+

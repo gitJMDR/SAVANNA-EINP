@@ -1,0 +1,33 @@
+      15  / number veg types on file  
+       1       1       0       3    0    0         lichen             upland
+       2       0       2       3    14   0         horsetail          lowland
+       3       0       2       3    14   0         labtea subhygric   lowland
+       4       0       2       3    14   0         labtea horsetail   lowland
+       5       0       2       3    14   0         bog                lowland
+       6       0       2       3    14   0         poor fen           lowland
+       7       0       2       3      14       0   rich fen lowland
+       8       0       2       3    14   0         grass/shrub        lowland
+       9       0       13      0    0    0         marsh/cattail      lowland
+      10       1       0       3    0    0         anthro             upland
+      11       0       0       3    14   0         labtea mesic       upland
+      12       1       0       3    0    0         lowbush cran       upland
+      13       1       0       3    0    15        grassland          upland 
+      14       1       0       3    14   15 /1       0       3    0    0         poplar/dogwood     upland
+      15       0       2       3    0    0         water
+ /Abundances by bin #    1-uplgrass 2-wetgrass 3-forb 4-invgram 5-invforb
+       1      8.0       0      7.5     0    0       lichen             upland
+       2       0     11.7     51.0     5.0  0       horsetail          lowland
+       3       0       .1      1.0     1.0  0       labtea             lowland
+       4       0       .1      1.0     1.0  0       labtea horsetail   lowland
+       5       0       1.      1.0     1.0  0       bog                lowland
+       6       0     37.3      9.4     5.0  0       poor fen           lowland
+       7       0.    75.       10.    25.   0   /0     00.       0.    100.   0    /0.   103.      10.      100.0  0       rich fen           lowland
+       8       0    518.6     36.7     5.0  0       grass/shrub        lowland data from EINP sources
+       9       0    800.0      0.      0    0       marsh/cattail      from Lieffer 1983 Alberta cattail study
+      10     25.0      0      25.0     0    0       anthro             upland
+      11       0       0      30.0     5.0  0       labtea mesic       upland
+      12    151.3      0     83.       0    0       lowbush cran       upland  data from EINP sources
+      13     90.        0     100.       0    50.     grassland          upland  Poa/clover/weedy disclimax (S46 D1; survey+Best2001)
+      14   22.7        0     45.      10.   5. / 22.7       0     45.0      0    0       poplar/dogwood     lowland
+      15       0       0.     0.       0    0       water              lowland
+

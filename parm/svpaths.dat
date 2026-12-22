@@ -1,0 +1,17 @@
+ &svpaths
+ binpath=  '..\bin\                                           '
+ workpath= '..\                                               '
+ graphpath='..\out\                                           '
+ parmpath= '.\                                                '
+ backpath= '..\                                               '
+ gispath=  '..\gis\                                           '
+ outpath=  '..\out\                                           '
+ valpath=  '..\                                               '
+ gisopath= '..\                                               '
+
+ / Path keys re-pointed to the flat layout (v7 task 0.21, 2026-08-31). The old
+ / projects\elkisland2020\site\ tree was removed in S20; until 0.21 every key
+ / here pointed at directories that no longer existed and runs worked only
+ / because the R package passes explicit paths. out\ and graph\ now share a
+ / gitignored root out\ folder (create it if absent).
+ / When bin\sms5b.exe is run directly, it uses values from bin\svpaths.dat.

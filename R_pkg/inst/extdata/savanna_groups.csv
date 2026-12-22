@@ -1,0 +1,23 @@
+axis,index,name,note
+herd,1,PlainsBison,Plains bison herd
+herd,2,WoodBison,Wood bison herd
+herd,3,NorthElk,Elk - north
+herd,4,SouthElk,Elk - south
+herd,5,NorthDeer,Deer - north
+herd,6,SouthDeer,Deer - south
+herd,7,NorthMoose,Moose - north
+herd,8,SouthMoose,Moose - south
+herd,9,NorthBeaver,Beaver - north
+herd,10,SouthBeaver,Beaver - south
+pfg,1,DryGrass,Upland/dry grass (group 1)
+pfg,2,WetGrass,Wet grass (group 2)
+pfg,3,Forb,Forbs (group 3)
+pfg,4,Hazel,Beaked hazel (group 4)
+pfg,5,Willow,Willow (group 5)
+pfg,6,OtherShrub,Other shrubs (group 6)
+pfg,7,Dogwood,Red-osier dogwood (group 7)
+pfg,8,LabradorTea,Labrador tea (group 8)
+pfg,9,AspenPoplar,Aspen / poplar (group 9)
+pfg,10,Spruce,Spruce (group 10)
+pfg,11,ShadeGrass,Understory/shade grass (group 11)
+pfg,12,ShadeForb,Understory/shade forb (group 12)

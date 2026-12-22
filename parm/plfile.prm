@@ -1,0 +1,43 @@
+&plfile	
+nspmx = 12              !/ number of plant types per facet (bins)
+nptyp = 15              !/ number of plant types in system
+nppfile(1) = 'plgrass.prm'      	!/ upland grasses
+nppfile(2) = 'plwetgrass.prm' 		!/ wetland graminoids
+nppfile(3) = 'plforb.prm'    	  	!/ forbs
+nppfile(4) = 'plhazel.prm'   	 	!/ hazel shrubs
+nppfile(5) = 'plwillow.prm'     	!/ willow shrubs
+nppfile(6) = 'plshrub.prm'    		!/ other shrubs
+nppfile(7) = 'pldogwood.prm'     	!/ dogwood shrubs
+nppfile(8) = 'pllabtea.prm'      	!/ lab tea shrubs
+nppfile(9) = 'plaspen.prm'   	  	!/ aspen and poplar trees
+nppfile(10) = 'plspruce.prm'     	!/ black spruce trees
+nppfile(11) = 'plshadegrass.prm'        !/ shade adapted grasses
+nppfile(12) = 'plshadeforb.prm'         !/ shade adapted forbs
+nppfile(13) = 'plcattail.prm'           !/ cattail
+nppfile(14) = 'plinvasivegram.prm'  !  'plwetgrass.prm'     !/ invasive graminoid
+nppfile(15) = 'plinvasiveforb.prm'  !  'plinvfb_exper.prm' !'plforb.prm'  !/ invasive forb
+trpopfile(1) = 'popgrass.prm'   	!/ grasses
+trpopfile(2) = 'popwetgrass.prm'   	!/ wetland graminoids
+trpopfile(3) = 'popforb.prm'   		!/ forbs
+trpopfile(4) = 'pophazel.prm'   	!/ hazel shrubs
+trpopfile(5) = 'popwillow.prm'  	!/ willow shrubs
+trpopfile(6) = 'popshrub.prm'   	!/ other shrubs
+trpopfile(7) = 'popdogwood.prm'   	!/ dogwood shrubs
+trpopfile(8) = 'poplabtea.prm'   	!/ lab tea shrubs
+trpopfile(9) = 'popaspen.prm' 		!/ aspen and poplar trees 
+trpopfile(10) = 'popspruce.prm'  	!/ black spruce trees
+trpopfile(11) = 'popshadegrass.prm'     !/ shade adapted grasses
+trpopfile(12) = 'popshadeforb.prm'      !/ shade adapted forbs
+trpopfile(13) = 'popcattail.prm'        !/ cattail
+trpopfile(14) = 'popinvasivegram.prm'   !/ invasive graminoid
+trpopfile(15) = 'popinvasiveforb.prm'   !/ invasive forb
+/
+
+
+This file has the names of the parameter files for each of the
+plant types. First the biomass model parameter files, then the
+shrub and tree pop. model parm. files.
+
+It defines the indices (order) of plant types in the model.
+i.e. first line becomes type 1, second line becomes type, 2, etc
+

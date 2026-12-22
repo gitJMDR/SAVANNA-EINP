@@ -1,0 +1,26 @@
+5                       /monbirth
+0,1,1,1,0,0,0,0,0,0,0,0 /mongest - months of condition that affect birth
+.9                      /congestin - initial value for gestation period condition indices
+2  /ipopinit - 1-use the data on this file to initialize pop size, 2-use data on pop data file to init pop size, but use data here to init age/sex distrib.
+0  /idemostoc - 1-use demographic stochasticity (integer changes, numbers), 2-use continuous rates, fractional individuals
+0.,.05,.75,.5,4*1 //effcbrth - effect of condition on recruitment rate
+5*.95/5*.85 /1.,4*1. / 1.,4*1.077           /srvmult - multiplier on the nominal survival rates
+0.,.35,.1,.15, 1.,0.005, 1.,0.005 /  0.,.35,  .1,.05,1.,0.,1.,0. /dthcondnewbrn - monthly death rate vs. condition index for newborns (<1yr old)
+0.,.01,.1,.005,1.,0.005,1.,0.005 /0.,.005 , .1,.0035, 1.,0., 1.,0.   /dthcondfemale  - monthly death rate vs. condition index for females (>= 1 yr old)
+0.,.015,.1,.005,1.,0.005,1.,0.005 /0.,.005  ,.1,.005,  1.,0., 1.,0.   /dthcondmale  - monthly death rate vs. condition index - adult males
+0.,0.,1.,0. /dthebal -  death rate per MONTH due to ratio of energy intake/use
+0./.05 /dthrstd - standard dev. of annual minimum death rate
+.5 /pmalebirth
+11 /nagemx
+1    0.88    0.88    0       age  femalesurvr  malesurvr  birthrt
+2    0.97    0.97   0.75      
+3    0.97    0.97   0.75        age1=0-1(newborn), age2=1-2(yearling)
+4    0.97    0.97   0.75        This is based on Bartalow 1988, pages 46-47
+5    0.97    0.97   0.75        fawn rate 45 = .75*(1.-.4)  ie max fawn rate times preseason survival rate
+6    0.93    0.93   0.75        fawn survival = .88 = 1-.12  ie fawn post season survival rate
+7    0.88    0.88   0.75
+8    0.83    0.83   0.75        Age 2-11 survival rates include pre and post season mortalities
+9    0.7     0.7    0.75
+10   0.45    0.45   0.75        Repro starts at age 2
+11   0.0     0.0    0.75
+

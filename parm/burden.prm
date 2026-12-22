@@ -1,0 +1,18 @@
+ 2                        ! nburden -- gated by iburden in simcon.prm
+! Parasite (giant liver fluke) mortality: each June, a stated fixed fraction 1-exp(-r) of every age and
+! sex class of a herd, r being a fluke death rate per animal-year. Read only when iburden=1; acts only
+! on dynamic herds (ipopfix=0; burden.f). Both lines name moose herds, PINNED in the shipped deck, so
+! they are inert there. Ticket E-9 (notes/297) replaced the earlier calibrated lines, including the
+! north elk line (no elk death in the park's records is attributed to fluke).
+! North moose: r = 0.10, collared cows 2010-2013 whose necropsy states fluke as the cause
+!   (Giant Liver Fluke in Moose in Elk Island, 2016, 2102-024; necropsy reports 2010-2013, 2102-026;
+!   notes/184, notes/185), applied from 2003, the first of the census intervals whose fall is
+!   attributed to fluke (owner answer S95-5, notes/178); 2004 was the offered alternative.
+!   A cow rate of 2010-2013, assumed for calves, yearlings, bulls and every year from 2003.
+! South moose: r = 0.05, half the north rate, a judgement on owner answers A122 and A124 (no south
+!   rate is recorded), from 2021, the earlier of the two years the thesis gives for the first fluke
+!   found in the south block (Meyers 2024, 2102-064; consistent with the fluke project data, 2102-065);
+!   no south fluke death among collared cows 2010-2013.
+! herd  y0    y1   mon  mort_rate  fec_mult
+   7  2003  2100    6    0.0952    1.0000   ! NorthMoose liver fluke
+   8  2021  2100    6    0.0488    1.0000   ! SouthMoose liver fluke

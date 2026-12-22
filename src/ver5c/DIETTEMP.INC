@@ -1,0 +1,11 @@
+      common/diettemp/
+     -prfg(nsphx,nsppx,nsubx,nfacx),prfw(nsphx,nsppx,nsubx,nfacx),
+     -prfd(nsphx,nsppx,nsubx,nfacx),prfc(nsphx,nsppx,nsubx,nfacx),
+     -prfac(nsubx,nfacx),pdietgrz(nsphx),
+     -tavg(nsphx,nsppx,nsubx,nfacx),tavd(nsphx,nsppx,nsubx,nfacx),
+     -tavw(nsphx,nsppx,nsubx,nfacx),tavc(nsphx,nsppx,nsubx,nfacx),
+     -efsnow(nsphx,nsppx,nsubx,nfacx),efsnowdep(nsphx,nsubx,nfacx),
+     -fsnwbury(6,nsppx,nsubx,nfacx),
+     -distribfor(nsphx),frespforgh(nsphx),frespfordh(nsphx),
+     -frespforcg(nsphx),frespforwd(nsphx),
+     -thbfor(nsphx),tcgfor(nsphx),thbprf(nsphx),tcgprf(nsphx)

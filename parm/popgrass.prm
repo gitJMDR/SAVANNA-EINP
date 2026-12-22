@@ -1,0 +1,6 @@
+0                       //exog_seed_repro     -- Exog. seeding rate g/m2/yr - flow to seedbank
+0.1                     //hbgerm   -- Max rate of germination per day - flow from seedbank to new plants 
+.2,0.,0.8,1.0           //ewgrmb   -- Effect of water (RWC) on germination - flow from seedbank to new plants
+300,1,1000,0            //ehrbeb   -- Effect of Herbaceous Root Biomass on reproduction - flow to seedbank 
+300,1,1000,0            //elitreb   -- Effect of surface litter biomass on reproduction - flow to seedbank
+0.,0.,1.,.0             //plkillhb -- Fraction of plant tissues/meristems killed vs. fraction biomass grazed  

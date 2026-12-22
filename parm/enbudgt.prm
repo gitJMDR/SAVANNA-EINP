@@ -1,0 +1,230 @@
+ 6                             //nsp           -- Number of different species(), not number of consumers\herds total in model
+ 1                       /PLAINS BISON - number of herds of this spp.
+ 1                           /indices of consumer herds to apply this species to
+ 1                              //irqop         -- Flag for simple (1) or complex(2) energy balance model
+ 1                              //igestop       -- Flag for simulating gestation costs
+ 0                              //imlkop        -- Flag to Simulate Energy Costs of Milk Production (1-specify energy in milk, 2-specify as fraction of maint. costs) 
+ 0                              //igrwthop      -- Flag to simulate energy costs of young body growth
+ 3                              //itrvop        -- Flag for Travel Energy Options() 
+ 1                              //isnwop        -- Flag for Travel Costs in Snow for Simple Energy Balance Model() 
+ 1                              //ithermop      -- Flag for Thermal Regulatory Costs. 1-thermal cond. approach, 2-fraction of maint. reqr
+.85,1.15 /+-10% is based on Saskatchewan report, if min wt <20% of max, get negative effects on calving etc (p3), Gree assumed 20% loss based on 2  lit. sources (p74)//bwtmn,bwtmx   -- Ratio of Minimum Body Weight to Mean Body Weight();Ratio of Maximum Body Weight to Mean Body Weight() 
+162.,262.,291.,440.,754./EINP roundup asymptotic n=22419 /bodsiz //D-28 EINP-derived: calf kept; yrlg M>F corrected; adF/adM mature-asymptotic mean; supersedes D-27
+1. /.9 /.85                    //cond          -- Initial Condition Index() 
+-3.,3./based on Saskatchewan report Fig 2/Ravandahl got 1.33 kg gain per day Fig 8/-.67,.67 /                      //wtlrmx,wtgrmx -- Maximum Rate of Weight Loss(kg/day);Maximum Rate of Weight Gain(kg/day), .67-based on Watkins et al, goes from min to max cow wt in ~3.7mo (.32*240/120)
+0.81                            //emetab        -- metabolizability of forage (fraction energy after loss due to fermentation gas and urine) 
+2                               //ienrequnit - flag indicating whether energy requirements (enusemn,enusemx) are in 1-net energy, 2-metabolic energy, or 3-digestible energy units
+.09,.15/.13,.19/.12,.19/.08,.16/.09,.17/.087,.16/ YNP/.16 used in WCV, Ravendahl assumes activ costs are 50% of BMI, Hudson studies show reduced rate in cold/use this resting value since movement activity is modeled/  enusemn,enusemx - min and max energy use rate if irqop<3, (maintenance + activity if irqop = 1, maintenance only if irqop=2, MegaJoules/kg body weight/day) -
+0.,0.,.5,1.,1.,1./0.,0.,.75,.5,1.,1./             //enuseinrat - fraction of max voluntary energy use vs. condition index
+8,5     /YNP                   /mgestf,mgestl - first and last months of gestation (use if igestop=1) - gestation is 180days  (Streeter 70 review), lambing dates are midMay-June30 in SW Alberta (Festa-Bianchet 88), Kissel's (96) highest lamb:ewe ratios in late summer/fall
+4*.053,3*0.,4*.053/ based on Ravendahl             //gestcost - gestation cost as fraction of maintenance cost for months of year, (used if igestop=2) (Lewis 1995, NRC 1982)
+.71 /EINP roundup palpation, adult>=2 n=315 (D-29) //pregnrt - pregnancy rate of adult females -
+12*0                            //emilk - Milk energy content by Month (MegaJoules net Energy/Animal/Day) -
+ 1                              //lactcost - lactation cost as a fraction of maintenance cost, used ONLY if imlkop=2 (ENBUDGT.F); imlkop=0 above, so INERT here: no lactation cost is charged (A-17, notes/159) 
+6,11                            //mlactf,mlactl - first and last months of lactation (birth to weaning) 
+0.,0                            //grwthcost - growth costs of newborns and immatures - MJ/kg/d (ME)  , .065kg/d * 26MJ NE/kg * 1ME/.6NE /20kg =.14MJ/kg/d   and .065*26/.6/40=.07                       
+-40  /based on Parker and Robbins Fig. 6, met rate of 376, bwt of 350  //crittemp - active and bedded lower critical temperature for thermoregulation
+.11,.011 /mean of summer and winter Parker and Robbins Fig. 5.014,.01 ///thermcond - active and bedded, if ithermop=1, thermal conductance (MJ/bw**.75/d) .01=.0017kcal/min * 1440 min/day * .00418 MJ/kcal
+ 0                            //thermf - if ithermop=2, thermal reg. cost as fraction of maintenance cost per degree C
+.2 /.44 / ???YNP                   //frbed - fraction of day bedded - for thermoreg
+2.0,38.2 /???YNP               //trvcsh,trvcsv -- Travel Cost of Horizontal Travel(Joules/Kg/meter);Travel Cost of Vertical Travel(Joules/Kg/meter) - the 2 is from Robbins Fig. 7.9, the 38.2 is from Daily and Hobbs (1989)
+ 2                              //ientrvunit    -- flag indicating if travel costs are: 1-DE, 2-ME, 2-NE 
+ 12*0                           //dstrvm        -- Mean Distance Traveled by Month(km/day) 
+ 0                              //perslp        -- Mean Steepness of the Terrain Consumer Frequently Travels(% Slope) 
+ 4*0                            //tvdswt        -- Distance Traveled vs. Distance to Water()
+1.2,2.,2.2,2.9,1.5, 4*2.,1.5,1.5, ,1.2/YNP Dec-May from Bjornlee, Green found 2hrs in WindCave in summer/ trvhour - hours/day traveling, by month
+16.1,16.1,17.,17.4,15.5, 6*16., 17.9 /YNP Dec-May based on Bjornlee, Green found 10-12 in WindCave in both winter and summer /eathour - hours/day feeding by month - for costs of moving while feeding
+60.,3. /60 is a standard rate/YNP/walkrtmv,walkrtfd - walking rates while traveling and feeding m/min, 50 is about 2mile/hr m/min=mile/hr/.034
+70.  /YNP 70 from Carbyn et al, Van Camp 75   //briskh,snwtrv -- Brisket Height(cm);Fraction of Travel in Untracked Snow()  
+.06,.74,.2 /all based on Bjornlee 2001 /snwtrvu,snwtrvb,snwtrvn - fraction of travel that is in unbroken snow, broken snow, no snow or plowed
+  1                      //WOOD BISON - number of herds of this spp.
+ 2                              //indices of consumer herds to apply this species to
+ 1                              //irqop         -- Flag for simple (1) or complex(2) energy balance model
+ 1                              //igestop       -- Flag for simulating gestation costs
+ 0                              //imlkop        -- Flag to Simulate Energy Costs of Milk Production (1-specify energy in milk, 2-specify as fraction of maint. costs) 
+ 0                              //igrwthop      -- Flag to simulate energy costs of young body growth
+ 3                              //itrvop        -- Flag for Travel Energy Options() 
+ 1                              //isnwop        -- Flag for Travel Costs in Snow for Simple Energy Balance Model() 
+ 1                              //ithermop      -- Flag for Thermal Regulatory Costs. 1-thermal cond. approach, 2-fraction of maint. reqr
+.85,1.15 /+-10% is based on Saskatchewan report, if min wt <20% of max, get negative effects on calving etc (p3), Gree assumed 20% loss based on 2  lit. sources (p74)//bwtmn,bwtmx   -- Ratio of Minimum Body Weight to Mean Body Weight();Ratio of Maximum Body Weight to Mean Body Weight() 
+184.,288.,311.,536.,856./EINP roundup asymptotic /bodsiz //D-28 EINP-derived: yrlg M>F corrected; adF/adM mature-asymptotic mean
+1. /.9 /.85                    //cond          -- Initial Condition Index() 
+-3.,3./based on Saskatchewan report Fig 2/Ravandahl got 1.33 kg gain per day Fig 8/-.67,.67 /                      //wtlrmx,wtgrmx -- Maximum Rate of Weight Loss(kg/day);Maximum Rate of Weight Gain(kg/day), .67-based on Watkins et al, goes from min to max cow wt in ~3.7mo (.32*240/120)
+0.81                            //emetab        -- metabolizability of forage (fraction energy after loss due to fermentation gas and urine) 
+2                               //ienrequnit - flag indicating whether energy requirements (enusemn,enusemx) are in 1-net energy, 2-metabolic energy, or 3-digestible energy units
+.09,.15/.13,.19/.12,.19/.08,.16/.09,.17/.087,.16/ YNP/.16 used in WCV, Ravendahl assumes activ costs are 50% of BMI, Hudson studies show reduced rate in cold/use this resting value since movement activity is modeled/  enusemn,enusemx - min and max energy use rate if irqop<3, (maintenance + activity if irqop = 1, maintenance only if irqop=2, MegaJoules/kg body weight/day) -
+0.,0.,.5,1.,1.,1./0.,0.,.75,.5,1.,1./             //enuseinrat - fraction of max voluntary energy use vs. condition index
+8,5     /YNP                   /mgestf,mgestl - first and last months of gestation (use if igestop=1) - gestation is 180days  (Streeter 70 review), lambing dates are midMay-June30 in SW Alberta (Festa-Bianchet 88), Kissel's (96) highest lamb:ewe ratios in late summer/fall
+4*.053,3*0.,4*.053/ based on Ravendahl             //gestcost - gestation cost as fraction of maintenance cost for months of year, (used if igestop=2) (Lewis 1995, NRC 1982)
+.64 /EINP wood-bison palpation n=125 (D-29) //pregnrt - pregnancy rate of adult females -
+12*0                            //emilk - Milk energy content by Month (MegaJoules net Energy/Animal/Day) -
+ 1                              //lactcost - lactation cost as a fraction of maintenance cost, used ONLY if imlkop=2 (ENBUDGT.F); imlkop=0 above, so INERT here: no lactation cost is charged (A-17, notes/159) 
+6,11                            //mlactf,mlactl - first and last months of lactation (birth to weaning) 
+0.,0                            //grwthcost - growth costs of newborns and immatures - MJ/kg/d (ME)  , .065kg/d * 26MJ NE/kg * 1ME/.6NE /20kg =.14MJ/kg/d   and .065*26/.6/40=.07                       
+-40  /based on Parker and Robbins Fig. 6, met rate of 376, bwt of 350  //crittemp - active and bedded lower critical temperature for thermoregulation
+.11,.011 /mean of summer and winter Parker and Robbins Fig. 5.014,.01 ///thermcond - active and bedded, if ithermop=1, thermal conductance (MJ/bw**.75/d) .01=.0017kcal/min * 1440 min/day * .00418 MJ/kcal
+ 0                            //thermf - if ithermop=2, thermal reg. cost as fraction of maintenance cost per degree C
+.2 /.44 / ???YNP                   //frbed - fraction of day bedded - for thermoreg
+2.0,38.2 /???YNP               //trvcsh,trvcsv -- Travel Cost of Horizontal Travel(Joules/Kg/meter);Travel Cost of Vertical Travel(Joules/Kg/meter) - the 2 is from Robbins Fig. 7.9, the 38.2 is from Daily and Hobbs (1989)
+ 2                              //ientrvunit    -- flag indicating if travel costs are: 1-DE, 2-ME, 2-NE 
+ 12*0                           //dstrvm        -- Mean Distance Traveled by Month(km/day) 
+ 0                              //perslp        -- Mean Steepness of the Terrain Consumer Frequently Travels(% Slope) 
+ 4*0                            //tvdswt        -- Distance Traveled vs. Distance to Water()
+1.2,2.,2.2,2.9,1.5, 4*2.,1.5,1.5, ,1.2/YNP Dec-May from Bjornlee, Green found 2hrs in WindCave in summer/ trvhour - hours/day traveling, by month
+16.1,16.1,17.,17.4,15.5, 6*16., 17.9 /YNP Dec-May based on Bjornlee, Green found 10-12 in WindCave in both winter and summer /eathour - hours/day feeding by month - for costs of moving while feeding
+60.,3. /60 is a standard rate/YNP/walkrtmv,walkrtfd - walking rates while traveling and feeding m/min, 50 is about 2mile/hr m/min=mile/hr/.034
+70.  /YNP 70 from Carbyn et al, Van Camp 75   //briskh,snwtrv -- Brisket Height(cm);Fraction of Travel in Untracked Snow()  
+.06,.74,.2 /all based on Bjornlee 2001 /snwtrvu,snwtrvb,snwtrvn - fraction of travel that is in unbroken snow, broken snow, no snow or plowed
+ 2                  /ELK - number of herds of this spp.
+ 3 4                         /indices of consumer herds to apply this species to
+ 1                              //irqop         -- Flag for simple (1) or complex(2) energy balance model
+ 1                              //igestop       -- Flag for simulating gestation costs
+ 0                              //imlkop        -- Flag to Simulate Energy Costs of Milk Production (1-specify energy in milk, 2-specify as fraction of maint. costs) 
+ 0                              //igrwthop      -- Flag to simulate energy costs of young body growth
+ 3                              //itrvop        -- Flag for Travel Energy Options() 
+ 0                              //isnwop        -- Flag for Travel Costs in Snow for Simple Energy Balance Model() 
+ 1                              //ithermop      -- Flag for Thermal Regulatory Costs. 1-thermal cond. approach, 2-fraction of maint. reqr
+ 0.84, 1.16/**12-2** - Watkins et al. 1991 //bwtmn,bwtmx   -- Ratio of Minimum Body Weight to Mean Body Weight();Ratio of Maximum Body Weight to Mean Body Weight() 
+114,2*162,240,330 /bodsiz /75.,2*175.,225.,325./WindCave/100.,2*175.,250.,300./YNP/ 114,2*162,240,330/Pete's //BODSIZ        -- Body Weight by Age/Sex Class(kg) - Pete's from Wild Mammals of NA Table 43.2, cows from Watkins et al. '91
+1. / 0.85                           //cond          -- Initial Condition Index() 
+-.67,.67 /                      //wtlrmx,wtgrmx -- Maximum Rate of Weight Loss(kg/day);Maximum Rate of Weight Gain(kg/day), .67-based on Watkins et al, goes from min to max cow wt in ~3.7mo (.32*240/120)
+0.81                            //emetab        -- metabolizability of forage (fraction energy after loss due to fermentation gas and urine) 
+2                               //ienrequnit - flag indicating whether energy requirements (enusemn,enusemx) are in 1-net energy, 2-metabolic energy, or 3-digestible energy units
+.1,.16/.13,.19/.12,.19/.13,.19 /.1,.16/YNP/.12,.16/use this resting value since movement activity is modeled/ .19 is total including activity from Hobbs et al 82/.13,.17 based on Watkins et al 91, resting(+standing) cost only 200 kg, 490-645kJ/w^.75//enusemn,enusemx - min and max energy use rate if irqop<3, (maintenance + activity if irqop = 1, maintenance only if irqop=2, MegaJoules/kg body weight/day) -
+0.,0.,.5,1.,1.,1./0.,0.,.75,.5,1.,1./             //enuseinrat - fraction of max voluntary energy use vs. condition index
+10,5     /YNP                   /mgestf,mgestl - first and last months of gestation (use if igestop=1) - gestation is 180days  (Streeter 70 review), lambing dates are midMay-June30 in SW Alberta (Festa-Bianchet 88), Kissel's (96) highest lamb:ewe ratios in late summer/fall
+ 12*0                           //gestcost - gestation cost as fraction of maintenance cost for months of year, (used if igestop=2) (Lewis 1995, NRC 1982)
+.8                              //pregnrt - pregnancy rate of adult females -
+12*0                            //emilk - Milk energy content by Month (MegaJoules net Energy/Animal/Day) -
+ 1                              //lactcost - lactation cost as a fraction of maintenance cost, used ONLY if imlkop=2 (ENBUDGT.F); imlkop=0 above, so INERT here: no lactation cost is charged (A-17, notes/159) 
+6,11                            //mlactf,mlactl - first and last months of lactation (birth to weaning) lactation of domest sheep lasts 20 wks (5mo) McDonald Fig. 15.7, Wallace 1948
+0.,0                            //grwthcost - growth costs of newborns and immatures - MJ/kg/d (ME)  , .065kg/d * 26MJ NE/kg * 1ME/.6NE /20kg =.14MJ/kg/d   and .065*26/.6/40=.07                       
+-10  /YNP Parker&Robbins 85     //crittemp - active and bedded lower critical temperature for thermoregulation
+.014,.01 /YNP Parker&Robbins 85 //thermcond - active and bedded, if ithermop=1, thermal conductance (MJ/bw**.75/d) .01=.0017kcal/min * 1440 min/day * .00418 MJ/kcal
+ 0                            //thermf - if ithermop=2, thermal reg. cost as fraction of maintenance cost per degree C
+.44 /mean YNP monthly          //frbed - fraction of day bedded - for thermoreg
+2.0,38.2                         //trvcsh,trvcsv -- Travel Cost of Horizontal Travel(Joules/Kg/meter);Travel Cost of Vertical Travel(Joules/Kg/meter) - the 2 is from Robbins Fig. 7.9, the 38.2 is from Daily and Hobbs (1989)
+ 2                              //ientrvunit    -- flag indicating if travel costs are: 1-DE, 2-ME, 2-NE 
+ 12*0                           //dstrvm        -- Mean Distance Traveled by Month(km/day) 
+ 0                              //perslp        -- Mean Steepness of the Terrain Consumer Frequently Travels(% Slope) 
+ 4*0                            //tvdswt        -- Distance Traveled vs. Distance to Water()
+ 2*.9, 3*1.1, 3*3.1, 3*3.1, .9 /Craighead / trvhour - hours/day traveling, by month
+11.,11.,11.5,12.,13.,13.5,14.,13.,13.,12.,11.5,11./Green/2*9.2, 3*13., 3*9.7, 3*12.7, 9.2/ Craighead /eathour - hours/day feeding by month - for costs of moving while feeding
+60.,3. /50.,1.5 / walkrtmv,walkrtfd - walking rates while traveling and feeding m/min, 50 is about 2mile/hr m/min=mile/hr/.034
+75.           //briskh- Brisket Height(cm)
+.33,.77,.0  /snwtrvu,snwtrvb,snwtrvn - fraction of travel that is in unbroken snow, broken snow, no snow
+2                        //DEER - number of herds of this spp.
+ 5 6                           //indices of consumer herds to apply this species to
+ 1                              //irqop         -- Flag for simple (1) or complex(2) energy balance model
+ 1                              //igestop       -- Flag for simulating gestation costs
+ 0                              //imlkop        -- Flag to Simulate Energy Costs of Milk Production (1-specify energy in milk, 2-specify as fraction of maint. costs) 
+ 0                              //igrwthop      -- Flag to simulate energy costs of young body growth
+ 0                              //itrvop        -- Flag for Travel Energy Options() 
+ 0                              //isnwop        -- Flag for Travel Costs in Snow for Simple Energy Balance Model() 
+ 1                              //ithermop  D-33: was 0; deer was the only herd with thermoreg OFF; EINP deer face real winter thermoreg cost (thermcond/crittemp set below)  -- Flag for Thermal Regulatory Costs. 1-thermal cond. approach, 2-fraction of maint. reqr
+ 0.85,1.15                      //bwtmn,bwtmx   -- Ratio of Minimum Body Weight to Mean Body Weight();Ratio of Maximum Body Weight to Mean Body Weight() 
+ 30,2*45,70,90                  /bodsiz //D-33: adF 65->70 (northern white-tailed deer O.v. dacotensis); calf/yrlg/adM kept
+0.8                             //cond          -- Initial Condition Index() 
+ -0.11,0.11                     //wtlrmx,wtgrmx -- Maximum Rate of Weight Loss(kg/day);Maximum Rate of Weight Gain(kg/day) set to go from min to max in 6mo (.3*65/180)
+0.81                            //emetab        -- metabolizability of forage (fraction energy after loss due to fermentation gas and urine) 
+2                               //ienrequnit - flag indicating whether energy requirements (enusemn,enusemx) are in 1-net energy, 2-metabolic energy, or 3-digestible energy units
+.1,.21                         //enusemn,enusemx  - min and max energy use rate if irqop<3, (maintenance + activity if irqop = 1, maintenance only if irqop=2, MegaJoules/kg body weight/day) -/Hobbs deer model gives 74kcal/kg^.75/d=.12MJ/kg/d for 60kg doe in severe winter, .098 for just lying /a range of values for white-tails is about 97-144kcal/kg^.75 = .4-.6MJ for fasted adults (Mautz 19 ,Silver et al. 69), and  Hobbs 89 used .45MJ/kg^.75/d = .16MJ/kg/d for 65 kg doe as ME! - now the fed rates:Robbins reports 158 DE! Fig 7.1 based on Ullrey et al 1970, Mautz report 131 for fed animals as in Ulrey ;82-140 for fed bedded-walking ME (Mautz, Fair 78), mulie fawns 120-200 (fed,lying-standing) (Mautz);   use Hobbs value for maint ME, use 140kcal=.59MJW^.75=.21MJ/kg/d ME for 65kgdoe
+.1,0.,.5,1.,1.,1./.1,0.,.5,.45,1.,1./      //enuseinrat  - fraction of max voluntary energy use vs. condition index
+12,5                             /mgestf,mgestl - first and last months of gestation (use if igestop=1) assume 200d gest. period and conception on 12/1 as in Hobbs 1989amb:ewe ratios in late summer/fall
+ 12*0                           //gestcost - gestation cost as fraction of maintenance cost for months of year, (used if igestop=2) (Lewis 1995, NRC 1982)
+.8                              //pregnrt - pregnancy rate of adult females -
+12*0                            //emilk - Milk energy content by Month (MegaJoules net Energy/Animal/Day) -
+ 1                              //lactcost - lactation cost as a fraction of maintenance cost, used ONLY if imlkop=2 (ENBUDGT.F); imlkop=0 above, so INERT here: no lactation cost is charged (A-17, notes/159) 
+0,0                             //mlactf,mlactl - first and last months of lactation 
+0.,0                            //grwthcost - growth costs of newborns and immatures - MJ/kg/d (ME) 
+-10  /YNP Parker&Robbins 85     //crittemp - active and bedded lower critical temperature for thermoregulation
+.024,.016                       //thermcond - active and bedded, if ithermop=1, thermal conductance (MJ/bw**.75/d) .0185=.003kcal/min * 1440 min/day * .00418 MJ/kcal, where .003 is mean of bedded and active in Parker and Robbins 1984
+ 0                            //thermf - if ithermop=2, thermal reg. cost as fraction of maintenance cost per degree C
+.3                              //frbed - fraction of day bedded - for thermoreg, similar to ranges of Duncan p103
+2.0,25.0                         //trvcsh,trvcsv -- Travel Cost of Horizontal Travel(Joules/Kg/meter);Travel Cost of Vertical Travel(Joules/Kg/meter) - based on Fig. 7.9 and Table 7.3 in Robbins 83
+ 2                              //ientrvunit    -- flag indicating if travel costs are: 1-DE, 2-ME, 2-NE 
+ 12*0                           //dstrvm        -- Mean Distance Traveled by Month(km/day) 
+ 0                              //perslp        -- Mean Steepness of the Terrain Consumer Frequently Travels(% Slope) 
+ 4*0                            //tvdswt        -- Distance Traveled vs. Distance to Water()
+ 12*0.                          // trvhour - hours/day traveling, by month
+11.,11.,11.5,12.,13.,13.5,14.,13.,13.,12.,11.5,11./eathour - hours/day feeding by month - for costs of moving while feeding / use elk values for now
+0.,0.                           // walkrtmv,walkrtfd - walking rates while traveling and feeding m/min, 50 is about 2mile/hr m/min=mile/hr/.034
+58.                            //briskh- Brisket Height(cm)
+.33,.77,.0                     /snwtrvu,snwtrvb,snwtrvn - fraction of travel that is in unbroken snow, broken snow, no snow 1                         
+ 2                        //MOOSE  - number of herds of this spp.
+ 7 8                            //indices of consumer herds to apply this species to
+ 1                              //irqop         -- Flag for simple (1) or complex(2) energy balance model
+ 1                              //igestop       -- Flag for simulating gestation costs
+ 0                              //imlkop        -- Flag to Simulate Energy Costs of Milk Production (1-specify energy in milk, 2-specify as fraction of maint. costs) 
+ 0                              //igrwthop      -- Flag to simulate energy costs of young body growth
+ 0                              //itrvop        -- Flag for Travel Energy Options() 
+ 0                              //isnwop        -- Flag for Travel Costs in Snow for Simple Energy Balance Model() 
+ 1                              //ithermop      -- Flag for Thermal Regulatory Costs. 1-thermal cond. approach, 2-fraction of maint. reqr
+ 0.8, 1.2                       //bwtmn,bwtmx   -- Ratio of Minimum Body Weight to Mean Body Weight();Ratio of Maximum Body Weight to Mean Body Weight() 
+160.,2*270.,400.,520./312.,425.           //bodsiz -- calf,yrlgF,yrlgM,adF,adM kg; Alberta/boreal moose (Schwartz&Renecker 1998); was 150,250,250,345,540 (Wikipedia)
+.8                              //cond          -- Initial Condition Index(); healthy literature default, was .5 (suppressed early recruitment)
+-.9,1.38 /                      //wtlrmx,wtgrmx -- Maximum Rate of Weight Loss(kg/day);Maximum Rate of Weight Gain(kg/day), .67-based on 
+0.81                            //emetab        -- metabolizability of forage (fraction energy after loss due to fermentation gas and urine) 
+2                               //ienrequnit - flag indicating whether energy requirements (enusemn,enusemx) are in 1-net energy, 2-metabolic energy, or 3-digestible energy units
+.09,.15 /enusemn,enusemx - min and max energy use rate (ME, MJ/kg/day); moose maintenance+activity (Renecker&Hudson 1986); was .1,.16 (elk placeholder)
+0.,0.,.5,1.,1.,1./0.,0.,.75,.5,1.,1./             //enuseinrat - fraction of max voluntary energy use vs. condition index
+9,5     /mgestf,mgestl - moose gestation ~231d: conception ~Sept-Oct, calving mid-late May; was 10,5 (YNP elk)
+ 12*0                           //gestcost - gestation cost as fraction of maintenance cost for months of year, (used if igestop=2) (Lewis 1995, NRC 1982)
+.85                             //pregnrt - prime moose pregnancy ~.92, population mean ~.85 (ND 2016); was .8
+12*0                            //emilk - Milk energy content by Month (MegaJoules net Energy/Animal/Day) -
+ 1                              //lactcost - lactation cost as a fraction of maintenance cost, used ONLY if imlkop=2 (ENBUDGT.F); imlkop=0 above, so INERT here: no lactation cost is charged (A-17, notes/159)
+5,10                            //mlactf,mlactl - moose lactation: ~May calving to ~Oct weaning; was 6,11 (elk)
+0.,0                            //grwthcost - growth costs of newborns and immatures - MJ/kg/d (ME)  ,
+-30  /Renecker&Hudson 1986      //crittemp - moose lower critical temp ~-30C winter (very cold-adapted); was -10 (elk/YNP)
+.012,.009 /Renecker&Hudson 1986 //thermcond - moose better insulated, lower conductance; was .014,.01 (elk/YNP Parker&Robbins)
+ 0                            //thermf - if ithermop=2, thermal reg. cost as fraction of maintenance cost per degree C
+.44 /mean YNP monthly          //frbed - fraction of day bedded - for thermoreg
+2.0,38.2                         //trvcsh,trvcsv -- Travel Cost of Horizontal Travel(Joules/Kg/meter);Travel Cost of Vertical Travel(Joules/Kg/meter) - elk balues
+ 2                              //ientrvunit    -- flag indicating if travel costs are: 1-DE, 2-ME, 2-NE 
+ 12*0                           //dstrvm        -- Mean Distance Traveled by Month(km/day) 
+ 0                              //perslp        -- Mean Steepness of the Terrain Consumer Frequently Travels(% Slope) 
+ 4*0                            //tvdswt        -- Distance Traveled vs. Distance to Water()
+ 2*.9, 3*1.1, 3*3.1, 3*3.1, .9 /trvhour - hours/day traveling, by month,elk values 
+11.,11.,11.5,12.,13.,13.5,14.,13.,13.,12.,11.5,11./Green/2*9.2, 3*13., 3*9.7, 3*12.7, 9.2/ elk values, Craighead /eathour - hours/day feeding by month - for costs of moving while feeding
+60.,3. / walkrtmv,walkrtfd - walking rates while traveling and feeding m/min, 50 is about 2mile/hr m/min=mile/hr/.034
+75.           //briskh- Brisket Height(cm)
+.33,.77,.0  /snwtrvu,snwtrvb,snwtrvn - fraction of travel that is in unbroken snow, broken snow, no snow 1 
+ 2                        //BEAVER  - number of herds of this spp.
+ 9 10                           //indices of consumer herds to apply this species to
+ 1                              //irqop         -- Flag for simple (1) or complex(2) energy balance model
+ 0                              //igestop       -- Flag for simulating gestation costs
+ 0                              //imlkop        -- Flag to Simulate Energy Costs of Milk Production (1-specify energy in milk, 2-specify as fraction of maint. costs) 
+ 0                              //igrwthop      -- Flag to simulate energy costs of young body growth
+ 0                              //itrvop        -- Flag for Travel Energy Options() 
+ 0                              //isnwop        -- Flag for Travel Costs in Snow for Simple Energy Balance Model() 
+ 0                              //ithermop      -- Flag for Thermal Regulatory Costs. 1-thermal cond. approach, 2-fraction of maint. reqr
+ 0.8, 1.2                       //bwtmn,bwtmx   -- Ratio of Minimum Body Weight to Mean Body Weight();Ratio of Maximum Body Weight to Mean Body Weight() 
+8.,14.,15.,22.,24.               //bodsiz -- kit,yrlgF,yrlgM,adF,adM kg; boreal/Alberta beaver (Bergmann: larger than Pienetti CO 1,5,10,15,20); near-monomorphic
+.8                              //cond          -- Initial Condition Index() 
+-.02,.025 / value for adults -.0008 and .001 Aleksiuk and Cowan 1969a,b  //wtlrmx,wtgrmx -- Maximum Rate of Weight Loss(kg/day);Maximum Rate of Weight Gain(kg/day) set to go from min to max in 6mo (.3*65/180)
+0.81                            //emetab        -- metabolizability of forage (fraction energy after loss due to fermentation gas and urine) 
+2                               //ienrequnit - flag indicating whether energy requirements (enusemn,enusemx) are in 1-net energy, 2-metabolic energy, or 3-digestible energy units
+.247,.412            //enusemn,enusemx  - min and max energy use rate if irqop<3, (maintenance + activity if irqop = 1, maintenance only if irqop=2, MegaJoules/kg body weight/day) - BMR = 70*BW^.75 * .0042MJ/Kcal (Klieber 61), THEN TIMES 2: Belovsky 84 p215 says a beaver requires twice its basal needs (Novakoswsi 67 p1116 gives 1.9x basal as the maintenance level). Over 2:2:2 kit:yrling:adult of 1kg,5kg,24kg that gives .4156 vs the .412 used here, +0.9%. Those masses and the 2:2:2 family are Peinetti/Baker/Coughenour 2009 (ExBvWi, Table 3), whose MER=(BMR+BAR+ERC)*MD with BAR=2*BMR is ~3x Kleiber. NB the x2 was MISSING from this comment until S66 and its absence produced a false defect report -- see notes/89 s4a
+.1,0.,.5,1.,1.,1.               //enuseinrat - fraction of max voluntary energy use vs. condition index
+12,5                            //mgestf,mgestl - first and last months of gestation (use if igestop=1) - gestation is 180days  (Streeter 70 review), lambing dates are midMay-June30 in SW Alberta (Festa-Bianchet 88), Kissel's (96) highest lamb:ewe ratios in late summer/fall
+ 12*0                           //gestcost - gestation cost as fraction of maintenance cost for months of year, (used if igestop=2) (Lewis 1995, NRC 1982)
+.8                              //pregnrt - pregnancy rate of adult females -
+12*0                            //emilk - Milk energy content by Month (MegaJoules net Energy/Animal/Day) -
+ 1                              //lactcost - lactation cost as a fraction of maintenance cost, used ONLY if imlkop=2 (ENBUDGT.F); imlkop=0 above, so INERT here: no lactation cost is charged (A-17, notes/159) 
+0,0                            //mlactf,mlactl - first and last months of lactation, elk values
+0.,0                            //grwthcost - growth costs of newborns and immatures - MJ/kg/d (ME)  ,
+0. -0.                         //crittemp - active and bedded lower critical temperature for thermoregulation
+0., 0.                         //thermcond - active and bedded, if ithermop=1, thermal conductance (MJ/bw**.75/d) .01=.0017kcal/min * 1440 min/day * .00418 MJ/kcal
+ 0                            //thermf - if ithermop=2, thermal reg. cost as fraction of maintenance cost per degree C
+0.                             //frbed - fraction of day bedded - for thermoreg
+0.,0.                         //trvcsh,trvcsv -- Travel Cost of Horizontal Travel(Joules/Kg/meter);Travel Cost of Vertical Travel(Joules/Kg/meter) - elk balues
+ 2                              //ientrvunit    -- flag indicating if travel costs are: 1-DE, 2-ME, 2-NE 
+ 12*0                           //dstrvm        -- Mean Distance Traveled by Month(km/day) 
+ 0                              //perslp        -- Mean Steepness of the Terrain Consumer Frequently Travels(% Slope) 
+ 4*0                            //tvdswt        -- Distance Traveled vs. Distance to Water()
+ 12*0.                         //trvhour - hours/day traveling, by month,elk values 
+12*0. / eathour - hours/day feeding by month - for costs of moving while feeding
+0.,0. / walkrtmv,walkrtfd - walking rates while traveling and feeding m/min, 50 is about 2mile/hr m/min=mile/hr/.034
+ 0.,0.                        //briskh,snwtrv -- Brisket Height(cm);Fraction of Travel in Untracked Snow() 
+.0,.0,.0  /snwtrvu,snwtrvb,snwtrvn - fraction of travel that is in unbroken snow, broken snow, no snow 1                        
+-999                       //end of file mark

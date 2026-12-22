@@ -1,0 +1,180 @@
+6 15                        // nspc,nspp -- Number of animal and plant species on file
+10                          // nhrd      -- Total number of herds/populations
+'PlainsBison'                   // hbname    -- Name of the Herbivore/Consumer() Herd 1
+'WoodBison'                     // hbname    -- Name of the Herbivore/Consumer() Herd 2
+'NorthElk'                      // hbname    -- Name of the Herbivore/Consumer() Herd 3
+'SouthElk'                      // hbname    -- Name of the Herbivore/Consumer() Herd 4
+'NorthDeer'                     // hbname    -- Name of the Herbivore/Consumer() Herd 5
+'SouthDeer'                     // hbname    -- Name of the Herbivore/Consumer() Herd 6
+'NorthMoose'                    // hbname    -- Name of the Herbivore/Consumer() Herd 7
+'SouthMoose'                    // hbname    -- Name of the Herbivore/Consumer() Herd 8
+'NorthBeaver'                   // hbname    -- Name of the Herbivore/Consumer() Popul 9
+'SouthBeaver'                   // hbname    -- Name of the Herbivore/Consumer() Popul 10
+1          /PLAINSBISON         // nherd    -- Number of herds of this species
+1                            // indices of herds for this species
+.035 .15   //1 drygrass        // crmx and wastage fraction  -- Max intake rates (kg/kg/day)  
+.035 .15   //2 wetgrass           
+.035 .15   //3 forbs
+.035 .15   //4 hazel shrub  D-35 open bison browse (Hecker et al. 2025)
+.035 .15   //5 willow shrub
+.035 .15   //6 other shrub
+.035 .15   //7 dogwood shrub  D-35 open bison browse (Hecker et al. 2025)
+0.0  .0    //8 lab tea shrub
+.02 .15    //9 aspen/poplar trees  D-35 open bison browse (Hecker et al. 2025) (reach-limited)
+0.0  .0    //10 black spruce trees
+.035 .15   //11 shade adapted graminoids
+.035 .15   //12 shade adapted forbs
+.035 .15   //13 cattail  
+.035 .15   //14 invasive graminoids
+.035 .15   //15 invasive forbs
+5*78  // frkmt,frkmgh,frkmdh,frkmcg,frkmwd- km of total, green herb, dead herb, woody CAG, woody fine branch /Hudson and Frank give 78, Fortin et al give 110/ 
+2.0                          // ungzg    -- Ungrazable biomass
+0.3,.7,0.6,1.                // edintk   -- Effect of Forage Digestibility on Max. Intake Rate (for increased rumen retention time with low quality forage) (X -- Fraction Digestible) - //.3,.75,.6,1. - these are typical Savanna values used in most applications
+.48,1.,.65,1.                // dmdmod - multiplier of DMD for animal species as f(standard IVDMD), 1.0 means no effect
+1.5                         // reachht  -- Max. Reach Height of Animal(m)/ YNP from Carybyn 
+50.,1.,75.,1.,100.,0. /50.,1.,85.,.15,150.,.0 //  esnwfr - effect of cm snow depth on forage intake rate // esnwfr   -- Effect of cm snow depth on forage intake rate // based on Carybyn - says 40 no effect and 75 is limit for adults
+0.3                          // fcrst    -- Reduction multiplier for intake rate when crusting 
+0                            //istemcut - flag 1=stem cutter (cuts at base of stem), 0-not
+1          /WOODBISON         // nherd    -- Number of herds of this species
+2                            // indices of herds for this species
+.035 .15 /.035 .15   //1 drygrass        // crmx and wastage fraction  -- Max intake rates (kg/kg/day)  .0315 Kiker
+.035 .15 /.035 .15   //2 wetgrass           
+.035 .15 /.035 .15   //3 forbs
+.035 .15   //4 hazel shrub  D-35 open bison browse (Hecker et al. 2025)
+.035 .15 /.035 .15   //5 willow shrub
+.035 .15 /.035 .15   //6 other shrub
+.035 .15   //7 dogwood shrub  D-35 open bison browse (Hecker et al. 2025)
+0.0  .0    //8 lab tea shrub
+.02 .15    //9 aspen/poplar trees  D-35 open bison browse (Hecker et al. 2025) (reach-limited)
+0.0  .0    //10 black spruce trees
+.035 .15 /.035 .15   //11 shade adapted graminoids
+.035 .15 /.035 .15   //12 shade adapted forbs
+.035 .15 /.035 .15   //13 cattail  
+.035 .15 /.035 .15   //14 invasive graminoids
+.035 .15 /.035 .15   //15 invasive forbs
+5*78  // frkmt,frkmgh,frkmdh,frkmcg,frkmwd- km of total, green herb, dead herb, woody CAG, woody fine branch /Hudson and Frank give 78, Fortin et al give 110/ 
+2.0                          // ungzg    -- Ungrazable biomass
+0.3,.7,0.6,1.                // edintk   -- Effect of Forage Digestibility on Max. Intake Rate (for increased rumen retention time with low quality forage) (X -- Fraction Digestible) - //.3,.75,.6,1. - these are typical Savanna values used in most applications
+.48,1.,.65,1.                // dmdmod - multiplier of DMD for animal species as f(standard IVDMD), 1.0 means no effect
+1.5                         // reachht  -- Max. Reach Height of Animal(m)/ YNP from Carybyn 
+50.,1.,85.,.15,150.,.0 //  esnwfr - effect of cm snow depth on forage intake rate // esnwfr   -- Effect of cm snow depth on forage intake rate // based on Carybyn - says 40 no effect and 75 is limit for adults
+0.3                          // fcrst    -- Reduction multiplier for intake rate when crusting 
+0                            //istemcut - flag 1=stem cutter (cuts at base of stem), 0-not
+2      /ELK/         // nherd    -- Number of herds of this species
+3 4                          // indices of herds for this species
+.03 .15   //1 drygrass        // crmx and wastage fraction  -- Max intake rates (kg/kg/day)  .028 from EINP Kuzyk
+.03 .15   //2 wetgrass           
+.03 .15   //3 forbs
+.03 .15   //4 hazel shrub
+.03 .15   //5 willow shrub
+.03 .15   //6 other shrub
+.03 .15   //7 dogwood shrub
+0.0  .0    //8 lab tea shrub
+.03 .15   //9 aspen/poplar trees
+0.0  .0    //10 black spruce trees
+.03 .15   //11 shade adapted graminoids
+.03 .15   //12 shade adapted forbs
+.03 .15   //13 cattail
+.03 .15   //14 shade adapted graminoids
+.03 .15   //15 shade adapted forbs
+5*46/5*38  //frkmt,frkmgh,frkmdh,frkmcg,frkmwd- km of total, green herb, dead herb, woody CAG, woody fine branchWickstrom et al.(1984) Km(v0) of 54g/m2, Hudson and Watkins 1986 found 38.5 in summer and 53.3 in fall
+2.                          // ungzg    -- Ungrazable biomass
+0.3,.7,0.6,1.               // edintk   -- Effect of Forage Digestibility on Max. Intake Rate (for increased rumen retention time with low quality forage) (X -- Fraction Digestible) - 
+.48,1.,.65,1.                // dmdmod - multiplier of DMD for animal species as f(standard IVDMD), 1.0 means no effect
+2.25                         // reachht  -- Max. Reach Height of Animal(m)
+30.,1.,65.,.15,85.,0.        // esnwfr   -- Effect of cm snow depth on forage intake rate - linear of Cassier and Able/
+0.0                          // fcrst    -- Reduction multiplier for intake rate when crusting - No snow
+0                            //istemcut - flag 1=stem cutter (cuts at base of stem), 0-not
+2      /DEER/         // nherd    -- Number of herds of this species
+5 6                          // indices of herds for this species
+.035 .1 /.025 .15   //1 drygrass        // crmx and wastage fraction  -- Max intake rates (kg/kg/day)/ RMNP Walmo et al 77 (in Skiles et al) give 1.7-2.1 ), Hobbs 89 used 1.7 based on Alldredge et al.. 74 and considered a range of 1.5-2.3, Skiles says Alldredge was 2.0, adjust upwards to account for digestibility effect (edintk), based on 2.22g/min and 16hr feeding a 65 kg animal gets 3.2% (2.22 is from Wickstrom et al 84), .035 EINP-Kuzyk
+.032 .1 /.025 .15   //2 wetgrass           
+.032 .1 /.025 .15   //3 forbs
+.032 .1 /.025 .15   //4 hazel shrub
+.032 .1 /.025 .15   //5 willow shrub
+.032 .1 /.025 .15   //6 other shrub
+.032 .1 /.025 .15   //7 dogwood shrub
+0.0  .0    //8 lab tea shrub
+.032 .1 /.025 .15   //9 aspen/poplar trees
+0.0  .0    //10 black spruce trees
+.032 .1 /.025 .15   //11 shade adapted graminoids
+.032 .1 /.025 .15   //12 shade adapted forbs
+.032 .1 /.025 .15   //13 cattail         
+.032 .1 /.025 .15   //11 invasive graminoids
+.032 .1 /.025 .15   //12 invasive forbs
+5*8.5  // frkmt,frkmgh,frkmdh,frkmcg,frkmwd -- km of total, green herb, dead herb, woody CAG, woody fine branch 30,15 Kiker herbs and browse /RMNP /33.5 is what Hobbs 1989 figured/Wickstrom et al. show 2.0 g/m2, based on Kshatryia get 15g/m2 using 2.22 g/min intake of Wickstrom, 8.5-median of 2.2 and 15
+2.0       // ungzg    -- Ungrazable biomass
+.3,1.75,.6,1. // edintk   -- Effect of Forage Digestibility on Max. Intake Rate (for increased rumen retention time with low quality forage) (X -- Fraction Digestible) 
+.48,1.2,.65,1.4  // dmdmod - multiplier of DMD for animal species as f(standard IVDMD), 1.0 means no effect
+1.5            // reachht  -- Max. Reach Height of Animal(m)
+15.,1.,42.,57.,0.  // esnwfr   -- Effect of cm snow depth on forage intake rate - scaled Cassier for elk by ratio of brisket hts/
+0.1                          // fcrst    -- Reduction multiplier for intake rate when crusting
+0                            //istemcut - flag 1=stem cutter (cuts at base of stem), 0-not
+2     /MOOSE/        // nherd    -- Number of herds of this species
+7 8                            // indices of herds for this species
+.01 .1 /.01  .1   //1 drygrass        // crmx and wastage fraction  -- Max intake rates (kg/kg/day) .037 is from EINP97, .03 from EINP Kuzyk very little grass as EINP97
+.037 .1 /.037 .1   //2 wetgrass        // 
+.037 .1 /.037 .1   //3 forbs          //
+.035 .1 /.037 .1   //4 hazel shrub
+.037 .1 /.037 .1   //5 willow shrub
+.037 .1 /.037 .1   //6 other shrub
+.037 .1 /.037 .1   //7 dogwood shrub
+0.0  .0    //8 lab tea shrub
+.037 .1 /.037 .1   //9 aspen/poplar trees
+.01  .1   //10 black spruce trees
+.037 .1 /.037 .1   //11 shade adapted graminoids
+.037 .1 /.037 .1   //12 shade adapted forbs
+.037 .1 /.037 .1   //13 cattail        // 
+.037 .1 /.037 .1   //14 shade adapted graminoids
+.037 .1 /.037 .1   //15 shade adapted forbs
+5*15/5*50                         // frkmt,frkmgh,frkmdh,frkmcg,frkmwd -- S41: moose 46->15 (efficient browser; Moen 1998 asymptote 5-40 bites/m2; deer=8.5 in-deck)
+2.                           // ungzg    -- Ungrazable biomass
+0.3,.7,0.6,1.                // edintk   -- Effect of Forage Digestibility on Max. Intake Rate - elk values
+.48,1.1,.65,1.2               // dmdmod - multiplier of DMD for animal species as f(standard IVDMD), 1.0 means no effect
+2.0                          // reachht  -- Max. Reach Height of Animal(m)
+30.,1.,65.,.15,85.,0.        // esnwfr   -- Effect of cm snow depth on forage intake rate /same as elk
+0.0                          // fcrst    -- Reduction multiplier for intake rate when crusting 
+0                            // istemcut - flag 1=stem cutter (cuts at base of stem), 0-not
+2     /BEAVER/        // nherd    -- Number of herds of this species
+9 10                         // indices of herds for this species
+.065 .1  //1 drygrass         // crmx and wastage fraction  -- Max intake rates (kg/kg/day)  Piennetti set at .09, a little higher than rates in Aleksiuk and Cowan 1969 (.06-.07) since not controlled conditions (as per Pienetti)
+.065 .1  //2 wetgrass        
+.065 .1  //3 forbs         
+.065 .1  //4 hazel shrub
+.065 .1  //5 willow shrub
+.065 .1  //6 other shrub
+.065 .1  //7 dogwood shrub
+0.0 .0  //8 lab tea shrub
+.065 .1  //9 aspen/poplar trees
+.0 .0   //10 black spruce trees
+.065 .1  //11 shade adapted graminoids
+.065 .1  //12 shade adapted forbs
+.065 .1  //13 wetgrass 
+.065 .1  //14 shade adapted graminoids
+.065 .1  //15 shade adapted forbs
+5*10                         // frkmt,frkmgh,frkmdh,frkmcg,frkmwd -- km of total, green herb, dead herb, woody CAG, woody fine branch / guess based on body size 
+2.                           // ungzg    -- Ungrazable biomass
+.3,1.,.6,1.                  // edintk   -- Effect of Forage Digestibility on Max. Intake Rate - no effect
+.48,1.,.65,1.                // dmdmod - multiplier of DMD for animal species as f(standard IVDMD), 1.0 means no effect
+30.                          // reachht  -- Max. Reach Height of Animal(m)  -/unlimited due to cutting   
+0.,1.,5.,0.,10.,0.           // esnwfr -  effect of cm snow depth on forage intake- can't deal with snow / 
+0.0                          // fcrst    -- Reduction multiplier for intake rate when crusting 
+0 /1                            // istemcut - flag 1=stem cutter (cuts at base of stem), 0-not / don't use this approach, plants will die using brkill etc.
+-999      //end of file mark
+
+
+.05 .15/.035 .15 /.035 .15   //1 drygrass        // crmx and wastage fraction  -- Max intake rates (kg/kg/day)  
+.05 .15/.035 .15 /.035 .15   //2 wetgrass           
+.05 .15/.035 .15 /.035 .15   //3 forbs
+.0   .0    //4 hazel shrub
+.035 .15 /.035 .15   //5 willow shrub
+.035 .15 /.035 .15   //6 other shrub
+.0   .0    //7 dogwood shrub
+0.0  .0    //8 lab tea shrub
+.0   .0    //9 aspen/poplar trees
+0.0  .0    //10 black spruce trees
+.05 .15/.035 .15 /.035 .15   //11 shade adapted graminoids
+.05 .15/.035 .15 /.035 .15   //12 shade adapted forbs
+.035 .15 /.035 .15   //13 cattail  
+.05 .15/.035 .15 /.035 .15   //14 invasive graminoids
+.05 .15/.035 .15 /.035 .15   //15 invasive forbs

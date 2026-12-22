@@ -1,0 +1,19 @@
+18                 nagemx; rows = age, female prop, male prop. Survivorship-based stable-age approximation from popmoose.prm survival schedule (sum=1.000); model re-equilibrates. See notes/11
+1  0.0492  0.0492
+2  0.0590  0.0571
+3  0.0531  0.0502
+4  0.0494  0.0452
+5  0.0469  0.0407
+6  0.0446  0.0366
+7  0.0424  0.0326
+8  0.0402  0.0283
+9  0.0378  0.0238
+10  0.0352  0.0190
+11  0.0320  0.0141
+12  0.0282  0.0093
+13  0.0237  0.0052
+14  0.0185  0.0023
+15  0.0129  0.0008
+16  0.0078  0.0002
+17  0.0035  0.0000
+18  0.0010  0.0000

@@ -1,0 +1,35 @@
+1 / flag 1-a table of size class distr. by mean size, 2-a full data table with size class distr. by species by vegtype
+.9   .1  .0  .0  .0  .0
+.1   .8  .1  .0  .0  .0
+.05  .05  .8  .1  .0  .0
+.033  .033  .033  .8  .1  .0
+.025  .025 .025 .025  .8  .1
+.02  .02  .02  .02  .02  .9 
+
+
+-----------------------------------
+alternates
+
+.9  .1  .0  .0  .0  .0
+.1  .8  .1  .0  .0  .0
+.0  .1  .8  .1  .0  .0
+.0  .0  .1  .8  .1  .0
+.0  .0  .0  .1  .8  .1
+.0  .0  .0  .0  .1  .9 
+
+
+1 0 0 0 0 0 /
+0 1 0 0 0 0 /
+0 0 1 0 0 0 /
+0 0 0 1 0 0 /
+0 0 0 0 1 0 /
+0 0 0 0 0 1 /
+
+/
+
+This is a file giving the size class distribution to be used for a single
+initialzing value of tree height. The rows are the 6 size classes that the
+initial value may fall into. For each size class there is a distribution
+into the 6 size classes (rows).
+
+

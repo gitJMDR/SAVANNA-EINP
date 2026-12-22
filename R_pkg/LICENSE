@@ -1,0 +1,9 @@
+SAVANNA ecosystem model, as set up for Elk Island National Park
+
+The SAVANNA model (the Fortran source under src/) and its first setup for Elk Island National Park
+were developed by Michael B. Coughenour, Colorado State University. The revision of that setup, the
+R package and the later changes to the source are by Jonathan DeMoor.
+
+All rights reserved; each part remains with its rights holder. These files are published so that
+the work can be read and its model runs can be checked. A licence for reuse may be chosen when
+version 7 is released; until then, please ask before you use or redistribute any part of them.

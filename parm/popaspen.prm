@@ -1,0 +1,64 @@
+0                                //ievrgrn   -- Evergreen plant Species -- Yes/No()
+0.,5*.005/0.,5*.1/0.,5*.2/ 0.,.01,.04,.05,.06,.04           //germrt    -- Maximum Establishment Rate plants/plant/week- as if at max size, is then scaled down based on size
+0.,5.,20.,20.,25.,10./ 0.,10.,40.,43.,35.,20.           //sckrt     -- Resprouting rate per dying tree (trees per tree)
+0.,10.,40.,43.,35.,20.           //cutsckrt - resprout rate after stem cutting (trees per tree)
+.5,1.,.8,0.,1.,0.,1.,0.          //ewdcvrsck -- Effect of woody canopy cover on resprouting rate 
+5,0,10,1                         //etgrmt    -- Effect of Temperature on establishement 
+ .5,0.,1.,1./0.99,0,1,1                      //ewgrmt    -- Effect of water on Establishment() made more dependent on wet conditions vs. conifers. D-151 (S70, notes/101): was ' .5,0.,,1.,1.' -- the ',,' is a list-directed NULL, so item 3 (ewgrmt(1,2), the x of point 2) was never assigned and kept the COMMON block's 0, making the table (0.5,0.0),(0.0,1.0). ALINT's two clamps turned that out-of-order table into a STEP at RWC 0.5 (0 below, 1.0 above) instead of this RAMP, i.e. establishment 5x too permissive at RWC 0.6 and 2x at 0.75. Measured park-wide at 100 m: AnppWdy -1.02 %, AnppHrb +0.67 %, canopy -1.25 pp -- the repair grows LESS aspen. ⚠️ Do NOT re-add the comma.
+3.,1.,8.,0.                      //ewdlaigrm -- Effect of woody facet lai on establishment- made more shade-intolerant than conifers
+.5,1.,1.,.1,1.1,.1/.4,1.,.6,0.1,1.1,0.              //ewdcvrgrm -- Effect of woody canopy cover on establishment
+ 0.,1.,600.,0./0,1,400,0.                      //ehrbet    -- Effect of Grass/Herbaceous Biomass on Establishment -is said to be very poor competitor with woody understory, no info. on herbaceous competition 
+.02,5*0.008/ .05,.016,.012,.008,.008,.015    //drintr    -- Nominal plant Death Rate (1/yr) for each Size Class 
+.1/ .5                               //drincrmn - minimum annual stem (mm/yr) or crown diameter (m/yr) increment - below which slow growth mortality applies.
+.025/ 0/.05                              //drslowgr - rate of slow growth mortality per year (also produces self-thinning)
+0.,.015,.2,0.                    //drwatr    -- Mortality rate vs. RWC (per year)
+-30,.1,1,0.                      //drtmpsd   -- Death rate of saplings (per year!, size class 1) vs. temperature
+2                                //iplkillwd -- Flag for which fraction to use in plkillhb and brkillhb, 1-wood, 2-leaf+cag, 3-leaf
+ 0.,0.,1.,0.035  //.2                     //plkillhb  -- Fraction of plants killed vs. fraction biomass browsed-
+ 0.,0.,1.,0.035  //   0.,0.,.082,1.                   //seedlingkill -- Fraction of seedlings killed vs. fraction biomass browsed
+ 0.,0.,1.,0.035  //0.,0.,1.,.35         //brkillhb  -- Fraction of branches killed vs. fraction biomass browsed -- 
+ 8.,9.5,11.,13.,14.,15           //cantop    -- Plant Canopy Top Height for each Size Class(m)   FEIS gives 9-15m, say 12
+.5,2.0,4.5,6.,8.,8.5           //canbot    -- Plant Canopy Bottom Height for each Size Class(m)
+1.22,2.15,2.84,3.23,3.35,3.64    //cdiam     -- Crown Diameters for each Size Class(m) - good values. aspen has very low crown spread 
+-99/100.,5*500.                      //rtbiodens  -- The g/m2 of roots in fully occupied soil
+1.22,2.15,2.84,3.23,3.35,3.64 /6*-99.                           //rdiam      -- If >0, specifying a root zone diameter (if used in place of rtbiodens, means spacing in a stand)
+6*-99.                           //rtcrrat    -- Ratio of root zone diameter to crown diameter - only used if rtbiodens and rdiam both <0
+ 71.,130.,192.,246.,262.,301     //sdiam     --  mm stem diam - based on cantop, Table 1, p. 13 in RM-119, site class 2
+ 2.2,2*1.8,1.6,1.,.5             //dincrmx    -- Max mm/MONTH stem or  m/month crown (if sdiam<0) diam increment for six classes  - see below for notes
+ 3.67,17.93,62.03,139.19,169.61,255.89 //sbsize- kg wood/tree - see below for notes
+ 2.51,8.61,19.11,31.70,36.05,47.86     //rbsize - kg root/tree - see below for notes
+0.100,0.150                      //sbsizesdlg,rbsizesdlg - seedling sbsize and rbsize
+0.500,1.500                      //sbsizersprt,rbsizersprt -resprout sbsize and rbsize
+ 0.27,0.98,2.25,3.83,4.38,5.90   //bleaf     -- Leaf Biomass per plant for each Size Class(kg) -see notes below
+.10,.36,.81,1.39,1.60,1.78       //fbsize    -- Fine branch mass per plant (kg) based on Pearson- Ruark and Bockheim equation for twigs
+ 0.27,0.98,2.25,3.83,4.38,5.90   //frsize    -- Fine root mass per plant (kg) based on Pearson, leaf:fine root=1 in Knight, see notes below
+6*-99.                           //brnchlai   -- Projected LAI from branches for each Size Class(m2/m2), if <0 then use spec. branch wt 
+500,650,750,950,1200,1500        //spbrwt     -- Specific branch weight g/m2 projected area (Miller 1981) (Nativ et al 1999: .619 g/cm3)
+6*.1                             //rplfratio    -- ratio of reproductive biomass to leaf biomas by size class
+.25,.25,.5                       //prseed,prflower,prfruit - fraction of reproductive mass that is seed, flower, fruit
+0.0                              //canoverlap -- Proportion of canopy that overlaps others
+.75                              //contagn    -- 0-1 index of contagion, for light model, recommend values in range .5-1
+.5                               //prsapwd    -- Fraction of coarse wood and root that is sapwood
+1                                //nform      -- Crown form, 1=cylinder, 2-cone 
+15                               //ageint - interval (yrs) for age/size class promotions - max age 150/6=25; 15 = D-52 calibrated (holds observed grassland aspen ~40 g/m2)
+0 /2                                //iwdagesiz  -- Switch 0-age only, 1-age/size transfer all, 2-age/size fractional transfer, 3-size only - used the 2 option in YNP and RMNP
+0                                //icntnage1  -- Switch 1-fractionally age class 1 every year, 0-do not
+-999                             //end of file mark
+ 
+dincrmx notes-
+Jelinski '93 gives mean annual increment from 1.03 to 1.54 (mean of 1.35 mm) - this means diam increment of 2.7 mm /year.  Divide by 5 mos. of stem growth = 0.54 mm/month. / Jones and Trujillo 1975: dominant young stems at breast height  (diameter growth, ovendried sections): .25 in per season= 0.635 cm per season = 6.35 mm per season = 1.27 mm per month 
+
+sbsize notes-
+based on Korsmo 1995 allometric equations, for the highest size-class this may be an invalid extrapolation, note values a good deal less than for conifers of same dbh in popconif - these values backed up somewhat by measurements of Bartos and Johnson 1978 
+
+rbsize notes-
+rom Ruark '85 thesis Table 6 equation -  estimate from RM-119 p. 24 that +- 20% total biomass in roots, this number seems low 
+
+bleaf notes-
+Wang et al. 1995 values: 0.08,0.15,0.34,0.93,1.91,4.1/ Korsmo 1995 - somewhat than Wang et al. '95 equation for BC-- Leaf Biomass per Tree for each Size Class(kg) - equations in Ruark and Bockheim give close values (top class at 4.71 kg) 
+
+frsize notes-
+used 150 g fine roots per sq m of soil, taken roughly from Nadelhoffer et al. 1985, Fig. 4,  for deciduous species
+
+contagn notes-
+recommend values in range .5-1, .5 for that half of the tree shaded by the sunlit half - given low end of range since low live crown ration, not usually a dense canopy...

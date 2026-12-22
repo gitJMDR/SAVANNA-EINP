@@ -1,0 +1,78 @@
+ASPEN                            //plname     -- Name of Plant Species Type() - type species:  Acacia tortilis
+2                                //nwdysp     -- Flag for Functional Group() [1 = shrub, 2 = Tree]
+ 0.                              //prgbinit        -- fraction of max green leaves to initialize leaves at
+.55,.35,.1 /                     //proot      -- Fraction of Roots Distributed in each Soil Layer(%/100) a guess based on Gifford '66 
+100.,300.,1500.                  //rtbot      -- bottom of root zone (mm) of the 3 layers in proot
+25.                              //pnetmx     -- Max assimilation rate - umol/m2/s , Tuohy 91 found 13., but not optimal conditions,  35 is with elevated co2 and high N for experimentally manipulated aspen, more representative value might be about 25 - Kubiske et al. 1997 
+.03                              //pslfnb     -- leaf N:B at which pnetmx was measured - refer to leafn_age values below, set to 0 for no effect
+.01,14.                          //csfixa,csfixb -- Params in B&B, mol/m2/s,  calc. using representative co2, relh, anet, and Gs in Iacobelli and McCaughey '93 Fig. 3
+ 36.,-2,18                       //tcsm       -- Maximum, Minimum, and Optimum Temperatures for Ps(degrees C) , Bonan '93 Fig. 5 and RM-119 p. 74
+350.,1.,700.,1.,1000.,1.         //eco2ps     -- Effect of atmos co2 on Ps rate / data for paraming this avail. in kubiske et al. 1997
+ 82.                             //splwt      -- Specific Leaf Weight(g leaf biomass/m2 of leaf area), Bonan '93 Table 7, for aspen
+1.0                              //rprojlai   -- Ratio of horizontal projected to total leaf area (leaf overlap)
+.045                             //widlf      -- Mean of leaf width and length (m) - 
+30.                              //alpha      -- Initial Slope of Light Response Curve, =quantum effic., (umol CO2/mmol quanta) , taken (very roughly) off Fig. 4, Bonan '93 for aspen , also agrees with Hogg et al. 2000
+0.25                              //radk       -- Light Extinction Coefficient (decay rate from Beer's Law equation) 
+0.,0.,.25,1.                      //ewgr       -- Available Soil Water vs. Stomatal Conductance Effect on Photosynthesis(mm/day vs. fraction), no data, this is a guess. aspen growth very sensitive to available soil water
+0,1,1,1                           //esrp       -- Effective Shoot:Root Ratio vs. Effect on Photosynthesis (X-Y Pairs)(fraction vs. fraction)  
+.01,.005,.02,.01,.03,.015        //resplvs    -- leaf maintenance respiration (g/g/d) vs. leaf N:B
+.004                             //resprts    -- root maintenance respiration (g/g/d)
+.004                             //respstm    -- fine branch respiration (g/g/d)
+.002                             //respwd     -- coarse wood/root respiration (sapwood only, g/g/d)   
+20.                              //resprtmp   -- Temperature at which the Q10 fr maint. resp. =1
+.40                              //respms     -- Max fraction of Ps that can be used for plant maint. resp.
+.25                              //respgr     -- Growth resp. coeff. gB/gB -always given this value for woodies in SAVANNA, source unknown
+2                                //icagcalc   -- method to calculate CAG, 1-use rlfstcag and rlfstm, 2-use prlfgcag and rlfstcag (fraction of leaf growth
+.88                              //rlfstcag   -- Ratio of leaf:stem in CAG, from Bartos and Johnson '78 - took average of the 2 clones in Table 2 - 
+0.2                              //prlfgcag   -- Proportion of leaf growth that occurs on cag leaders 
+.50 //.3                         //gballocmx  -- Max fraction of Ps allocate to leaf growth per time step
+.275                             //prwdlf     -- fraction of active biomass (leaf, fine branch, fine roots) that is leaf
+.275                             //prwdbr     -- fraction of active biomass (leaf, fine branch, fine roots) that is branch
+.45                              //prwdrt     -- fraction of active biomass (leaf, fine branch, fine roots) that is root
+0.,.15,.8,.1                     //ewal       -- Min. fraction Ps alloc. to roots vs water 
+0.,0.,.1,1.                      //ewwgr      -- Available Water vs. Effect on Woody Plant Greenness (X-Y Pairs)(mm/day vs. fraction) value.
+.9,1.,1.,0.,1.1,0.,1.2,0.        //ewdcvrgr   -- Effect of total woody canopy cover on plant size increases (& on establishment) 
+.2                               //trnmx      -- Maximum rate of reserve transl. as fraction of reserves per day 
+ 0.,.085,1.,.15                  //rsrv_shtrt -- root reserves (labile carbon) as fraction of roots vs. shoot:root
+ .05,.15,.75,.085                //rsrv_effgr -- root reserves vs. 0-1 effect of temp, water, light on Ps
+  .003                           //rootrad         -- root radius (half of root diam) cm
+  1000.                          //splrt           -- specific root length  cm/g
+3*0.0522                         //seednb,flowernb,fruit     -- Seed Nitrogen:Biomass Ratio() - for A. tortilis
+ 5.,.026,60.,.018                //leafn_age  -- leaf N:B vs. leaf age (days), Blinn and Buckner, mean (avg. of 2 studies is 0.022), Wang et al '95 Table 4, mean = 0.0195 
+ 0.,.9,1.,1.1                    //eplnlfn    -- multiplier on leaf N:B vs. 0-1 index of plant N:B
+.007                             //dlnb       -- Dead leaf n:b - guess
+.0085,.006                       //rtnb,drnb  -- Dead root n:b 
+.008,.0049                       //stemnb,dwnb-- Dead stem n:b - Wang et al Table 4      /.004 from Bartos and Johnson
+ .0018                           //cwrnc      -- Minimal Dead Wood/Stem Nitrogen:Biomass Ratio,Wang et al Table 4   /.0015 from Bartos and Johnson 
+.0123                            //cagnc      -- N/B of Current Annual Growth for Browsers, Campa et al. '92     /.011 fro Bartos and Johnson      
+0.                               //rtrnloss   -- Fraction of N retranslocated to leaves that is volatilized
+0.,.012,.1,.005                  //drwatl     -- Available Water vs. Leaf Death Rate (X-Y Pairs)(mm/d/PET vs. %/100/day)
+4*0                              //drwats     -- Available Water vs. Stem Death Rate (X-Y Pairs)(mm/d/PET vs. fractn/day)
+0.,.005,.8,.0018                 //drwatr     -- Available Water vs. Fine Root Death Rate (X-Y Pairs)(mm/d/PET vs. %/100/day)
+0.,1.,.3,0.                      //ewcwdth    -- Effect of water on dthcwsiz 
+6*.0 /6*.0001                    //dthcwsiz   -- Max coarse wood and root death for each of 6 size classes
+-10,0.07,2.,0.                   //drtmpl     -- Temperature vs. Leaf Death Rate (X-Y Pairs)(degree C vs. %/100/day) -
+-10.,.0,0.,0.                    //dtrmps     -- Temperature vs Stem Death Rate -
+-10,0.001,-2,0.0006              //dtrmpr     -- Temperature vs. Root Death Rate -
+0.                               //drwatrlog        -- root death rate per day when soil is saturated
+213,335                             //jdaydorm      -- first and last days of short day dormancy possibility
+12.5                             //dayldorm -- short day daylength to induce dormancy - Sept 15
+.022                             //drphen --- leaf death due to short day dormancy
+.05                              //falr       -- Rate of Standing Dead component's Fall to Litter(fraction/day) 
+.05                              //flowerseedfall       -- transfer rate of flowers/seeds to litter (per day)
+.01,.01                          //seeddecay,fruitdecay -- transfer rate of seedbank and fruit on soil to litter (fraction/day)
+0.017,0.40,0.023,0.45            //gdigst     -- Green Leaf Digestibility vs. N/B Ratio (X-Y Pairs)(X -- %N/100, Y -- %Dig/100) , given a slight effect.  see McDonald et al text Fig. 10.3
+0.45,0.45,0.35                   //ddigst,cdigst,wdigst -- Dead Leaf Digestibility Fraction() - Current Annual Growth Woody Digestibility Fraction() -cdigst comes from Schwartz et al.'88, DeByle et al. '89 - .45 dead from EINP data winter mule deer
+4.8                              //upnkm      -- Km of Nitrogen Uptake per Volume of Soil(g N/m**3) 
+0.,0.,.1,1.                      //efwnup     -- effect of soil water (RWC) on N uptake
+20.,1.,1500.,0.                  //upwtblw    -- Max fraction of H2O demand from water table vs. water table depth 
+.18                              //fltlig     -- Leaf lignin 
+.18                              //frtlig     -- Fine root lignin  (assume same as fine branch?)
+.22                              //fbrlig     -- Fine branch lignin conc  (Pellew chapter in 1980 Browse book: 20.5 for young shoots.)
+.25                              //cbrlig     -- Coarse branch lignin conc
+.25                              //crtlig     -- Coarse root lignin conc
+-999                             // End mark
+
+
+
+

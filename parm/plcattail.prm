@@ -1,0 +1,73 @@
+ CATTAIL                            //plname          -- Name of Plant Species / Type
+ 0                                  //nwdysp          --
+ 0                                  //nannsp          -- Flag, 1-annual, 0-perennial
+ 0.                                 //prgbinit        -- fraction of max green leaves to initialize leaves at
+ 1.5                                //plht            -- Max plant ht (m) 2.5 (FEID says 1.5-3 m)
+.6,.35,0.05                         //proot           -- fraction of roots distributed in each soil layer(%/100) 
+100.,200.,500.                      //rzbot           -- bottom of root zone (mm) of the 3 layers in proot FEID says 14inches=355mm
+35. /                               //pnetmx          -- max Ps rate umol/m2/s Ojanguren&Goulden 2013
+.014                                //pslfnb          -- leaf N:B at which pnetmx was measured - refer to leafn_age values below, set to 0 for no effect
+.025,9.                             //csfixa,csfixb   -- parameters in Ball & Berry equation for stomatal conductance, intercept and slope, typical for C3s
+ 35,2,15                            //tcsm            -- maximum, minimum, and optimum temperatures for Ps(degrees C) 
+ 360.,1.,650.,1.0,1000.,1.0         //eco2ps          -- effect of atmos co2 on Ps rate 
+ 90.                               //splwt           -- specific leaf Weight(g leaf biomass/m2 of leaf area Ojanguren&Goulden 2013 85-100g/m2
+ 260.                               //spwwt           -- specific stem/wood weight (biomass per stem projected area g stem/m**2 
+ 0.15                               //widlf           -- mean of leaf length and width (m)
+55.                                //alpha           -- initial slope of light response curve, =quantum effic. (umol CO2/mmol quanta) Ojanguren&Gould 2013
+ .4                                 //radk            -- light extinction coefficient (decay rate from Beer's Law equation)
+ 0,0,.4,1                           //ewgr            -- effect of soil water (RWC) on photosynthesis
+ 0,1,1,1                            //esrp            -- effect of shoot:root ratio on photosynthesis 
+.01,.005,.02,.01,.03,.015           //resplvs         -- leaf maintenance respiration (g/g/d) vs. leaf N:B
+.005                                //resprts         -- root maintenance respiration (g/g/d)
+.004                                //respstm         -- stem and crown respiration (g/g/d)
+ 20.                                //resprtmp        -- temperature at which the Q10 for maint. resp. = 1  
+ 1.                                 //respmps         -- maximum fraction of Ps that can be used for plant maintenance respiration
+ 0.25                               //respgr          -- growth respiration coefficient  gB/gB  
+.44,0.,.66,.06                      //prflowerseed          -- prop. allocation to reprod. vs shoot:root; SNP tallgrass  .25,0.,.375,.02 /0.,.01,.75,.01    
+.5,.5,0.                            //prseed,prflower,prfruit -- prop. of reprod. alloc. to seed,flower,fruit                           
+.25,1.,.375,.6 /.25,1.0,.375,.49 /0.,.69,.75,.69    //prlf            -- prop. allocation to leaf vs. shoot:root
+0.,1.,1.,1.                         //efprlfal        -- effect of leaf proportion on allocation of aboveground growth to leaves 
+1./    1.33                              //shootrt         -- shoot:root ratio typical of species ; SNP tallgrass; .75 SNP midgrass
+ 0.0                                //stmperr         -- fraction of stem mass that perreniates (for initialization) 
+0.,.9,1.33,.57,2.0,.45              //shootalloc         -- fraction allocation to shoots vs. shoot:root; SNP tallgrass;  0.,.9,.75,.6,1.12,.4 SNP midgrass
+0.,1.,.8,.8                         //ewal            -- multiplier effect of water on fraction of photosynthesis allocted to roots 
+ 0.2,.95,.8,1.05                    //enal            -- multiplier of root allocation vs 0-1 index of plant N:B 
+1                                   //icrowns        -- flag 1 if crown biomass in this species
+4.,1.,6.,0.                         //rtcrwn          -- effect of root:crown on root growth
+ .15                                //trnmx           -- maximum rate of reserve transl. as fraction of reserves per day 
+ 0.,.025,1.,.15                     //rsrv_shtrt      -- root reserves (labile carbon) as fraction of roots vs. shoot:root
+ .1,.15,.75,.025                    //rsrv_effgr      -- root reserves vs. 0-1 effect of temp, water, light on Ps
+  .002                              //rootrad         -- root radius (half of root diam) cm
+  2500.                             //splrt           -- specific root length  cm/g
+ 0.02 ,.02,0.                       //seednb,flowernb,fruitnb  -- seed, flower, fruit N:B ratios
+ 5,.018 ,45.,.01                    //leafn_age       -- leaf N:B vs. leaf age (days) .016 FEIS Calam. can. ; .018-.09 Carex fil.; FEIS; .022-.012 Juncus bal. FEIS
+ 0.2,.75,.8,1.25                    //eplnlfn         -- multiplier on leaf N:B vs. 0-1 index of plant N:B
+ .0075                              //dlnb            -- dead leaf N:B /  .007 YNP 
+ .015,.01/.006                      //rtnb,drnb       -- live,dead root N:B
+ .006,.0042/.006                    //stemnb,dwnb     -- live,dead stem N:B
+ .01,.01                            //crwnnb,dcrwnnb  -- live,dead crown N:B
+ .005/.1                            //rtrnloss        -- fraction of N retranslocated to leaves volatilized (if inloss=1 in decomp.prm)
+ 0., .07, .3, .005                  //drwatl          -- leaf death rate vs. water RWC (per day); YNP coarsegrass
+ 0., .07, .3, .005                  //drwats          -- stem death rate vs. water RWC ; YNP coarsegrass
+ 0.,.003,.8,.001 / 0.,.002,.8,.00085 /0.,.004,.8,.0012                   //drwatr          -- fine root death rate  vs. water RWC: YNP coarsegrass; 0.,0.005,.8,.0018 SNP midgrass
+-8.,.05,-1.,0.                      //drtmpl  -- Temperature vs. Leaf Death Rate (X-Y Pairs)(degree C vs. %/100/day) ; YNP coarsegrass
+-8.,.05,-1.,0.                      //dtrmps  -- Temperature vs Stem Death Rate ; YNP coarsegrass
+-30.,.005,05.,0./-30.,.01,-5.,0.                     //dtrmpr  -- Temperature vs. Root Death Rate ; YNP coarsegrass
+.0018                               //drcrwn          -- crown death rate when root/crown < rtcrr(1,1,nspt)
+.0                                  //drwatrlog        -- root death rate per day when soil is saturated
+.003                                //falr            -- rate of Standing Dead component's Fall to Litter(fraction/day) 
+ 0.,0.,100.,.01                     //snowdeadfall    -- deadfall rate vs snow depth (mm) ; YNP coarsegrass
+.01                                 //flowerseedfall  -- transfer rate of flower/seeds to litter (per day)
+.01,.01                             //seeddecay,fruitdecay -- transfer rate of seedbank and fruit on soil to litter (fraction/day)
+.012,.5, .025,.67                    //gdigst          -- green leaf digestibility vs. N/B ratio, 31-58 EINP data wood bison
+.4,.65,.4 //ddigst,cdigst,wdigst -- dead Leaf, Current Annual Growth, Woody Digestibility /.31 ddigst EINP data Calam. wood bison winter; .57-.71 cagdigst EINP moose summer brws; .45-.54  EINP winter elk,deer
+ 4.8                                //upnkm           -- Km of nitrogen uptake Michaelis-Menton equation (g N/m**3)
+0.,0.,.1,1.                         //efwnup          -- effect of soil water (RWC) on N uptake
+ 100.,1.,1500.,0.                   //upwtblw         -- max fraction of water from water table vs. water table depth - YNP coarsegrass;  20.,1.,1000.,.0 SNP tallgrass
+.048                                //fltlig          -- leaf,stem,seed lignin -    if <0, use avg precip at site to init/ mean for Hobbs graminoids/-
+ -99.                               //frtlig          -- fine root lignin - if < 0 use avg. precip at site to init
+ .20                                //fbrlig          -- fine branch lignin conc
+ .20                                //cbrlig          -- coarse branch lignin conc
+ .20                                //crtlig          -- coarse root lignin conc
+-999                                //end mark
+

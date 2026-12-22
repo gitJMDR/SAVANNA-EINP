@@ -1,0 +1,21 @@
+&cullprm
+icull = 0 0 0 0 0 0 0 0 0 0     !/ 0-no cull, 1-use data on cull file, 2-cull rule
+cullrule = 1 1 2 2 6*2 !2,2,5,5,6*2     !/ 1- achieve a target size and sex comp. as tarmalep or on cullcompos.prm 2- achieve target size but cull sexes in prop to abund, 3-cull immatures except those needed to achieve heifer and bull replacement rates, 4- cull to achieve a sex ratio even when below trigger , 5 - use a rate, 6-use a rate and cull only from a certain area
+icullcompos = 1 1 8*0     !/ if=1 then cull to try to achieve the target sex/age composition on cullcompos.prm, if=0 use tarmalep below
+cullinterv = 10*2       !/ years between culls
+tarmalep = 10*.33 4*.5     !/ target male proportion  if cullrule=1 and icullcomp=0
+cullstartyr = 10*0      !/ first year to cull
+cullendyr = 10*5000     !/ last year to cull
+cullfile = 'cullrate_bison_83-19.dat' !'cullnum_1983-2019.dat'  !     // name of culling data file
+moncullfrst=10*2 ! first month of culling
+monculllst=10*2 ! last month of culling
+idcullarea= 10*0 ! ID numbers of culling areas on culling areas map
+cullfloor= 10*50 ! min to cull to if using a rate (cullrule=4,5)
+culltrig = 330, 360, 480, 90, 6*10001     !/ pop size to trigger a cull, if icull=2
+cullresult = 300, 310, 450, 90, 6*10000     !/ resulting number if icull=2
+icullyng = 10*1         !/ 1-include newborns in culltrig and cullresult, 0-do not
+hefrrepl = 5*0          !/ heifer replacement rate if cullrule=31 11
+bullrepl = 5*0          !/ bull replacement rate if cullrule=3
+imgmt = 1               !/ 1=mgmt-action engine (cull-to-target)
+mgmtfile = 'mgmt_actions.prm'
+/

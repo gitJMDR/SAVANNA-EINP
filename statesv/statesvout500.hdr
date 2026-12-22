@@ -1,0 +1,39 @@
+        1035
+          45          23
+           1          45
+           1          23
+           3           1
+          12
+          10
+           3
+ format_version 3   SAVANNA saved state. Lines 1 to 8 and the first records_body records of the bin file are format 1
+ written 20261211 121926   wall-clock date yyyymmdd and time hhmmss of writing. Not in the bin file and compared with nothing
+ state_end_of 1982 12   simulated year and month at whose end the state was taken
+ run_start 1981 1   start year and month of the run that wrote it
+ months_simulated 24
+ iseed 6972
+ checksum 1528118781 453874860   content checksum a b of the bin file (statesvx.inc)
+ made_by_istatesv 5 2   istatesv and ipopstatesv of the run that made it, as its deck gave them
+ cell_width_m 500
+ input_state 3 1218908390 1644063874 1980 12   the state that run restored: format (0 none) checksum a b and its state_end_of year month
+ map vegmap 1 1 54527332 105587085 vegtype_avi1983_500.rst
+ map treecovtypemap 1 0 0 0 -
+ map herbmap 1 0 0 0 -
+ map herbundermap 1 0 0 0 -
+ map treehtmap 1 1 645169205 1592262210 tree_height_avi1983_500.rst
+ map shrubhtmap 1 0 0 0 -
+ map trcancvmap 1 1 602906663 546620266 treed_area_percent_avi1983_500.rst
+ map shcancvmap 1 1 533946822 123146462 shrub_area_percent_avi1983_500.rst
+ records_body 1474100   format-1 records of 4 bytes
+ records_total 2223905   records in the bin file with the trailer
+ dimensions 1035 1 3 12 15 10 3 7 6 60 1 10   nareat nsubar nfacet nspmx nptyp nspcon nlay nlfage nsizes nagex nhydunitmx nregdmx
+ sections 9   then one line each: id name records
+ section 1 plant_bins 707940
+ section 2 litter_facets 18630
+ section 3 run_memory 5186
+ section 4 hydro_units 61
+ section 5 herd_memory 10360
+ section 6 provenance 48
+ section 7 water_in_transit 1035
+ section 8 herd_age_memory 290
+ section 9 woody_covers 6210

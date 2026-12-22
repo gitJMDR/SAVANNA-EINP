@@ -1,0 +1,64 @@
+5  /monbirth
+0,1,1,1,0,0,0,0,0,0,0,0/ mongest - months of condition that affect recruitment
+.47/.55 /congestin - intial value for condition index during gestation
+2  /ipopinit - 1-use the data on this file to initialize pop size, 2-use data on pop data file to init pop size, but use data here to init age/sex distrib.
+0  /idemostoc - 1-use demographic stochasticity (integer changes, numbers), 2-use continuous rates, fractional individuals
+0.,.12,.75,.6,1.,.6,1.,.6/.0,.1 ,.5,.6, 1.,.6, 1., .6/  /effcbrth - effect of condition on recruitment (calf survival implicit). S60: break .424 -> 0.75, a CALIBRATION-DRIVEN change: chosen to place SouthElk (the elk herd with no per-herd burden channel) on its D-91 target (a gate since retired, A-12), while moving the saturation point into line with the other species (bison .70; deer/moose still rising at .75). It does NOT address D-115. y(0)=.12 and the .6 pregnancy ceiling are UNCHANGED. notes/76 s5.2; decision D-GLM-J7b (A-17, notes/159)
+5*.95 /1.02,1.02,1.02,1.02,1.02 /           /srvhmult - multiplier on the nominal survivorship rates calf,yrlfem,yrlmal,adfem,admal
+0.,.35,.08,.035,1.,0.,1.,0./.0,.75, .1,.039, 1.,0.00,1.,0.00 /dthcondnewbrn - monthly death rate vs. condition index for newborns (<1yr old)
+.0,.1,.1,.0035,1.,.0,1.,0. /.0,.1,.1,.0035,.0,1.,0. /dthcondfemale  - monthly death rate vs. condition index for females (>=1 yr old)
+.0,.15,.1,.03,1.,.0,1.,0./.0,.15,.1,.03,1.,.0,1.,0./.0,.03, .1,.03,1.,.0,1.,0. /dthcondmale  - monthly death rate vs. condition index for males (>= 1 yr old)
+ 0.,0.,.5,0. /dthebal -  death rate per MONTH due to ratio of energy intake/use
+0./.05 /dthrstd - standard dev. of annual minimum death rate
+.44 /Houston YNP /.414 /pmalebirth (Lubow, Hobbs RMNP )
+22 /nagemx
+1  .981 .969  0           All based on Houston 1982. Means taken for multple age classes to smooth.
+2  .996 .969  .12         Preg. rate for 8-15yr olds use mean value, though he found a higher rate (.96) when pop size was low)
+3  .996 .969  .94
+4  .996 .969  .94  
+5  .996 .969  .94         age1=0-1(newborn), age2=1-2(yearling)
+6  .987 .789  .94
+7  .987 .789  .94
+8  .987 .789  .90         Note these survival and recruitment rates are higher than used in RMNP, which
+9  .987 .789  .90         requires a compensating adjustment to death and recruiment rates as f(CI). 
+10 .987 .789  .90
+11 .987 .58   .90
+12 .987 .58   .90         Note that since using preg. rate instead of recruitment rate, need to reduce 
+13 .944 .58   .90         max rate by setting effcbrth lower
+14 .944 .58   .90
+15 .944 .58   .90
+16 .856 0     .36
+17 .856 0     .36
+18 .717 0     .36
+19 .717 0     .36
+20 .717 0     .36
+21 .717 0     .36
+22 0    0     0
+
+
+RMNP values
+1   0.929   0.929   0            age1=0-1(newborn), age2=1-2(yearling)
+2   0.929   0.929  0.08 
+3   0.929   0.929  0.74          Survival in young age classes from Lubow,  
+4   0.929   0.929  0.88          Survival in older classes is from Huston, smoothed a couple of the older male rates.
+5   0.929   0.929  0.88          Pregnancy from DOW report
+6   0.929   0.929  0.88
+7   0.929   0.755  0.88
+8   0.929   0.787  0.89    
+9   0.929   0.735  0.89 
+10  0.929   0.700  0.80 
+11  0.929   0.670  0.75
+12  0.929   0.600  0.75
+13  0.929   0.500  0.75
+14  0.929   0.435  0.75
+15  0.929   0.0    0.75
+16  0.882   0.0    0.75
+17  0.830   0.0    0.75
+18  0.747   0.0    0.75
+19  0.700   0.0    0.75
+20  0.700   0.0    0.75
+21  0.0     0.0    0.75
+
+
+effcndbrth0.,.07 ,1.,1.,4*1./0.,.1,1.,.88,1.,.88,1.,.88//0.,0.,.25,.3 ,.75,.7 ,1.,1./0..,0.,.2,.3,.6,.7,1.,1  
+dthcnd/0.,.2 ,.8,0.,1.,0.,1.,0./0.,.2,.1,.13, .8,0. 1.,0. /0.,.15,.1,.1,.8,0.,1.,0.//0.,.1,.8,0.,1.,0.,1.,0./0.,.2,.3,.075,.8,0.,1.,0. 

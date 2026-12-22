@@ -1,0 +1,26 @@
+file format : IDRISI Raster A.1
+file title  : 
+data type   : real
+file type   : binary
+columns     : 119
+rows        : 229
+ref. system : us83tm12
+ref. units  : m
+unit dist.  : 1.0000000
+min. X      : 370716.4000000
+max. X      : 382616.4000000
+min. Y      : 5930443.2900000
+max. Y      : 5953343.2900000
+pos'n error : unknown
+resolution  : 100
+min. value  : 0.0000000
+max. value  : 12.7163496
+display min : 0.0000000
+display max : 10
+value units : unspecified
+value error : unknown
+flag value  : none
+flag def'n  : none
+legend cats : 0
+lineage     : This file was created by CONTRACT with the command line:
+lineage     : 1*1*C:\projects\ElkIsland2020\GIS\slope_masked.rst*C:\projects\ElkIsland2020\GIS\slope_100m.rst*2*100*100

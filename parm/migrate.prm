@@ -1,0 +1,9 @@
+0      /not used for now               //nsp      -- Number of functional groups on this file
+5                     // ** MDEER ** -- MIGRATORY DEER
+0.75                   //condimm  -- Condition index of animal coming back into the system
+0.6,.4,.4,.0,.6,1.,1.,1.,1.,1.,.95,.8        //rmigrate  -- Fraction of animals that are migrated off the system by month 
+7                     // ** MMOOSE ** -- MIGRATORY MOOSE
+0.75                   //condimm  -- Condition index of animal coming back into the system
+0.6,.3,0.,.4,.75,.8385,1.,1.,1.,1.,1.,.92    //rmigrate  -- Fraction of animals that are migrated off the system by month
+
+//This file specifies the movement of animals in and out of the simulated area.

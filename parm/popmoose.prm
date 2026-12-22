@@ -1,0 +1,32 @@
+5                       /monbirth - calving month (May; moose calve mid-May to early June)
+0,0,1,1,1,0,0,0,0,0,0,0 /mongest - months whose body condition affects recruitment (Mar-May, late gestation for May calving)
+.8                      /congestin - initial value for gestation-period condition index (healthy literature default; cf. enbudgt cond=.8)
+2  /ipopinit - 1=init pop size from THIS file, 2=init pop size from pop-data file (conspops) but init age/sex distrib from mooseage.dat
+0  /idemostoc - 1=demographic stochasticity (integer animals), 0=continuous rates. 0 for now (small N moose may warrant 1; revisit at calibration)
+0.,.05,.75,.5,4*1 //effcbrth - effect of condition index (x) on recruitment multiplier (y): (0,.05)(.75,.5)(1,1)(1,1). Condition-response shape inherited from deer pending moose-specific calibration
+5*1.   /srvmult - multiplier on nominal (age-table) survival for the 5 age/sex classes; 1.0 = use literature age-table rates directly
+0.,.35,.1,.15,1.,0.005,1.,0.005   /dthcondnewbrn - monthly death rate (y) vs condition index (x) for newborns (<1yr). Condition-response shape inherited from deer
+0.,.01,.1,.005,1.,0.005,1.,0.005  /dthcondfemale - monthly death rate vs condition index, adult females (>=1yr)
+0.,.015,.1,.005,1.,0.005,1.,0.005 /dthcondmale  - monthly death rate vs condition index, adult males
+0.,0.,1.,0. /dthebal - death rate per MONTH due to energy intake/use ratio; no direct effect (condition pathway handles nutrition)
+0. /dthrtstd - std dev of annual minimum death rate (deterministic for now)
+.5 /pmalebirth - proportion male at birth (moose ~0.5; foetal sex ratio near parity, Saede et al. 2004)
+18 /nagemx - number of age classes (moose realized longevity ~18 yr; terminal class forced to 0 survival)
+1    0.60    0.58   0.0     age femsurv malesurv birthrt -- calf 0-1yr; S41: RESTORED to lit 0.60/0.58 -- the ipredyng calf-only bear predator now does calf mortality mechanically (don't double-count). Was 0.45 (S31 cs45 trim = a bear-predation proxy; notes/27 sec 9). lit range 0.22-0.71.
+2    0.90    0.88    0.30    yearling 1-2yr; first (partial) reproduction. Yearling pregnancy is highly variable in lit (0-100%); 0.30 is conservative mid-range
+3    0.93    0.90    0.80    primiparous; pregnancy approaching prime (~.92 at >=2.5yr, ND 2016)
+4    0.95    0.90    0.95    prime
+5    0.95    0.90    1.05    prime; ~0.92 pregnancy x modest twinning (lit twinning 43-73%) -> ~1.05 calves/cow
+6    0.95    0.89    1.05    prime
+7    0.95    0.87    1.05    prime
+8    0.94    0.84    1.00    prime
+9    0.93    0.80    0.95    pregnancy declines >9yr in stressed pops (ND 2016)
+10   0.91    0.74    0.90
+11   0.88    0.66    0.85
+12   0.84    0.56    0.78    reproductive senescence onset ~12yr (Ericsson et al. 2001)
+13   0.78    0.45    0.68
+14   0.70    0.34    0.58
+15   0.60    0.24    0.48
+16   0.45    0.15    0.38
+17   0.28    0.08    0.28
+18   0.0     0.0     0.20    terminal age class (all die); residual birth rate before death

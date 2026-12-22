@@ -1,0 +1,13 @@
+0 / 4   /number of herd/zones to get values
+1  1  1.       /Bison
+2  1  1.       /Elk
+3  1  1.       /Moose
+4  1  1.       /Deer
+
+
+herd,zone,HSI multiplier
+
+This is a file that describes another "force" effect on animal distributions besides the main force maps.
+It may be useful when the main force maps are used to describe range maps. 
+
+

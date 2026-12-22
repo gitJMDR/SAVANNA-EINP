@@ -1,0 +1,74 @@
+Willow                             //plname      -- Name of Plant Species Type()
+  1                                 //nwdysp      -- Flag for Functional Group() [1 = shrub]
+ 0.                                //prgbinit        -- fraction of max green leaves to initialize leaves at
+.5,.3,.2                           //proot       -- Fraction of Roots Distributed in each Soil Layer(%/100) 
+100.,300.,1500.                    //rtbot       -- bottom of root zone (mm) of the 3 layers in proot
+15.                               //(no change) PNETMX  Alstad found 14, Peinetti found 10, but max likely higher/18.  - Max assimilation rate - umol/m2/s , max. A from Vapaavuori et al. '84 (for well-watered treatment -this was max.), Rosenqvist et al. '91, Alstad thesis - Raul max. is nearly 18
+.02                                //pslfnb          -- leaf N:B at which pnetmx was measured - refer to leafn_age values below, set to 0 for no effect
+.025, 9.                            //csfixa,csfixb -- Params in B&B, mol/m2/s, 
+39.,-2,15  / (no change) 39,-2,22 / 40,3,18/40,3,15/  //TCSM    -- Maximum, Minimum, and Optimum Temperatures for Ps(degrees C) - max from Raul values
+ 350.,1.,700.,1.,1000.,1.          //eco2ps      -- Effect of atmos co2 on Ps rate / kept at no effect
+75. ///SPLWT (no difference between graze- ungrazed) Raul Pienetti /Specific Leaf Weight(g leaf biomass/m2 of leaf area),  value used (85) comes from Raul data - 70.18 from Cannell et al. 1987, Sweden,
+1.                                 //rprojlai    -- Ratio of horizontal projected to total leaf area (leaf overlap)
+ .035                              //widlf       -- Mean of leaf width and length (m) - for leaflet, 
+ 29.   /(no change)               //ALPHA   -- Initial Slope of Light Response Curve, =quantum effic., (umol CO2/mmol quanta)  (from Rosenqvist et al., '91, Fig. 1) 
+ 0.53                              //radk        -- Light Extinction Coefficient (from Beer's Law equation)
+0.3,.4,.5,1 / (together with EWWGR are the main control due to water) /EWGR    -- Available Soil Water vs. Stomatal Conductance Effect on Photosynthesis(mm/day vs. fraction) 
+0.,1.,1.,1.                        //esrp        -- Effective Shoot:Root Ratio vs. Effect on Photosynthesis (X-Y Pairs)(fraction vs. fraction) - nodata,kept at no effect
+.01,.005,.02,.01,.03,.015           //resplvs         -- leaf maintenance respiration (g/g/d) vs. leaf N:B
+.004                                //resprts         -- root maintenance respiration (g/g/d)
+.004                                //respstm         -- stem and crown respiration (g/g/d)
+.002                                //respwd     -- coarse wood/root respiration (sapwood only, g/g/d)   
+20.                                //resprtmp    -- Temperature at which the Q10 fr maint. resp. =1
+0.5                                //respms      -- Max fraction of Ps that can be used for plant maint. resp., otherwise maint. resp. calc. using dependent rate on plantfix.prm
+.25                                //respgr      -- Growth resp. coeff. gB/gB -always given this value for woodies in SAVANNA, source unknown
+2                                  //icagcalc    -- Select method to calculate CAG, 1-use rlfstcag and rlfstm (calculated from allometry), 2-use prlfgcag and rlfstcag (fraction of leaf growth that is CAG)
+1.3/1.2/ (aproximately 80 % of woody production is in leaders)//RLFSTCAG - ratio of leaf:stem in CAG - much higher than sagebrush values!  from Thilenius '90 Table4 (Alaska - barclay willow), corroborated by McCabe and Barry '88 (1.36 for tree willow, 3.35 for osier willow! in N.Z.)
+1.0                                 //prlfgcag    -- Proportion of leaf growth that occurs on cag leaders - set to 0 to turn off this option, which ensures matching stem growth and leaf growth
+.5                                //gballocmx   -- Max fraction of Ps allocate to leaf growth per time step
+.24                                  /prwdlf -- fraction of active biomass (leaf, fine branch, fine roots) that is leaf
+.24                                  /prwdbr -- fraction of active biomass (leaf, fine branch, fine roots) that is branch
+.52                                   /prwdrt -- fraction of active biomass (leaf, fine branch, fine roots) that is root
+ 0.,.5,.8,.3                       //ewal        -- Min. fraction Ps alloc. to roots vs water
+0.3,0.5,.7,1. /(combined with EWGR are the main control of water)        //EWWGR   -- Available Water vs. Effect on Woody Plant Greenness (X-Y Pairs)(mm/day vs. fraction) - no data,
+.75,1.,.77,0.,1.,0.,1.,0./free/.16,1.,.17,0.,1.,0.,1.,0./fixed/ .1,1.,.2,.6,.8,.5,1.,0./Rauls/(affect productivity on isolate plants also !!- cover of tall willow eqilibrate at .7 appro.)) 0.2,.4,0.9,0. / ewdcvrgr -- effect of total woody canopy cover on plant size increases (space, or density limitation)
+ .1                               //trnmx       -- Maximum rate of reserve transl. as fraction of reserves per day - no data, kept value from sagebrush
+ 0.1,.07,1.,.12                     //rsrv_shtrt      -- root reserves (labile carbon) as fraction of roots vs. shoot:root
+ .05,.12,.75,.07                   //rsrv_effgr      -- root reserves vs. 0-1 effect of temp, water, light on Ps
+  .0025                             //rootrad         -- root radius (half of root diam) cm
+  1200.                             //splrt           -- specific root length  cm/g
+ 3*0.043                             //seednb,flowernb,fruitnb      -- Seed, flower, fruit Nitrogen:Biomass Ratio() from thilenius '90
+ 5.,.0375,60.,.015                   //leafn_age       -- leaf N:B vs. leaf age (days) - minimum Thilenius '90, mean at full growth = .028, late season = 0.018 (early growth = 0.043!); Kubota et al. mean = 0.022; Peinetti also found 0.04 max means early in season
+ 0.,.9,1.,1.1                       //eplnlfn         -- multiplier on leaf N:B vs. 0-1 index of plant N:B
+.008/.011/Singer willow pardgm/.008/about same as leader value at end of year1, begin of year2-Peinetti (MC)/ .009       /DLNB - dead leaf n:b - ND - made a bit higher than dwnb
+.0075,.007                               //rtnb,drnb        -- Dead root n:b -
+.006,.005                               //stemnb,dwnb        -- Dead stem n:b -  Peinetti found .0055 in stems at end of second year ; from Thilenius '90 Table 8
+.0004                              //CWRNC   -- Minimal Dead Wood/Stem Nitrogen:Biomass Ratio  - Thilenius '90 Table 8, basal stem, full growth period gives minimal value 
+.007                               //CAGNC   -- N/B of Current Annual Growth for Browsers() - Singer et al. '94, Table 3, in YNP winter range, -use value of leaderstems at end of year, no leaf included since most browsing in winter/.01 / .015  
+0.                                 //rtrnloss    -- Fraction of N retranslocated to leaves that is volatilized
+0.,.003,.2,0. /(only have effect under extrem condition, otherwise is controled by EWGR EWWGR)- DRWATL  -- Available Water vs. Leaf Death Rate/0.3 strong effect 50% reduction or more in leaf biomass /0.,.003,.9,.0012 /      //(X-Y Pairs)(mm/d/PET vs. %/100/day) - ND, a guess 
+0.,.0012,.2,.0 / DRWATS  -- fine wood death Rate vs water -0.004 -70 % reduction less effect than leaves- there will be reduction of growth when leaves biomass is reducing  // (X-Y Pairs)(mm/d/PET vs. fractn/day) - ND, kept same as for plshrub and plcerco in bica 
+0.3,.006,.7,0.001/(important to keep reasonable values of grass in tall willow)- DRWATR  -- Availablv
+0.,.0005,.3,.0001/                  //ewcwdth     -- Effect of water on dthcwsiz 
+6*1.                               //dthcwsiz   -- Max coarse wood and root death for each of 6 size classes 
+-10,0.005,-4,0                     //drtmpl      -- Temperature vs. Leaf Death Rate (X-Y Pairs)(degree C vs. %/100/day) - /(only under rare conditions of cold summer) /        
+0.,0.,3.,0.                        //dtrmps      -- Temperature vs Stem Death Rate -
+0.,0.,3.,0.                        //dtrmpr      -- Temperature vs. Root Death Rate -
+.0                                  //drwatrlog        -- root death rate per day when soil is saturated
+213,335                             //jdaydorm      -- first and last days of short day dormancy possibility
+12.5                                //dayldorm -- short day daylength to induce dormancy - Sept 15
+.022                                //drphen --- leaf death due to short day dormancy
+.03                                //falr              -- Rate of Standing Dead component's Fall to Litter(fraction/day) 
+.05                                 //flowerseedfall   -- transfer rate of flowers/seeds to litter (per day)
+.01,.01                             //seeddecay,fruitdecay -- transfer rate of seedbank and fruit on soil to litter (fraction/day)
+ .01,.35, .025,.59 /                //GDIGST     -- Green Leaf Digestibility vs. N/B Ratio (X-Y Pairs)(X -- %N/100, Y -- %Dig/100) Singer .35, Hobbs winter .32, summer max .55 summer min .35   
+ .5,.49,.35/                       //ddigst,cdigsT,wdigst -- Dead Leaf Digestibility Fraction() -current Annual Growth Woody Digestibility Fraction() -- Dead Leaf Digestibility Fraction() - guessed;Current Annual Growth Woody Digestibility Fraction() - Singer et al. '94;Stem/Woody Biomass Digestibility Fraction() - Thilenius '90 
+ 4.8                               //upnkm       -- Km of Nitrogen Uptake per Volume of Soil(g N/m**3) - usual value
+0.,0.,.1,1.                        //efwnup          -- effect of soil water (RWC) on N uptake
+20.,1.,1500.,0.                    //upwtblw     -- Max fraction of H2O demand from water table vs. water table depth 
+.18                                //fltlig      -- Leaf lignin
+.18                                //frtlig      -- Fine root lignin
+.22                                //fbrlig      -- Fine branch lignin conc
+.25                                //cbrlig      -- Coarse branch lignin conc
+.25                                //crtlig      -- Coarse root lignin conc
+-999                               //end mark

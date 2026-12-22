@@ -1,0 +1,22 @@
+1   /imgmap - 1-mgmt by veg types on veg map, 2-mgmt by mgmt units on an mgmt unit map
+' ' /map name if using one, or leave blank quotes
+0   / FERTILIZE / nfert - number of veg types to FERTILIZE
+0   / IRRIGATE /nvegirrig - number of veg types to IRRIGATE
+0   / CUT  /nvegcut - number of veg types to CUT (or graze by a nonsimulated animal)
+
+
+
+
+Example
+
+1   /imgmap - 1-mgmt by veg types on veg map, 2-mgmt by mgmt units on an mgmt unit map
+' ' /map name if using one, or leave blank quotes
+1   / FERTILIZE / nfert - number of veg types to FERTILIZE
+13  /veg type
+30.,11*0./ monthly g N/m2 added
+1   / IRRIGATE /nvegirrig - number of veg types to IRRIGATE
+30       /vegtype - urban light irrigated
+5*0, 3*30., 0.,0,0,0
+3   / CUT  /nvegcut - number of veg types to CUT (or graze by a nonsimulated animal)
+30       /vegtype - urban light irrig
+12*1000/residbio - residual biomass to cut to, by month
