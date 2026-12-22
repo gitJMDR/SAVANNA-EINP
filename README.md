@@ -14,10 +14,10 @@ managing the herds.
 | `src/` | the Fortran source |
 | `parm/` | the parameter files, weather and herd records a run reads |
 | `gis/` | the maps those files name (Idrisi rasters, 100 m and 500 m) |
-| `statesv/` | the start states (Git LFS) |
+| `statesv/` | the start states, compressed |
 | `R_pkg/` | the R package that stages, runs and reads the model |
 | `tools/gh/`, `.github/` | the scripts that run the model on GitHub's machines |
 
-The branches named `gh-run/...` come and go: each is one batch of model runs. `dev` follows the working
-version; `main` changes only when the project's lead decides. Notes, analyses and field data are kept
-elsewhere and are not part of this repository. Issues and pull requests are not monitored yet.
+`dev` follows the working version. The branches named `gh-run/...` come and go: each is one batch of
+model runs. A `main` branch will hold the release when there is one. Notes, analyses and field data are
+kept elsewhere and are not part of this repository. Issues and pull requests are not monitored yet.
