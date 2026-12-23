@@ -23,7 +23,8 @@
 # sv_run_arms(), its arm folder without the state copy and tidy/), TIMES.csv,
 # MD5_<arm>.csv, TREE_<arm>.csv and console.log (what Rscript printed).
 #
-# How to start it: push a branch whose name begins with "gh-run/". The arms are
+# How to start it: push a branch whose name begins with "gh-run/" (but not
+# "gh-run/tests-", which runs the test suite, tests.yml). The arms are
 # read from tools/gh/arms.csv on that branch. Once this file is on the default
 # branch it can also be started by hand ("Run workflow") or with `gh workflow run`.
 #
@@ -34,7 +35,7 @@ name: model-runs
 
 on:
   push:
-    branches: ["gh-run/**"]
+    branches: ["gh-run/**", "!gh-run/tests-**"]   # gh-run/tests-<name> starts tests.yml instead (W-14)
   workflow_dispatch:
     inputs:
       arms:

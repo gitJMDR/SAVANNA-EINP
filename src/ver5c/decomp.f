@@ -249,10 +249,14 @@ c effect of anerobic conditions
           end if
         end do
       end if
+c MBC2026 C-7b (M-201, notes/212, notes/365): this loop set effan to 1 in
+c every unsaturated layer, overwriting the water-table value set just above,
+c so the water table never slowed decomposition. A saturated layer is still
+c set to .3; otherwise the water-table value stands when iwtable is 1.
       do l=1,3
         if(swtravg(nsub,nfac,l).gt..98*saturate(l,nsoiltp))then
           effan(l)=.3
-        else
+        else if(iwtable.ne.1)then
           effan(l)=1.
         end if
       end do
@@ -520,26 +524,51 @@ c SOM3 decomp
           if(tcdec.gt.0.)then
 c .55 is fraction respired (p3co2 in century)
             co2los=tcdec*.55*effant
-            tsoilresp(l)=tsoilresp(l)+co2los
 
 c net flow to SOM1
             tosom1net=tcdec-co2los
 
-c N flows - mineralization, because N/C of SOM3(1/rces3=1/7) > SOM1 (microbnc=1/10)
+c N flows - mineralization if the decayed SOM3 holds more N than SOM1 takes
+c with the C it gets, else immobilization. N enters SOM3 at C/N 8 (deck),
+c but the pool starts at the soil's own C/N, mostly higher, and SOM1 needs
+c C/N 4: so this step usually takes mineral N
             tndec=tcdec*ssom3e(1,nf)/(ssom3ci(nf)+1.e-6)
             demnsom1=tosom1net/rces1(1,nveg)
-            somtomin=tndec-demnsom1
-            smintosom=0.
+            if(tndec.gt.demnsom1)then
+              somtomin=tndec-demnsom1
+              smintosom=0.
+            else
+              somtomin=0.
+              smintosom=demnsom1-tndec
+            end if
+
+c reduce decomp if not enough mineral N to support it via immobilization
+            if(smintosom.gt.0.)then
+              if(smintosom.gt.sminerl(l,1,nf))then
+                fr=sminerl(l,1,nf)/smintosom
+                fr=amax1(0.,fr)
+                smintosom=sminerl(l,1,nf)
+                smintosom=amax1(0.,smintosom)
+                tcdec=tcdec*fr
+                tndec=tndec*fr
+                tosom1net=tosom1net*fr
+                demnsom1=demnsom1*fr
+                co2los=co2los*fr
+              end if
+            end if
 
 c updates
+            tsoilresp(l)=tsoilresp(l)+co2los
+
             ssom3ci(nf)=ssom3ci(nf)-tcdec
             ssom1ci(l,nf)=ssom1ci(l,nf)+tosom1net
             if(lgc_onc.ne.0)call lgcd3(lgc_d3,nf,tcdec,tosom1net,co2los)
             ssom1e(l,1,nf)=ssom1e(l,1,nf)+demnsom1
             ssom3e(1,nf)=ssom3e(1,nf)-tndec
 
-            sminerl(l,1,nf)=sminerl(l,1,nf)+somtomin
-            if(lgc_onn.ne.0)call lgcn4(nf,tndec,demnsom1,somtomin)
+            sminerl(l,1,nf)=sminerl(l,1,nf)+somtomin-smintosom
+            if(lgc_onn.ne.0)
+     -        call lgcn4(nf,tndec,demnsom1,somtomin-smintosom)
             grossmin(l)=grossmin(l)+tndec
             tnetmin(l)=tnetmin(l)+somtomin-smintosom
 
