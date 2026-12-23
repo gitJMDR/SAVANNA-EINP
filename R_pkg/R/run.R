@@ -1287,7 +1287,10 @@ sv_prepare_run <- function(config, run_id = NULL, overwrite = FALSE) {
   invisible(list(run_dir = normalizePath(run_dir), parm = normalizePath(run_parm),
                  out = normalizePath(run_out), statesv = normalizePath(run_state),
                  exe = config$exe, run_id = basename(run_dir),
-                 random_weather_moved = rw_moved))
+                 random_weather_moved = rw_moved,
+                 # W-13: the commit the run starts from, read now: a commit made
+                 # while the model runs must not be recorded as this run's
+                 git = savanna_git_info(config$parm_dir)))
 }
 
 
@@ -1402,7 +1405,7 @@ sv_prepare_run <- function(config, run_id = NULL, overwrite = FALSE) {
       out_dir = work$out, scenario = config$scenario, parm_dir = work$parm,
       statesv_dir = work$statesv, gis_dir = config$gis_dir,
       # A-3: the commit of the repo holding the SOURCE deck, not of the cwd
-      repo = config$parm_dir, dest_root = config$runs_dir, run_id = run_id,
+      repo = config$parm_dir, git = work$git, dest_root = config$runs_dir, run_id = run_id,
       crs = crs, descale = descale, geotiff = geotiffs, verbose = FALSE,
       extra = .sv_manifest_extra(config, work))
     log_dst <- file.path(archive, "run.log")

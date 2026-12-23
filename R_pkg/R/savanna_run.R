@@ -40,9 +40,30 @@
 # A-3: each git call reports whether it succeeded. A failed `git status` gives
 # dirty = NA (unknown), never FALSE (clean): an empty listing and a failed call
 # both used to read as "no changes".
+#
+# W-13: a folder a deck was copied into (an arm's own root, say under runs/) lies in
+# no work tree, or in another one than the deck came from. savanna_mark_source()
+# writes beside the copied deck which commit it is; that mark, in `repo` or in the
+# folder above it, is the answer here. A mark in the top folder of a work tree (it
+# holds .git) is a mistake and is never believed over Git; an unreadable one means
+# that the commit is unknown.
 savanna_git_info <- function(repo = ".") {
   na <- list(commit = NA_character_, short = NA_character_,
              branch = NA_character_, dirty = NA)
+  is_tree <- function(d) file.exists(file.path(d, ".git"))
+  dirs <- if (is_tree(repo)) character() else
+    c(repo, dirname(normalizePath(repo, winslash = "/", mustWork = FALSE)))
+  mark <- file.path(dirs, .savanna_source_mark)[!vapply(dirs, is_tree, logical(1))]
+  mark <- mark[file.exists(mark)]
+  if (length(mark)) {
+    m <- tryCatch(read.dcf(mark[1], fields = c("Commit", "Short", "Branch", "Dirty")),
+                  error = function(e) NULL)
+    if (is.null(m) || !nrow(m)) return(na)
+    m <- m[1, ]
+    m[m %in% "NA"] <- NA_character_
+    return(list(commit = m[["Commit"]], short = m[["Short"]], branch = m[["Branch"]],
+                dirty = as.logical(m[["Dirty"]])))
+  }
   run_git <- function(args) {
     out <- tryCatch(
       suppressWarnings(system2("git", c("-C", repo, args),
@@ -63,6 +84,21 @@ savanna_git_info <- function(repo = ".") {
        short  = g(c("rev-parse", "--short", "HEAD")),
        branch = g(c("rev-parse", "--abbrev-ref", "HEAD")),
        dirty  = if (status$ok) length(status$out) > 0L else NA)
+}
+
+# W-13: write into `root`, a folder that a deck (parm/) was copied into, the commit and
+# the state of the tree it was copied `from`. Call it when the root is made: the mark
+# says nothing of what is changed in the root afterwards (an arm's DeckMd5 does).
+.savanna_source_mark <- "SOURCE_COMMIT.dcf"
+savanna_mark_source <- function(root, from) {
+  if (file.exists(file.path(root, ".git")))
+    stop("'", root, "' is a work tree of Git, not a folder a deck was copied into: not marked", call. = FALSE)
+  g <- savanna_git_info(from)
+  v <- c(Commit = g$commit, Short = g$short, Branch = g$branch, Dirty = as.character(g$dirty),
+         CopiedFrom = normalizePath(from, winslash = "/", mustWork = FALSE))
+  v[is.na(v)] <- "NA"                     # write.dcf() leaves an NA field out
+  write.dcf(as.data.frame(as.list(v), stringsAsFactors = FALSE), file.path(root, .savanna_source_mark))
+  invisible(g)
 }
 
 # A-3: the map folder a run was given. Lists every file under `gis_dir`
@@ -319,6 +355,10 @@ savanna_read_simcon_meta <- function(simcon_path,
 #               default: the gispath of parm_dir's svpaths.dat
 #   repo      : any folder inside the model's git work tree (default: parm_dir,
 #               else the working directory)
+#   git       : the savanna_git_info() read when the run was staged (sv_run()
+#               passes it), so that a commit made while the model ran is not
+#               recorded as the run's (W-13); NULL asks `repo` now, which is
+#               right only for a harvest of a run whose start nobody recorded
 #   extra     : named list of additional manifest fields (e.g. the wrapper
 #               version + exe identity + pinning posture from sv_run()).
 #               The effective posture (Posture* fields, A-4) is read from
@@ -330,7 +370,7 @@ savanna_harvest_run <- function(out_dir, scenario = "unnamed",
                                 dest_root = "runs",
                                 run_id = NULL, crs = "EPSG:26912",
                                 descale = FALSE, geotiff = TRUE,
-                                repo = parm_dir %||% ".", verbose = TRUE,
+                                repo = parm_dir %||% ".", git = NULL, verbose = TRUE,
                                 extra = list()) {
   if (!dir.exists(out_dir)) stop("out_dir not found: ", out_dir)
   simcon <- if (!is.null(parm_dir)) file.path(parm_dir, "simcon.prm") else NULL
@@ -388,7 +428,7 @@ savanna_harvest_run <- function(out_dir, scenario = "unnamed",
 
   # 4. manifest
   meta <- savanna_read_simcon_meta(if (!is.null(simcon)) simcon else "")
-  git  <- savanna_git_info(repo)
+  git  <- git %||% savanna_git_info(repo)
   # A-3: the maps, inventoried in their own file beside file_inventory.csv
   gis  <- .savanna_gis_inventory(gis_dir %||% .savanna_deck_gis_dir(parm_dir))
   if (! is.null(gis$table))
