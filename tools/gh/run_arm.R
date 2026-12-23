@@ -51,6 +51,63 @@ choose_uploads <- function(files, upload, resolution) {
   list(up = rowSums(hit) > 0, absent = want[colSums(hit) == 0])
 }
 
+# which files of runs/gh/<arm>/ (paths below it) the artifact holds: the arm's records and its
+# deck, run.log and runtime.out, and the output files `chosen`. Never the start state (run
+# folder, _state/, _root/). A run that stopped (`finished` FALSE) keeps the raw layout, out/:
+# its tables come, to see why. console.log and the tree file are put there by the workflow
+choose_artifact <- function(files, run, out_sub, chosen, finished) {
+  in_run <- startsWith(files, paste0(run, "/"))
+  rel    <- substring(files, nchar(run) + 2L)
+  (! in_run & dirname(files) %in% c(".", "_arms_in") & ! files %in% c("console.log", "ENDED", "PID") & ! startsWith(files, "TREE_")) |
+    (in_run & (rel %in% c("run.log", "STATUS.dcf", "MANIFEST.dcf", "CHANGES.md", paste0(out_sub, "/", c("runtime.out", chosen))) |
+                 startsWith(rel, "parm/") | (startsWith(rel, "config/") & ! startsWith(rel, "config/statesv/")) |
+                 (! finished & startsWith(rel, "out/") & ! grepl("[.](img|bin)$", rel))))
+}
+
+# where an arm's start state comes from when its "state" cell is not blank:
+#   tools/gh/setup/<name>.bin.gz   a packed state sent with the batch, its header <name>.hdr beside it
+#   from:<arm>                     the state another arm of the same job leaves at its end
+parse_state_cell <- function(cell) {
+  if (grepl("^from:[A-Za-z0-9_]+$", cell)) return(list(kind = "arm", name = sub("^from:", "", cell)))
+  if (grepl("^tools/gh/setup/[^/]+[.]bin[.]gz$", cell)) return(list(kind = "file", name = cell))
+  stop("the state cell must be blank, tools/gh/setup/<name>.bin.gz or from:<arm>, not \"", cell, "\"", call. = FALSE)
+}
+
+# a state must end in the December before the arm's January, at the arm's resolution. A state of
+# the first format carries no date (NA): the arm's own log then says what it was
+check_given_state <- function(hdr, start_year, resolution) {
+  h <- read_state_header(hdr)
+  if (is.na(h$year)) return(invisible(message("the state's header has no date: its year is not checked")))
+  check_state(hdr, start_year - 1L, resolution)
+}
+
+# the marker an arm leaves when it ends: "ok" and the folder of its outputs, or "failed"
+mark_end <- function(dir, word, out = "") writeLines(c(word, out), file.path(dir, "ENDED"))
+
+# wait until another arm of this job has ended; its output folder, or stop when it failed, when its
+# process is gone without a word (a crash), or when it has not begun after `patience` seconds
+wait_for_arm <- function(dir, name, pause = 5, patience = 600) {
+  f     <- file.path(dir, "ENDED")
+  pid   <- file.path(dir, "PID")
+  ended <- function() file.exists(f) && length(readLines(f, warn = FALSE)) >= 2
+  since <- Sys.time()
+  while (! ended()) {
+    if (file.exists(pid)) {
+      # (looked at once more after the process is gone: it may have ended in between)
+      if (! as.integer(readLines(pid, warn = FALSE)[1]) %in% ps::ps_pids() && ! ended())
+        stop("arm ", name, ", whose end state this arm starts from, is gone without a word", call. = FALSE)
+    } else if (difftime(Sys.time(), since, units = "secs") > patience) {
+      stop("arm ", name, ", whose end state this arm starts from, has not begun", call. = FALSE)
+    }
+    Sys.sleep(pause)
+  }
+  end <- readLines(f, warn = FALSE)
+  if (end[1] != "ok") stop("arm ", name, ", whose end state this arm starts from, failed", call. = FALSE)
+  if (! all(file.exists(file.path(end[2], c("statesvout.bin", "statesvout.hdr")))))
+    stop("arm ", name, " left no end state: its deck needs istatesv 1, 3 or 5", call. = FALSE)
+  end[2]
+}
+
 # the processor's model name, for TIMES.csv (runners differ in speed by
 # processor); NA if it cannot be read
 read_cpu <- function() {
@@ -72,6 +129,11 @@ read_cpu <- function() {
 
 # Read the arm ---------------------------------------------------------------
 
+# an arm that stops says so to an arm that waits for it
+unlink(file.path(runs_dir, "ENDED"))
+writeLines(as.character(Sys.getpid()), file.path(runs_dir, "PID"))
+options(error = quote({ mark_end(runs_dir, "failed"); quit(status = 1) }))
+
 df_arms <- read.csv(arms_file, stringsAsFactors = FALSE, comment.char = "#")
 arm     <- df_arms[df_arms$arm == arm_name, ]
 stopifnot("arm not found, or found twice" = nrow(arm) == 1,
@@ -88,23 +150,14 @@ if (! upload %in% c("", "all", "no_images") && ! grepl("^[A-Za-z0-9_*-]+([.][A-Z
   stop(sprintf("arm '%s': upload must be blank, \"all\", \"no_images\" or file names separated by \";\", not \"%s\"",
                arm$arm, upload), call. = FALSE)
 
-# the year the arm starts in (January), and the tree its executable is from
-start_year <- start_year_of(arm)
+# the year the arm starts in (January), and the tree its executable is from. An arm that names its
+# start state may start in any year of the weather record; the census chain holds 1983 to 2025
+state_cell <- if (is.null(arm$state) || is.na(arm$state)) "" else trimws(as.character(arm$state))
+given      <- if (nzchar(state_cell)) parse_state_cell(state_cell) else NULL
+start_year <- if (is.null(given) || is.null(arm$start_year) || is.na(arm$start_year)) start_year_of(arm) else as.integer(arm$start_year)
+stopifnot("start_year must be a year" = isTRUE(start_year >= 1901L && start_year <= 2025L))
 arm$start_year <- start_year   # a setup file reads the year, never a blank
 tree       <- source_of(arm, df_arms)
-
-# which files of runs/gh/<arm>/ (paths below it) the artifact holds: the arm's records and its
-# deck, run.log and runtime.out, and the output files `chosen`. Never the start state (run
-# folder, _state/, _root/). A run that stopped (`finished` FALSE) keeps the raw layout, out/:
-# its tables come, to see why. console.log and the tree file are put there by the workflow
-choose_artifact <- function(files, run, out_sub, chosen, finished) {
-  in_run <- startsWith(files, paste0(run, "/"))
-  rel    <- substring(files, nchar(run) + 2L)
-  (! in_run & dirname(files) %in% c(".", "_arms_in") & files != "console.log" & ! startsWith(files, "TREE_")) |
-    (in_run & (rel %in% c("run.log", "STATUS.dcf", "MANIFEST.dcf", "CHANGES.md", paste0(out_sub, "/", c("runtime.out", chosen))) |
-                 startsWith(rel, "parm/") | (startsWith(rel, "config/") & ! startsWith(rel, "config/statesv/")) |
-                 (! finished & startsWith(rel, "out/") & ! grepl("[.](img|bin)$", rel))))
-}
 
 # the "job" column names the arms that share a runner (blank: a job of its own)
 job <- if (is.null(arm$job) || is.na(arm$job)) "" else as.character(arm$job)
@@ -149,7 +202,21 @@ if ("nystrt" %in% names(unlist(unname(extra$params), recursive = FALSE)))
 # the state the arm starts from: the deck's of January 1983, or the census chain's of
 # the December before, checked against the chain's own record (chain.R, take_state())
 state <- NULL
-if (start_year > CHAIN_FIRST)
+if (! is.null(given)) {
+  # a state sent with the batch, or left by another arm of this job (W-13)
+  to <- file.path(runs_dir, "_state")
+  dir.create(to, showWarnings = FALSE)
+  if (given$kind == "file") {
+    copy_gz(given$name, file.path(to, "statesvout.bin"), pack = FALSE)
+    ok <- file.copy(sub("[.]bin[.]gz$", ".hdr", given$name), file.path(to, "statesvout.hdr"), overwrite = TRUE)
+  } else {
+    left <- wait_for_arm(file.path(root, "runs/gh", given$name), given$name)
+    ok   <- all(file.copy(file.path(left, c("statesvout.bin", "statesvout.hdr")), to, overwrite = TRUE))
+  }
+  if (! ok) stop("could not take the start state ", state_cell, call. = FALSE)
+  check_given_state(file.path(to, "statesvout.hdr"), start_year, as.integer(arm$resolution))
+  state <- list(dir = to, link = list(key = state_cell, state_md5 = unname(tools::md5sum(file.path(to, "statesvout.bin")))))
+} else if (start_year > CHAIN_FIRST)
   state <- take_state(start_year, as.integer(arm$resolution), chain_inputs(arm$build, as.integer(arm$resolution), tree),
                       file.path(runs_dir, "_state"))
 
@@ -270,9 +337,20 @@ df_time$state_md5  <- unname(tools::md5sum(state_read))
 df_time$state_key  <- if (is.null(state)) "deck" else state$link$key
 if (! is.null(state)) {
   if (finished && ! identical(df_time$state_md5, state$link$state_md5))
-    stop(sprintf("arm %s read the state %s, not the chain's %s", arm$arm, df_time$state_md5, state$link$state_md5), call. = FALSE)
-  # what the key stands for, line by line
-  invisible(file.copy(state$inputs, file.path(runs_dir, "STATE_INPUTS.csv"), overwrite = TRUE))
+    stop(sprintf("arm %s read the state %s, not the %s it was given", arm$arm, df_time$state_md5, state$link$state_md5), call. = FALSE)
+  # what the chain's key stands for, line by line
+  if (! is.null(state$inputs)) invisible(file.copy(state$inputs, file.path(runs_dir, "STATE_INPUTS.csv"), overwrite = TRUE))
+}
+
+# the deck the model read must be the table's run: a setup file can still set these keys, and a run of
+# another length or start, or one that did not read its state, is not the arm that was asked for
+if (finished) {
+  simcon <- sv_read_parm(file.path(run_dir, if (layout == "out") "parm" else "config/parm", "simcon.prm"))
+  ran    <- vapply(c("nystrt", "nmnths", "istatesv", "mstrt"), function(k) as.integer(sv_get_parm(simcon, k)), 1L)
+  if (ran[["mstrt"]] != 1L || ran[["nystrt"]] != start_year || ran[["nmnths"]] != arm$months)
+    stop(sprintf("arm %s ran %d months from %d, not the table's %d from %d", arm$arm, ran[["nmnths"]], ran[["nystrt"]], arm$months, start_year), call. = FALSE)
+  if (! is.null(state) && ! ran[["istatesv"]] %in% c(2L, 3L, 5L))
+    stop(sprintf("arm %s has istatesv %d: it did not read its start state", arm$arm, ran[["istatesv"]]), call. = FALSE)
 }
 
 # md5 of each output file, so two runs can be compared without downloading them.
@@ -313,6 +391,9 @@ for (f in all_files[keep]) {
   if (! suppressWarnings(file.link(file.path(runs_dir, f), to)) && ! file.copy(file.path(runs_dir, f), to))
     stop("could not gather ", f, " for the artifact", call. = FALSE)
 }
+
+# an arm that waits for this one's end state may go on (its outputs are written and hashed)
+mark_end(runs_dir, if (finished) "ok" else "failed", if (finished) normalizePath(file.path(run_dir, out_sub), winslash = "/") else "")
 
 print(df_time)
 cat(sprintf("%d output files (%d not uploaded), fingerprint %s\n",

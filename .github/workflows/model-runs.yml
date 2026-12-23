@@ -111,6 +111,36 @@ jobs:
             assert y == "" or (re.fullmatch(r"[0-9]{4}", y) and 1983 <= int(y) <= 2025), \
               "start_year must be blank or a year from 1983 to 2025, not: " + y + " (" + r["arm"] + ")"
             return int(y or 1983)
+          # "state" (W-13): blank is the committed state of January 1983 or, for a later start, the
+          # census chain's; otherwise a packed state sent with the batch or the end state of
+          # another arm of the same job (from:<arm>), which may start in any year of the record
+          states = {r["arm"]: (r.get("state") or "").strip() for r in rows}
+          for r in rows:
+            s, y = states[r["arm"]], (r.get("start_year") or "").strip()
+            if not s:
+              start(r)
+              continue
+            assert re.fullmatch(r"from:[A-Za-z0-9_]+|tools/gh/setup/[^/]+[.]bin[.]gz", s), \
+              "state must be blank, tools/gh/setup/<name>.bin.gz or from:<arm>, not: " + s
+            assert y == "" or (re.fullmatch(r"[0-9]{4}", y) and 1901 <= int(y) <= 2025), \
+              "start_year must be a year from 1901 to 2025, not: " + y
+            if not s.startswith("from:"):
+              assert os.path.exists(s) and os.path.exists(s[:-7] + ".hdr"), "no such state in the batch: " + s
+              continue
+            giver = next((q for q in rows if q["arm"] == s[5:]), None)
+            assert giver, r["arm"] + " starts from " + s[5:] + ", which is not in the table"
+            job = (r.get("job") or "").strip()
+            assert job not in ("", "alone") and job == (giver.get("job") or "").strip(), \
+              r["arm"] + " and " + s[5:] + " must share a job value"
+            assert float(giver["resolution"]) == float(r["resolution"]), r["arm"] + " and " + s[5:] + " differ in resolution"
+            end = int((giver.get("start_year") or "").strip() or 1983) + int(giver["months"]) / 12
+            assert end == int(y or 1983), r["arm"] + " starts in " + (y or "1983") + ", but " + s[5:] + " ends before January " + str(end)
+          for a in states:                       # no circle: following the givers must end
+            seen = [a]
+            while states[seen[-1]].startswith("from:"):
+              seen.append(states[seen[-1]][5:])
+              assert seen[-1] not in seen[:-1], "arms wait for each other: " + " ".join(seen)
+          def later(r): return states[r["arm"]] == "" and start(r) > 1983
           # "job" (W-11): arms with the same value run side by side in one job,
           # four at most; blank, "alone", or no column, means a job of its own.
           # send_batch.R fills the cells of a matched control and candidate
@@ -137,7 +167,7 @@ jobs:
           include = []
           for v in jobs.values():
             e = {"name": " + ".join(r["arm"] for r in v), "ctl": any(source(r) == "control" for r in v),
-                 "later": any(start(r) > 1983 for r in v)}
+                 "later": " ".join(r["arm"] for r in v if later(r))}
             for i in range(4):
               e["arm" + str(i + 1)] = v[i]["arm"] if i < len(v) else ""
               e["source" + str(i + 1)] = source(v[i]) if i < len(v) else ""
@@ -146,7 +176,7 @@ jobs:
           # as far as the latest of them needs
           need = {}
           for r in rows:
-            if start(r) > 1983:
+            if later(r):
               k = (r["build"], int(float(r["resolution"])), source(r) or "single")
               need[k] = max(need.get(k, 0), start(r) - 1)
           if need:
@@ -394,6 +424,10 @@ jobs:
           name: rlib
           path: ${{ env.R_LIBS_USER }}
 
+      # (the checkout holds the pushed commit only; chain.R names the control's source by its commit)
+      - name: Fetch the control commit
+        if: needs.plan.outputs.control != ''
+        run: git fetch --no-tags --quiet --depth=1 origin ${{ needs.plan.outputs.control }}
       - id: chain
         name: Name the blocks
         run: |
@@ -569,35 +603,39 @@ jobs:
           name: rlib
           path: ${{ env.R_LIBS_USER }}
 
+      # (the checkout holds the pushed commit only; chain.R names the control's source by its commit)
+      - name: Fetch the control commit
+        if: needs.plan.outputs.control != ''
+        run: git fetch --no-tags --quiet --depth=1 origin ${{ needs.plan.outputs.control }}
       # the blocks of the census chain that hold this job's start states
       - id: need
         name: Name the start states
-        if: matrix.later
+        if: matrix.later != ''
         run: |
-          # (the outer @() keeps a single name a list: a bare string would be passed letter by letter)
-          $arms = @(@("${{ matrix.arm1 }}", "${{ matrix.arm2 }}", "${{ matrix.arm3 }}", "${{ matrix.arm4 }}") | Where-Object { $_ -ne "" })
+          # (-split always gives a list; a bare string would be passed letter by letter)
+          $arms = @("${{ matrix.later }}" -split " ")
           Rscript tools/gh/chain.R need @arms
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - uses: actions/cache/restore@v4
-        if: steps.need.outputs.key1 != '' && matrix.later
+        if: steps.need.outputs.key1 != '' && matrix.later != ''
         with:
           path: ${{ steps.need.outputs.path1 }}
           key: ${{ steps.need.outputs.key1 }}
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
-        if: steps.need.outputs.key2 != '' && matrix.later
+        if: steps.need.outputs.key2 != '' && matrix.later != ''
         with:
           path: ${{ steps.need.outputs.path2 }}
           key: ${{ steps.need.outputs.key2 }}
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
-        if: steps.need.outputs.key3 != '' && matrix.later
+        if: steps.need.outputs.key3 != '' && matrix.later != ''
         with:
           path: ${{ steps.need.outputs.path3 }}
           key: ${{ steps.need.outputs.key3 }}
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
-        if: steps.need.outputs.key4 != '' && matrix.later
+        if: steps.need.outputs.key4 != '' && matrix.later != ''
         with:
           path: ${{ steps.need.outputs.path4 }}
           key: ${{ steps.need.outputs.key4 }}

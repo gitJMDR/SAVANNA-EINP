@@ -9,6 +9,7 @@
 # either way. Any other value stops the batch.
 # source (optional): blank, or candidate / control in a batch with a candidate source.
 # job (optional): arms with the same value run side by side in one job, four at most.
+# state (optional): blank, a packed state in tools/gh/setup/, or from:<arm> of the same job.
 # start_year (optional): blank for 1983; a later year starts from the census chain.
 # These three rows are the identity arms (rule 3 of section 7 of
 # docs/rules/model_run_tickets.md).
