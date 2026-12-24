@@ -26,6 +26,7 @@ c      include 'grdvar1.inc'
       include 'pathname.inc'
       include 'filenam.inc'
       include 'effnpp.inc'
+      include 'place.inc'
       common /fresp/efrespgh(nsphx),efrespdh(nsphx),efrespcg(nsphx),
      -efrespwd(nsphx)
       integer nhrdchk(nsphx,nsphx,2)
@@ -348,6 +349,9 @@ c nsiz starts out as n (see trninit)
             end do  
           end do
 
+
+c F-46, notes/385: preference weights for place alone (place.prm)
+          if(iprfpl.eq.1)call placerd
 
           return
       end if

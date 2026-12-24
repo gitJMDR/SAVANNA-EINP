@@ -18,6 +18,7 @@ c for forages
       include 'cdistr.inc'
       include 'sppmix.inc'
       include 'diettemp.inc'
+      include 'place.inc'
       real prsp(nsptx),prsp2(nsptx),prsp3(nsptx)
       real defspp(nsptx),excspp(nsptx)
 
@@ -84,11 +85,42 @@ c for woodies, CAG and branch are used, stems replaced with "branch"
      -                prfbr(nscn,2)*tavw(nscn,nsp,nsub,nfac)*cvrsub
                   end if
 
+c F-46, notes/385: with iprfpl=1 the draw of the cell is summed with the
+c weights for place (place.inc), not those of the diet; same terms and order.
+c The caps of place.prm are not used. Nothing else here reads these weights.
+                  if(iprfpl.eq.1)then
+                    plg=0.
+                    pld=0.
+                    plw=0.
+                    plc=0.
+                    if(nwdysp(nspt).eq.0)then
+                      plg=plasp(nspt,nscn)*
+     -                 plagr(nscn,1)*tavg(nscn,nsp,nsub,nfac)*cvrsub
+                      pld=plasp(nspt,nscn)*
+     -                 pladl(nscn,1)*tavd(nscn,nsp,nsub,nfac)*cvrsub
+                      plw=plasp(nspt,nscn)*
+     -                 plast(nscn,1)*tavw(nscn,nsp,nsub,nfac)*cvrsub
+                    end if
+                    if(nwdysp(nspt).ge.1)then
+                      plg=plasp(nspt,nscn)*
+     -                 plagr(nscn,2)*tavg(nscn,nsp,nsub,nfac)*cvrsub
+                      pld=plasp(nspt,nscn)*
+     -                 pladl(nscn,2)*tavd(nscn,nsp,nsub,nfac)*cvrsub
+                      plc=plasp(nspt,nscn)*
+     -                 placg(nscn,2)*tavc(nscn,nsp,nsub,nfac)*cvrsub
+                      plw=plasp(nspt,nscn)*
+     -                 plabr(nscn,2)*tavw(nscn,nsp,nsub,nfac)*cvrsub
+                    end if
+                    distribpref=distribpref+plg+
+     -                plw+
+     -                pld+plc
+                  else
 c total pref wt for grid cell for animal distribution, do not include snow here as it
 c confounds snow effect in the distrib model
                   distribpref=distribpref+prfg(nscn,nsp,nsub,nfac)+
      -              prfw(nscn,nsp,nsub,nfac)+
      -              prfd(nscn,nsp,nsub,nfac)+prfc(nscn,nsp,nsub,nfac)
+                  end if
 
 c apply snow effect to differentiate diet prefs, snow effect varies among species due to heights
                   prfg(nscn,nsp,nsub,nfac)=prfg(nscn,nsp,nsub,nfac)*esn

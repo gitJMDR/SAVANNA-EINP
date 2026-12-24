@@ -7,6 +7,7 @@
      -ifcout,isbout,iseed,ivegacc,imgfire,imgweek,imgplnt,
      -iprweek,myrsp,ihdenimg,idistrd,imgcon,icagout,iwatcomp,initcomp,
      -istatesv,ispatial,ipopstatesv,iagric,idisease,niterdiff,
+     -iprfpl,
      -imgsoc,iagric,idiagcvr,statesvpath,iblockout,burnwind,fbbulk,
      -ifiremgmt,burnfmdead,iburden,iencroach,dispfac,isuckmodl,
      -ifuncresp,dispfacsh,dispfacsp

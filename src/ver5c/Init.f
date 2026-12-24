@@ -35,6 +35,7 @@
 
       include 'fireburn.inc'
       include 'burden.inc'
+      include 'place.inc'
       include 'encroach.inc'
       include 'suckprm.inc'
       include 'funcresp.inc'
@@ -70,6 +71,7 @@ c read simulation control parameters
       ifiremgmt=0
       burnfmdead=0.
       iburden=0
+      iprfpl=0
       iencroach=0
       dispfac=0.
 c D-157: shrub clonal spread. Default 0 => Layer B (the Wdestab shrub term AND
@@ -87,6 +89,21 @@ c anchor rather than a redefinition of dispfac itself.
       open(2,file=adjustl(parmpath//'simcon.prm'))
       read(2,nml=simcon)
       close(2)
+
+c F-46, notes/385: iprfpl (place.inc) is 0 or 1; and 1 would do nothing,
+c and say nothing, in a run that never reads the weights for place.
+      if(iprfpl.ne.0.and.iprfpl.ne.1)then
+        write(*,*)'ERROR: simcon.prm has iprfpl =',iprfpl
+        write(*,*)'It must be 0 (off) or 1 (weights for place).'
+        stop 1
+      end if
+      if(iprfpl.eq.1.and.(idistrd.eq.1.or.nspcon.eq.0))then
+        write(*,*)'ERROR: simcon.prm has iprfpl = 1 (weights for place),'
+        write(*,*)'but this run would never read them: it is a run of'
+        write(*,*)'distribution alone (idistrd = 1) or has no herds'
+        write(*,*)'(nspcon = 0). Set iprfpl = 0.'
+        stop 1
+      end if
 
 c D-164 validity check. A negative multiplier would silently subtract from
 c establishment; there is no meaningful reading of it, so fail loudly and name

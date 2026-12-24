@@ -1150,8 +1150,8 @@ sv_prepare_run <- function(config, run_id = NULL, overwrite = FALSE) {
   for (k in names(sc_ov))
     sc <- sv_set_parm(sc, k, sc_ov[[k]],
                       add = k %in% c("isuckmodl", "iencroach", "dispfac",
-                                     "ifuncresp", "dispfacsh", "nyranwth",
-                                     "nmranwth"))
+                                     "ifuncresp", "dispfacsh", "iprfpl",
+                                     "nyranwth", "nmranwth"))
   # C-13b (runs/C13b/DESIGN.md section 4): the model turns random weather on
   # only when the run starts exactly at (nyranwth, nmranwth) (Init.f) or when
   # its clock reaches that date (Mainprog.f 671-672), so a restart (istatesv 2,
