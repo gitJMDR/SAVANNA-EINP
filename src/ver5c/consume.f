@@ -809,7 +809,9 @@ c grams total biomass, digestible biomass, N, this plant species, this facet
 
 c modifier of DMD for the animal species - act on composite diet, a function of standard IVDMD
             dmdcomp=tind/(tinb+1.e-6)
-            tind=tind*alint(dmdcomp,dmdmod(1,1,nscn),2)
+c MBC2026 F-42 (notes/381): the multiplier is kept, for the dung below
+            xdmd=alint(dmdcomp,dmdmod(1,1,nscn),2)
+            tind=tind*xdmd
 
             tinn=gintkt*gnb + wintkt*wnb + cintkt*cnb
      -        + dintkt*dnb
@@ -878,6 +880,15 @@ c use to update dedn in producer
 c flow of undigestible biomass to litter (feces) 
             feces=gintk*(1.-dgrn) + dintk*(1.-ddigst(nspt)) +
      -        wintk*(1.-wdigst(nspt)) + cintk*(1.-cdigst(nspt))
+c MBC2026 F-42 (notes/381): dung is what was eaten less what was digested. The
+c digested mass (tind) carries the animal's multiplier, so what that adds is
+c taken off the dung; at a multiplier of 1 the line above stands to the last bit.
+c Not below 0: the multiplier can lift the digested mass above the mass eaten
+            if(xdmd.ne.1.)then
+              feces=feces - (xdmd-1.)*(gintk*dgrn + dintk*ddigst(nspt) +
+     -         wintk*wdigst(nspt) + cintk*cdigst(nspt))
+              if(feces.lt.0.)feces=0.
+            end if
             herbrf(nsp)=herbrf(nsp) + feces
 
 c accumulate total consumption+wastage g/m2subarea
