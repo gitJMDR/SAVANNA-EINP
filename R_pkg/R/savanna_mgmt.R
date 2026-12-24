@@ -461,6 +461,31 @@ sv_run_mgmt <- function(actions, parm_dir, exe,
 #' `AREA` (area-restricted cull), `HISTORIC` (observed replay then future rule).
 #' Defining them runs nothing; pass one to [sv_run_mgmt()].
 #'
+#' @details
+#' `EX1` and `EX2` cull bison with the method `to_composition`. In its month the
+#' model compares each age and sex class of the herd with that class's share of the
+#' target size and removes only the animals above it. A class that is short stays
+#' short, so the herd ends at the target or below it: 6 to 11 % below in five culls
+#' of a test at 500 m (the month's few natural deaths included).
+#'
+#' * `EX1`, plains bison: 15 bulls of age class 3 and over every October; and every
+#'   second February, if there are more than 360 animals, a cull towards 310.
+#' * `EX2`, plains bison and wood bison, each herd by itself: every February, if
+#'   there are more than 330 animals, a cull towards 300. Then elk: in February each
+#'   elk herd loses a share of its animals if all herds together ate more than 12 % of
+#'   the upland grass in the season before; the share is twice the excess, and at least
+#'   100 elk are left in each herd.
+#'   A herd held to its population file loses none (see [sv_mgmt_action()], Fixed herds).
+#'
+#' The shares stand in `parm/cullcompos.prm`, one table for each bison herd. They are
+#' the mix of ages and sexes that a herd with the deck's birth and death rates settles
+#' to when nothing is removed (ticket F-32, notes/370): about as many bulls as cows of
+#' two years and over (0.8 to 1.1 bulls a cow, by herd and set of rates). The table
+#' before it, the same for both herds, had 0.36. The same target size therefore now
+#' keeps more bulls and removes more cows. An action on several herds takes the table
+#' of the first herd it names, unless `compos_herd` names another: write one action for
+#' each herd, as `EX2` does.
+#'
 #' @return A named list of example action lists.
 #' @export
 sv_mgmt_examples <- function() list(
@@ -476,13 +501,17 @@ sv_mgmt_examples <- function() list(
                    method = "to_composition", target_size = 310, floor = 50)
   ),
 
-  # EX2: bison to a composition, THEN elk culled until prior-season upland-grass
+  # EX2: each bison herd to its own composition, THEN elk culled until prior-season upland-grass
   #      utilization <= threshold (proportional-deadband control law).
   EX2 = list(
-    sv_mgmt_action("bison_comp", herds = c(1, 2), order = 1, months = 2,
+    # one action for each herd: an action on both would cull wood bison to the plains table
+    sv_mgmt_action("bison_comp_plains", herds = 1, order = 1, months = 2,
                    cadence = 1, trigger = "pop_above", trig_size = 330,
-                   method = "to_composition", target_size = 300),
-    sv_mgmt_action("elk_util", herds = c(3, 4), order = 2, months = 2,
+                   method = "to_composition", target_size = 300, compos_herd = 1),
+    sv_mgmt_action("bison_comp_wood", herds = 2, order = 2, months = 2,
+                   cadence = 1, trigger = "pop_above", trig_size = 330,
+                   method = "to_composition", target_size = 300, compos_herd = 2),
+    sv_mgmt_action("elk_util", herds = c(3, 4), order = 3, months = 2,
                    cadence = 1, trigger = "state_above", trig_var = "utilization",
                    trig_pfg = 1, trig_thresh = 0.10, deadband = 0.02, gain = 2,
                    method = "rate", floor = 100)

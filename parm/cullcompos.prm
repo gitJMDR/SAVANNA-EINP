@@ -1,40 +1,58 @@
 2 /number of populations on file - set to 0 if none, file must exist anyway, see note at bottom
-1 17 / Northern Bison	/index of herd, number of ages
-1	0.116	0.084      Distribution for a stable age/sex distribution
-2	0.098	0.062      computed from fitted survivorship curves and calf sex ratio of 58/42
-3	0.082	0.046      results in an all bull ratio of .36
-4	0.069	0.034      this would be for 1988/89
-5	0.058	0.025      
-6	0.049	0.018      cullcompage(nage,1=females,nscn) cullcompage(nage,2=males,nscn)  
-7	0.041	0.013
-8	0.034	0.01
-9	0.029	0.007
-10	0.024	0.005
-11	0.020	0.004
-12	0.017	0.003
-13	0.014	0.002
-14	0.012	0.002
-15	0.010	0.000
-16	0.009	0.000
-17	0.000	0.000
-2 17 / Southern Bison	/index of herd, number of ages
-1	0.116	0.084      Distribution for a stable age/sex distribution
-2	0.098	0.062      computed from fitted survivorship curves and calf sex ratio of 58/42
-3	0.082	0.046      results in an all bull ratio of .36
-4	0.069	0.034      this would be for 1988/89
-5	0.058	0.025      
-6	0.049	0.018
-7	0.041	0.013
-8	0.034	0.010
-9	0.029	0.007
-10	0.024	0.005
-11	0.020	0.004
-12	0.017	0.003
-13	0.014	0.002
-14	0.012	0.002
-15	0.010	0.000
-16	0.009	0.000
-17	0.000	0.000
+1 26 / PlainsBison	/index of herd, number of ages; rows below: class, females, males (set P2 of F-32, notes/370: stable make-up in January at full condition)
+1	0.10391	0.10717
+2	0.07669	0.08494
+3	0.06207	0.06651
+4	0.05024	0.05208
+5	0.04066	0.04078
+6	0.03291	0.03193
+7	0.02664	0.02501
+8	0.02156	0.01958
+9	0.01745	0.01533
+10	0.01412	0.01201
+11	0.01143	0.00940
+12	0.00925	0.00736
+13	0.00749	0.00576
+14	0.00606	0.00451
+15	0.00484	0.00353
+16	0.00387	0.00277
+17	0.00309	0.00217
+18	0.00239	0.00170
+19	0.00184	0.00133
+20	0.00142	0.00104
+21	0.00100	0.00081
+22	0.00070	0.00064
+23	0.00050	0.00050
+24	0.00035	0.00039
+25	0.00025	0.00031
+26	0.00058	0.00111
+2 26 / WoodBison	/index of herd, number of ages; rows below: class, females, males (set P2 of F-32, notes/370: stable make-up in January at full condition)
+1	0.08710	0.10646
+2	0.06910	0.08409
+3	0.05797	0.06614
+4	0.04863	0.05202
+5	0.04080	0.04092
+6	0.03423	0.03218
+7	0.02872	0.02531
+8	0.02409	0.01991
+9	0.02021	0.01566
+10	0.01696	0.01232
+11	0.01423	0.00969
+12	0.01193	0.00762
+13	0.01001	0.00599
+14	0.00840	0.00471
+15	0.00660	0.00371
+16	0.00518	0.00292
+17	0.00407	0.00229
+18	0.00322	0.00180
+19	0.00255	0.00142
+20	0.00202	0.00112
+21	0.00129	0.00088
+22	0.00082	0.00069
+23	0.00053	0.00054
+24	0.00034	0.00043
+25	0.00021	0.00034
+26	0.00038	0.00124
 
 values are read into cullcompage (target herd composition by sex and age classes- 
   can be in any units (prop perc anim#)-gets normalized to props summing to 1.0 on initialization

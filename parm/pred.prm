@@ -58,7 +58,7 @@
 420.           /preybodywt avg bison kg (plains; wood ~10-20% heavier)
 160.,472.      /preyyngwt,preymatwt
 .8             /predible edible fraction
-1,15           /myng,mold (bison nagemx=17)
+1,15           /myng,mold (bison nagemx=26)
 8.,.5,.5,3.,3. /vuln young,primeF,primeM,oldF,oldM
 2      /ELK nherd
 3 4            /nspherd

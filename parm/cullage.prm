@@ -1,5 +1,5 @@
 4	/number	of herds on file        This file is used when cullrule=5 or 6.		
-1	17	/Northern Bison	/index of herd, number of ages
+1	26	/Northern Bison	/index of herd, number of ages
 .0  /cullstd
 1000.,1.,2000.,1. / multiplier on rates as function of population size
 1	0.45	0.45							
@@ -19,7 +19,16 @@
 15	0.45	0.45							
 16	0.45	0.45							
 17	0.45	0.45							
-2	17	/Southern Bison	/index of herd, number of ages
+18	0.45	0.45							
+19	0.45	0.45							
+20	0.45	0.45							
+21	0.45	0.45							
+22	0.45	0.45							
+23	0.45	0.45							
+24	0.45	0.45							
+25	0.45	0.45							
+26	0.45	0.45							
+2	26	/Southern Bison	/index of herd, number of ages
 .0 /cullstd
 2000.,1.,3000.,1. / multiplier on rates as function of population size
 1	0.45	0.45							
@@ -39,6 +48,15 @@
 15	0.45	0.45											
 16	0.45	0.45											
 17	0.45	0.45											
+18	0.45	0.45											
+19	0.45	0.45											
+20	0.45	0.45											
+21	0.45	0.45											
+22	0.45	0.45											
+23	0.45	0.45											
+24	0.45	0.45											
+25	0.45	0.45											
+26	0.45	0.45											
 3	22	/Northern ELK/ index of herd, number of ages	
 .15 /cullstd
 10000.,1.,20000.,2./ multiplier on rates as function of population size

@@ -15,3 +15,29 @@ Returns a named list of example scenarios (each a list of \code{\link[=sv_mgmt_a
 \code{AREA} (area-restricted cull), \code{HISTORIC} (observed replay then future rule).
 Defining them runs nothing; pass one to \code{\link[=sv_run_mgmt]{sv_run_mgmt()}}.
 }
+\details{
+\code{EX1} and \code{EX2} cull bison with the method \code{to_composition}. In its month the
+model compares each age and sex class of the herd with that class's share of the
+target size and removes only the animals above it. A class that is short stays
+short, so the herd ends at the target or below it: 6 to 11 \% below in five culls
+of a test at 500 m (the month's few natural deaths included).
+\itemize{
+\item \code{EX1}, plains bison: 15 bulls of age class 3 and over every October; and every
+second February, if there are more than 360 animals, a cull towards 310.
+\item \code{EX2}, plains bison and wood bison, each herd by itself: every February, if
+there are more than 330 animals, a cull towards 300. Then elk: in February each
+elk herd loses a share of its animals if all herds together ate more than 12 \% of
+the upland grass in the season before; the share is twice the excess, and at least
+100 elk are left in each herd.
+A herd held to its population file loses none (see \code{\link[=sv_mgmt_action]{sv_mgmt_action()}}, Fixed herds).
+}
+
+The shares stand in \code{parm/cullcompos.prm}, one table for each bison herd. They are
+the mix of ages and sexes that a herd with the deck's birth and death rates settles
+to when nothing is removed (ticket F-32, notes/370): about as many bulls as cows of
+two years and over (0.8 to 1.1 bulls a cow, by herd and set of rates). The table
+before it, the same for both herds, had 0.36. The same target size therefore now
+keeps more bulls and removes more cows. An action on several herds takes the table
+of the first herd it names, unless \code{compos_herd} names another: write one action for
+each herd, as \code{EX2} does.
+}

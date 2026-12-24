@@ -4,29 +4,39 @@
 2  /ipopinit - 1-use the data on this file to initialize pop size, 2-use data on pop data file to init pop size, but use data here to init age/sex distrib.
 0  /idemostoc - 1-use demographic stochasticity (integer changes, numbers), 2-use continuous rates, fractional individuals
 .0,.13 ,1.,1.,1.,1.,1.,1.     /effcbrth - effect of condition on recruitment (calf survival implicit)
-1.10 1. 1. 1. 1. /srvmult -calf 1.10; WOOD lower survival (realized ~0.86) + birth x0.90 (preg 0.60 vs 0.89); D-45 Bayesian IPM, notes/27 sec7.1
+1. 1. 1. 1. 1. /srvmult - 1 for every class: the rows hold the rates themselves (F-32, notes/370)
 0.,.35,  .1,.05,1.,0.,1.,0. /dthcondnewbrn - monthly death rate vs. condition index for newborns (<1yr old)
 0.,.1 , .1,.0035, 1.,0., 1.,0.   /dthcondfemale  - monthly death rate vs. condition index for females (>= 1 yr old)
 0.,.1 ,.1,.02,1.,0.,1.,0.   /dthcondmale  - monthly death rate vs. condition index - adult males
  0.,0.,1.,0.            /dthebal -  death rate per MONTH due to ratio of energy intake/use
 0./.05                  /dthrstd - standard dev. of annual minimum death rate
-.42                     /pmalebirth - based on Pac and Frey 58% fetal, and Meagher 57% of calves being female
-17 /nagemx
-1  0.855 0.820 0.000
-2  0.920 0.870 0.045
-3  0.920 0.870 0.270
-4  0.920 0.870 0.495
-5  0.920 0.870 0.540
-6  0.920 0.850 0.720
-7  0.920 0.850 0.783
-8  0.920 0.850 0.783
-9  0.920 0.850 0.783
-10 0.920 0.850 0.783
-11 0.870 0.780 0.783
-12 0.870 0.780 0.783
-13 0.870 0.780 0.783
-14 0.800 0.000 0.783
-15 0.800 0.000 0.783
-16 0.700 0.000 0.000
-17 0.000 0.000 0.000
+0.52357  /pmalebirth - MALE share at birth, giving the recorded share of January calves (F-31, notes/369)
+26 /nagemx - the last class holds all of 25 and over
+1 0.78652 0.92249 0.00000
+2 0.97666 0.92077 0.00000
+3 0.97898 0.91615 0.00000
+4 0.97821 0.91768 0.73948
+5 0.97846 0.91717 0.73962
+6 0.97838 0.91734 0.73957
+7 0.97841 0.91729 0.73959
+8 0.97840 0.91730 0.73959
+9 0.97840 0.91730 0.73959
+10 0.97840 0.91730 0.73959
+11 0.97840 0.91730 0.73959
+12 0.97840 0.91730 0.73959
+13 0.97840 0.91730 0.73959
+14 0.97840 0.91730 0.73959
+15 0.89584 0.91730 0.69227
+16 0.92255 0.91730 0.70769
+17 0.91356 0.91730 0.70251
+18 0.92643 0.91730 0.70992
+19 0.92213 0.91730 0.70745
+20 0.92355 0.91730 0.70827
+21 0.69339 0.91730 0.57126
+22 0.76290 0.91730 0.61369
+23 0.73900 0.91730 0.59922
+24 0.74686 0.91730 0.60399
+25 0.74429 0.91730 0.60243
+26 0.74497 0.91730 0.60284
 
+Set P2 of F-32: class, yearly survival of females and of males, births per cow; class = age in January + 1 (notes/370)

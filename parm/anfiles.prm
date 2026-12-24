@@ -2,7 +2,7 @@
 'popbison.prm'    /name of popul parm file for popul. 1
   'bisonage.dat'     /name of age/sex class distribution data file for popul 1
 'popwoodbison.prm'    
-  'bisonage.dat'    
+  'woodbisonage.dat'    
 'popelk.prm'    
   'elkage.dat'    
 'popelk.prm'    
