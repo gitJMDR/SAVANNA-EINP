@@ -574,6 +574,18 @@ c  initialize snow model
       read(2,*)((sdnswe(i,j),i=1,2),j=1,4)
       read(2,*)((sdntmp(i,j),i=1,2),j=1,2)
       read(2,*)iredissnow
+c MBC2026 I-9 (M-220, notes/387): 1 (snowredist, wind) and 2 (snowmodif,
+c slope and aspect) compute snow to add or take away, but Water.f takes none
+c from a cell that should lose it, and in a cell that should gain it only
+c counts it when computing interception: that cell loses more of its own snow
+c instead. Deck 0 since C-8c (notes/232). A fence: snow drift is not modelled.
+      if(iredissnow.ne.0)then
+        write(*,'(a,i0,2a)')' ERROR: snow.prm: iredissnow = ',
+     -    iredissnow,' is disabled: snow redistribution moves no snow',
+     -    ' (review finding M-220, notes/387).'
+        write(*,*)' Use iredissnow = 0, as the shipped deck does.'
+        stop 1
+      end if
       if(iredissnow.gt.0.and.ihydro.eq.0)then
           write(*,*)'Error -must have a watershed map if redistributing'
           write(*,*)'snow - iredissnow>0 and ihydro =0 '
