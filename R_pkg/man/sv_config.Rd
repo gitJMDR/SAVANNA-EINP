@@ -250,8 +250,11 @@ handling count (300 plains, 200 wood: the owner's figures) and to \strong{30 \% 
 the herd's January herd} in the year; the preset writes the 30 \% into the
 run's own \code{mgmt_max.prm} (never into the deck, where the engine would read it
 for every run). Elk have no cap. The owner's age order (calves, yearlings and
-old animals first) is not applied: the engine cannot hold the count while it
-removes by age in turn (register row E11-2). The history 1981-2025 is the
+old animals first) is not applied: he chose both limits and all ages when
+the engine could not hold the count while it removed by age in turn
+(register row E11-2). Since F-49 (\code{notes/390}) an action can take young
+animals first within both limits (\code{yfrac} in \code{\link[=sv_mgmt_action]{sv_mgmt_action()}}); this
+preset does not use it. The history 1981-2025 is the
 default deck's. ⚠️ Elk are pinned in the shipped deck (\code{ipopfix}), so the elk
 actions act only in a run that frees elk. ⚠️ The 30 \% applies to every
 non-\code{observed} action of the bison herds, so in a run from 1983 it also caps

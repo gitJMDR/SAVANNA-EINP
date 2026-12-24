@@ -13,7 +13,8 @@ sv_format_mgmt_action(action)
 A single \verb{&mgmt_action ... /} namelist line (character).
 }
 \description{
-Checks the same contracts as \code{\link[=sv_mgmt_action]{sv_mgmt_action()}} (one month per action; a
+Checks the same contracts as \code{\link[=sv_mgmt_action]{sv_mgmt_action()}} (one month per action;
+\code{yfrac} from 0 to 1 and only where the model reads it; a
 state trigger's \code{trig_scope} is \code{"park_wide"}), so a hand-built action list
 that the model would refuse fails here instead.
 }

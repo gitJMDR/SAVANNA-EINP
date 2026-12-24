@@ -13,5 +13,6 @@ sv_read_mgmt_log(file)
 A data.frame, one row per logged removal.
 }
 \description{
-Parse mgmt_actions.out into a data.frame (one row per logged removal).
+\code{ageclass} is 0 for all ages together; for a \code{to_size} action with a share of
+young (\code{yfrac}), 1 is calves and yearlings together and 2 is older animals.
 }

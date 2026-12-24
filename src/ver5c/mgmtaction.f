@@ -28,7 +28,7 @@ c bounds files, area, transfer/add are added in later steps.
       include 'herdldg.inc'
 
       integer init,ch
-      real attempt(nagex,2)
+      real attempt(nagex,2),avl2(nagex,2)
       logical lex
       character*200 bline
       integer iptmp(nsphx)
@@ -145,6 +145,25 @@ c not implemented is refused rather than ignored
      -        ' (utilization, forage) or the whole herd (condition);',
      -        ' set trig_scope=''park_wide'' or leave it out'
             stop 1
+          end if
+
+c MBC2026 F-49 (notes/390): the share of young, yfrac, is read by the
+c methods observed and to_size, and a state trigger replaces the method. A
+c share that would be ignored, or is not from 0 to 1, is refused (-1, the
+c default, is off)
+          if(enabled.ne.0.and.yfrac.ne.-1.)then
+            iyfr=0
+            if(method.eq.'observed'.or.method.eq.'to_size')iyfr=1
+            if(trigger.eq.'state_above'.or.trigger.eq.'state_below')
+     -        iyfr=0
+            if(iyfr.eq.0.or..not.(yfrac.ge.0..and.yfrac.le.1.))then
+              write(*,*)'ERROR: management action ',trim(name),
+     -          ' has yfrac=',yfrac
+              write(*,*)'  yfrac, the share of calves and yearlings, is',
+     -          ' 0 to 1 with method observed or to_size and no state',
+     -          ' trigger; leave it out otherwise'
+              stop 1
+            end if
           end if
 
 c         copy scalars into the persistent action list
@@ -837,9 +856,69 @@ c             (total in mode 0; each age/sex cell in mode 1)
             end do
           end if
 
+c MBC2026 F-49 (notes/390): to_size with a share of young (yfrac 0 to 1;
+c off by default). The number is settled above, with every limit in it; here
+c it is only dealt out again: yfrac of it from calves and yearlings (classes
+c 1-2), the rest from older animals, each group in proportion to the animals
+c it can give (those in the area, above a floor set by age). Too few young:
+c all of them go and older animals make up the number, and the reverse. This
+c comes last because a limit applied after it would have counted young
+c animals as short for a number that is never taken.
+          iyfr=0
+          if(istate.eq.0.and.a_method(n).eq.'to_size'.and.
+     -       a_yfrac(n).ge.0.)iyfr=1
+          if(iyfr.eq.1)then
+            nyng=min(2,nagemx(nh))
+            atot=0.
+            avly=0.
+            avlo=0.
+            do nage=1,nagemx(nh)
+              do nsex=1,2
+                atot=atot+attempt(nage,nsex)
+                x=cullprop*popage(nage,nsex,nh)
+                if(ifloor_on.eq.1.and.floor_mode(nh).eq.1)
+     -            x=amin1(x,amax1(0.,popage(nage,nsex,nh)-
+     -              floor_age(nage,nsex,nh)))
+                avl2(nage,nsex)=x
+                if(nage.le.nyng)avly=avly+x
+                if(nage.gt.nyng)avlo=avlo+x
+              end do
+            end do
+            wanty=a_yfrac(n)*atot
+            takey=amin1(wanty,avly)
+            takeo=amin1(atot-takey,avlo)
+            takey=amin1(atot-takeo,avly)
+            do nage=1,nagemx(nh)
+              do nsex=1,2
+                if(nage.le.nyng)then
+                  attempt(nage,nsex)=0.
+                  if(avly.gt.0.)attempt(nage,nsex)=
+     -              takey*(avl2(nage,nsex)/avly)
+                else
+                  attempt(nage,nsex)=0.
+                  if(avlo.gt.0.)attempt(nage,nsex)=
+     -              takeo*(avl2(nage,nsex)/avlo)
+                end if
+              end do
+            end do
+            if(abs(takey-wanty).gt.0.01+1.e-6*atot)then
+              write(cbuf(1),'(f16.3)')wanty
+              write(cbuf(2),'(f16.3)')takey
+              write(cbuf(3),'(f16.3)')takeo
+              write(*,'(3a,i0,a,i0,7a)')' mgmtaction: share of young not'
+     -          //' met: action ',trim(a_name(n)),', herd ',nh,
+     -          ', year ',nyear,', young wanted ',
+     -          trim(adjustl(cbuf(1))),', young taken ',
+     -          trim(adjustl(cbuf(2))),', older taken ',
+     -          trim(adjustl(cbuf(3))),' to keep the number'
+            end if
+          end if
+
 c         ---- apply: remove animals, accumulate cullt, log ----
           remf=0.
           remm=0.
+          remfy=0.
+          remmy=0.
           do nage=1,nagemx(nh)
             do nsex=1,2
               x=attempt(nage,nsex)
@@ -868,12 +947,27 @@ c             cullt buckets: 1=age1 both, 2/3=age2 f/m, 4/5=age3+ f/m, 6=total
               cullt(nh,nhagex+1)=cullt(nh,nhagex+1)+x
               if(nsex.eq.1)remf=remf+x
               if(nsex.eq.2)remm=remm+x
+              if(nsex.eq.1.and.nage.le.2)remfy=remfy+x
+              if(nsex.eq.2.and.nage.le.2)remmy=remmy+x
             end do
           end do
 
           cull_year(nh)=cull_year(nh)+remf+remm
 
 c         log one row per sex (age_class=0 = all ages; refine later)
+c MBC2026 F-49 (notes/390): with a share of young, a row per sex for calves
+c and yearlings (age_class 1) and one for older animals (age_class 2)
+          if(iyfr.eq.1)then
+            if(remfy.gt.0.)write(34,910)nyear,month,a_name(n),nh,
+     -        a_dest(n),'female',1,remfy,'remove'
+            if(remf-remfy.gt.0.)write(34,910)nyear,month,a_name(n),nh,
+     -        a_dest(n),'female',2,remf-remfy,'remove'
+            if(remmy.gt.0.)write(34,910)nyear,month,a_name(n),nh,
+     -        a_dest(n),'male',1,remmy,'remove'
+            if(remm-remmy.gt.0.)write(34,910)nyear,month,a_name(n),nh,
+     -        a_dest(n),'male',2,remm-remmy,'remove'
+            go to 90
+          end if
           if(remf.gt.0.)write(34,910)nyear,month,a_name(n),nh,
      -      a_dest(n),'female',0,remf,'remove'
           if(remm.gt.0.)write(34,910)nyear,month,a_name(n),nh,

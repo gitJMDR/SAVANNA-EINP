@@ -124,6 +124,36 @@
 #'   removal is rounded to whole animals at random, so the total removed is
 #'   not exact to the animal (it is off by a few animals in most firings).
 #'
+#' @section Taking young animals first (`yfrac`):
+#' With `method = "to_size"` and `yfrac` from 0 to 1, that share of the removal
+#' is taken from calves and yearlings (age classes 1-2) and the rest from older
+#' animals, each group in proportion to the animals it holds. Left out, animals
+#' are removed in proportion to the whole herd, as before.
+#' * The number removed is settled first, as without `yfrac`: the target, then
+#'   both limits, `success` and the floors. Only then is it shared out, so one
+#'   action can hold a handling count and a share of the herd and still take
+#'   young animals first.
+#' * What the two limits are measured on. `cap` holds one action, each time it
+#'   fires, for each herd it names; it is not a yearly total, and two actions
+#'   with a cap of 300 can take 600. The share in `mgmt_max.prm` (mode 1) is a
+#'   yearly total over all actions on the herd, reset each January (`observed`
+#'   actions count towards it, but are held to it only with
+#'   `apply_observed = 1`); it is a
+#'   share of the herd in January, after that month's deaths and births and
+#'   before any removal.
+#' * If there are too few young animals, all of them go (all that the action may
+#'   take: those in its area and above a floor set by age) and older animals make
+#'   up the rest, so the number removed stays the same. With too few older
+#'   animals it is the other way round. The model prints a "share of young not
+#'   met" line in both cases.
+#' * `mgmt_actions.out` then has up to two rows per sex: `ageclass` 1 is calves
+#'   and yearlings together, 2 is older animals. Every other action, `observed`
+#'   with `yfrac` included, has one row per sex, with `ageclass` 0 for all ages.
+#' * The method `observed` reads `yfrac` too, but there a shortfall of young
+#'   animals is not made up by older ones. With any other method, or with a
+#'   state trigger, `yfrac` would do nothing, so it is refused here and by the
+#'   model (unless the action is disabled).
+#'
 #' @examples
 #'   # remove 15% of elk each February
 #'   sv_mgmt_action("elk", herds = c(3, 4), months = 2, method = "rate",
@@ -140,6 +170,10 @@
 #'   a_odd  <- sv_mgmt_action("south", herds = 5, months = 2, cadence = 2,
 #'                            year_start = 1984, method = "to_size",
 #'                            target_size = 300)
+#'
+#'   # down to 600, at most 300 animals, four in five of them calves or yearlings
+#'   sv_mgmt_action("young_first", herds = 1, months = 2, cadence = 2,
+#'                  method = "to_size", target_size = 600, cap = 300, yfrac = 0.8)
 #' @param name Action label.
 #' @param ... `&mgmt_action` fields to set (see `notes/12` 3.1, and the sections
 #'   above for `months` and `trig_scope`); unset fields take the engine defaults.
@@ -159,9 +193,9 @@ sv_mgmt_action <- function(name, ...) {
   a
 }
 
-# A-7 (notes/141): the two contracts mgmtaction.f enforces at start-up, checked
+# A-7 (notes/141), F-49 (notes/390): the contracts mgmtaction.f enforces at start-up, checked
 # when an action is built or written so the deck fails in R, not in the model.
-# Both apply only to an enabled action (enabled != 0), as in the engine.
+# They apply only to an enabled action (enabled != 0), as in the engine.
 .sv_check_mgmt_contract <- function(action) {
   enabled <- suppressWarnings(as.numeric(action$enabled %||% 1))
   if (isTRUE(enabled[1] == 0)) return(invisible(action))
@@ -184,6 +218,15 @@ sv_mgmt_action <- function(name, ...) {
                         "measured over the whole park (utilization, forage) or the whole herd ",
                         "(condition), so set trig_scope = 'park_wide' or leave it out."),
                  name, scope[1]), call. = FALSE)
+
+  # F-49 (notes/390): the share of young is read by two methods only, and a state trigger replaces the method
+  yfrac <- suppressWarnings(as.numeric(action$yfrac %||% -1))[1]
+  if (is.na(yfrac) || (yfrac != -1 && (yfrac < 0 || yfrac > 1 ||
+                       ! trimws(action$method %||% "") %in% c("observed", "to_size") ||
+                       trg[1] %in% c("state_above", "state_below"))))
+    stop(sprintf(paste0("management action '%s' has yfrac = %s: the share of calves and yearlings is a ",
+                        "number from 0 to 1, read by method 'to_size' or 'observed' without a state ",
+                        "trigger; leave it out otherwise."), name, format(action$yfrac[1])), call. = FALSE)
   invisible(action)
 }
 
@@ -230,7 +273,8 @@ sv_mgmt_action <- function(name, ...) {
 
 #' Render one action to a single `&mgmt_action ... /` namelist group.
 #'
-#' Checks the same contracts as [sv_mgmt_action()] (one month per action; a
+#' Checks the same contracts as [sv_mgmt_action()] (one month per action;
+#' `yfrac` from 0 to 1 and only where the model reads it; a
 #' state trigger's `trig_scope` is `"park_wide"`), so a hand-built action list
 #' that the model would refuse fails here instead.
 #' @param action An action spec from [sv_mgmt_action()].
@@ -317,6 +361,9 @@ sv_write_mgmt_max <- function(maxes, file, apply_observed = 0L) {
 # ---- read the per-action log ------------------------------------------------
 
 #' Parse mgmt_actions.out into a data.frame (one row per logged removal).
+#'
+#' `ageclass` is 0 for all ages together; for a `to_size` action with a share of
+#' young (`yfrac`), 1 is calves and yearlings together and 2 is older animals.
 #' @param file Path to a `mgmt_actions.out`.
 #' @return A data.frame, one row per logged removal.
 #' @export

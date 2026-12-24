@@ -83,6 +83,40 @@ not exact to the animal (it is off by a few animals in most firings).
 }
 }
 
+\section{Taking young animals first (\code{yfrac})}{
+
+With \code{method = "to_size"} and \code{yfrac} from 0 to 1, that share of the removal
+is taken from calves and yearlings (age classes 1-2) and the rest from older
+animals, each group in proportion to the animals it holds. Left out, animals
+are removed in proportion to the whole herd, as before.
+\itemize{
+\item The number removed is settled first, as without \code{yfrac}: the target, then
+both limits, \code{success} and the floors. Only then is it shared out, so one
+action can hold a handling count and a share of the herd and still take
+young animals first.
+\item What the two limits are measured on. \code{cap} holds one action, each time it
+fires, for each herd it names; it is not a yearly total, and two actions
+with a cap of 300 can take 600. The share in \code{mgmt_max.prm} (mode 1) is a
+yearly total over all actions on the herd, reset each January (\code{observed}
+actions count towards it, but are held to it only with
+\code{apply_observed = 1}); it is a
+share of the herd in January, after that month's deaths and births and
+before any removal.
+\item If there are too few young animals, all of them go (all that the action may
+take: those in its area and above a floor set by age) and older animals make
+up the rest, so the number removed stays the same. With too few older
+animals it is the other way round. The model prints a "share of young not
+met" line in both cases.
+\item \code{mgmt_actions.out} then has up to two rows per sex: \code{ageclass} 1 is calves
+and yearlings together, 2 is older animals. Every other action, \code{observed}
+with \code{yfrac} included, has one row per sex, with \code{ageclass} 0 for all ages.
+\item The method \code{observed} reads \code{yfrac} too, but there a shortfall of young
+animals is not made up by older ones. With any other method, or with a
+state trigger, \code{yfrac} would do nothing, so it is refused here and by the
+model (unless the action is disabled).
+}
+}
+
 \examples{
   # remove 15\% of elk each February
   sv_mgmt_action("elk", herds = c(3, 4), months = 2, method = "rate",
@@ -99,4 +133,8 @@ not exact to the animal (it is off by a few animals in most firings).
   a_odd  <- sv_mgmt_action("south", herds = 5, months = 2, cadence = 2,
                            year_start = 1984, method = "to_size",
                            target_size = 300)
+
+  # down to 600, at most 300 animals, four in five of them calves or yearlings
+  sv_mgmt_action("young_first", herds = 1, months = 2, cadence = 2,
+                 method = "to_size", target_size = 600, cap = 300, yfrac = 0.8)
 }
