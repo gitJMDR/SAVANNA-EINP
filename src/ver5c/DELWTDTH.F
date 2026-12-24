@@ -43,19 +43,14 @@ c sum up total wt change
         delwt=delwt/(hpopt(nscn)+1.e-6)
         cwtkg(nscn)=cwtkg(nscn)+delwt
 
-c add weight of newborns
-c have to do this since wt. of pregnant female including fetus is not
-c modeled and when condition is calculated, the weight of newborns is
-c assumed to be a "calf wt" rather than a real newborn wt
-c MBC2026 S49 (notes/55): bwmn was never recomputed for age 1, so it retained
-c bwtmn(nscn)*bodsiz(nscn,5) from the last do-2 iteration - an ADULT minimum paired
-c with a calf maximum (and bodsiz age5 > age1, so bwmn could exceed bwmx). The
-c do-2 loop always sets both (:16,:22) before the same interpolation.
-        bwmn=bwtmn(nscn)*bodsiz(nscn,1)
-        bwmx=bwtmx(nscn)*bodsiz(nscn,1)
-        bw=bwmn+cond(nscn)*(bwmx-bwmn)
-        delwtb=brthdt(nscn)*bw/(hpopt(nscn)+1.e-6)
-        cwtkg(nscn)=cwtkg(nscn)+delwtb
+c MBC2026 F-36 (notes/374): nothing is added here for the newborns. When condindx
+c next runs it reads condition from the mean wt of the herd as it was BEFORE the
+c births, then sets the mean wt anew for the changed ages (pagsx, from popdage) at
+c that same condition, so ageing and births leave condition as it was. The newborns'
+c wt / herd used to be added to the mean here: read against the herd before the
+c births it passed for fat, and condition rose each birth month with no food eaten
+c (R-817). Averaging the newborns into the mean instead would make condition fall,
+c just as falsely.
 
       end if
 1     continue
