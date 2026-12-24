@@ -7,16 +7,16 @@
           10
            3
  format_version 3   SAVANNA saved state. Lines 1 to 8 and the first records_body records of the bin file are format 1
- written 20261223 174423   wall-clock date yyyymmdd and time hhmmss of writing. Not in the bin file and compared with nothing
+ written 20261224 083726   wall-clock date yyyymmdd and time hhmmss of writing. Not in the bin file and compared with nothing
  state_end_of 1982 12   simulated year and month at whose end the state was taken
  run_start 1981 1   start year and month of the run that wrote it
  months_simulated 24
  iseed 6972
- checksum 1250470028 1496993496   content checksum a b of the bin file (statesvx.inc)
+ checksum 407121532 65564451   content checksum a b of the bin file (statesvx.inc)
  made_by_istatesv 5 2   istatesv and ipopstatesv of the run that made it, as its deck gave them
  cell_width_m 500
- input_state 3 321698108 1553112935 1980 12   the state that run restored: format (0 none) checksum a b and its state_end_of year month
- map vegmap 1 1 54527332 105587085 vegtype_avi1983_500.rst
+ input_state 3 741648861 64749914 1980 12   the state that run restored: format (0 none) checksum a b and its state_end_of year month
+ map vegmap 1 1 1512047956 1068171989 vegtype_avi1983_shores_500.rst
  map treecovtypemap 1 0 0 0 -
  map herbmap 1 0 0 0 -
  map herbundermap 1 0 0 0 -

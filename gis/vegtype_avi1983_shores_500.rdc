@@ -1,5 +1,5 @@
 file format : IDRISI Raster A.1
-file title  : 
+file title  : 1983 classes; lakes and ponds of the 1983 inventory as water (0) or sedge fen (7)
 data type   : integer
 file type   : binary
 columns     : 23
@@ -38,3 +38,4 @@ code     13 : Grassland
 code     14 : Poplar/dogwood/current/fern
 lineage     : This file was created by CONTRACT with the command line:
 lineage     : 1*1*C:\projects\ElkIsland2020\GIS_final\VEGTYPE_NEW_FINAL.rst*C:\projects\ElkIsland2020\GIS_final\vegtype_new_final_500_thin.rst*1*5*5
+lineage     : F-47 (notes/393): vegtype_avi1983_500.rst, of 40 cells mapped as lake or pond in 1983 30 water and 10 class 7: shores and small ponds by the satellite record

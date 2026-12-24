@@ -1,5 +1,5 @@
 file format : IDRISI Raster A.1
-file title  : 
+file title  : 1983 classes; lakes and ponds of the 1983 inventory as water (0) or sedge fen (7)
 data type   : integer
 file type   : binary
 columns     : 119
@@ -40,3 +40,4 @@ lineage     : This file was created by the OVERLAY module with the command line:
 lineage     : 7*C:\projects\Elk_Island 2020\GIS\DEP_UTM\DEP_Ecosite_IndicatorSpecies\NOBIGNUMS_NEW_INT.rst*C:\projects\Elk_Island 2020\GIS\DEP_UTM\DEP_Ecosite_IndicatorSpecies\VEGTYPESNEW_BIGNUMS_MINUS32000_PLUS1_RCL_NEW.rst*C:\projects\Elk_Island 2020\GIS\DEP_UTM\DEP_Ecosite_IndicatorSpecies\Vegtypenew_final.rst
 lineage     : This file was created by the CONVERT module with the command line:
 lineage     : 1*C:\projects\Elk_Island 2020\GIS\DEP_UTM\DEP_Ecosite_IndicatorSpecies\Vegtypenew_final.rst*C:\projects\Elk_Island 2020\GIS\DEP_UTM\DEP_Ecosite_IndicatorSpecies\Vegtypenew_final.rst*1*2*2
+lineage     : F-47 (notes/393): vegtype_avi1983_100.rst, of 859 cells mapped as lake or pond in 1983 540 water and 319 class 7: shores and small ponds by the satellite record

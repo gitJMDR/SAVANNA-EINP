@@ -15,7 +15,7 @@ binname = 'Grass','Wetgrass','Forb','InvGram','InvForb','Hazel','Willow','Shrub'
 ibinfg = 1,1,1,1,1,2,2,2,2,2,3,3     !/ functional group classes of plant bins (1=herb,2=shrub,3=tree)
 ndiagt = 1              !/ Number of diagn. cells
 nrdiag = 124 !7 !30 !26 !2 !10 !17 !22 !39 !40 !38 !27     !/ Row of diagnostic cell
-ncdiag = 40 !14 !14 !16 !16 !20 !12 !12 !17 !18 !17 !15     !/ Column of diagnostic cell
+ncdiag = 37 !40 !14 !14 !16 !16 !20 !12 !12 !17 !18 !17 !15     !/ Column of diagnostic cell
 nfdiag = 1 !3 !1 !2     !/ Facet of diag. output (1-herb, 2-tree, 3-shrub)
 nsdiag = 1              !/ Subarea of diag output (always 1)
 nspdiag = 1             !/ Plant group for diag. output (bin# not species index#)

@@ -19,6 +19,9 @@ for \code{config$writers}.
 Returns a deck writer that repoints \code{mapprm.prm}'s four era-specific map keys
 -- \code{vegmap}, \code{treehtmap(1)}, \code{trcancvmap(1)}, \code{shcancvmap(1)} -- at the layers
 for a given AVI era. Pass it in \code{config$writers} (see \code{\link[=sv_run]{sv_run()}}).
+For \code{"1983"} the class map is \code{vegtype_avi1983_shores_*.rst} (F-47, notes/393): the
+1983 classes with the lakes and ponds of 1983 as water or sedge fen. The start
+states in \code{statesv/} were spun on that map and belong to it.
 }
 \details{
 The shipped deck runs on \strong{2023}, which is the right era for present-day

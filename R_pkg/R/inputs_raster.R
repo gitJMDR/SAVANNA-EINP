@@ -152,6 +152,9 @@ sv_geotiff_to_input <- function(x, out, reference,
 #' Returns a deck writer that repoints `mapprm.prm`'s four era-specific map keys
 #' -- `vegmap`, `treehtmap(1)`, `trcancvmap(1)`, `shcancvmap(1)` -- at the layers
 #' for a given AVI era. Pass it in `config$writers` (see [sv_run()]).
+#' For `"1983"` the class map is `vegtype_avi1983_shores_*.rst` (F-47, notes/393): the
+#' 1983 classes with the lakes and ponds of 1983 as water or sedge fen. The start
+#' states in `statesv/` were spun on that map and belong to it.
 #'
 #' The shipped deck runs on **2023**, which is the right era for present-day
 #' management questions, and this does not change that. It exists for
@@ -204,6 +207,8 @@ sv_map_era_writer <- function(era = c("2023", "1983"), resolution = 100) {
         stop("expected exactly one '", k, "' line in mapprm.prm, found ",
              length(i), call. = FALSE)
       newfile <- sprintf("%s_avi%s_%d.rst", .sv_map_era_stems[[k]], era, resolution)
+      # F-47: the 1983 class map in use has the lakes and ponds of the 1983 inventory as water or sedge
+      if (k == "vegmap" && era == "1983") newfile <- sprintf("vegtype_avi1983_shores_%d.rst", resolution)
       L[i] <- sub("'[^']*'", sprintf("'%s'", newfile), L[i])
     }
     con <- file(p, "wb")
