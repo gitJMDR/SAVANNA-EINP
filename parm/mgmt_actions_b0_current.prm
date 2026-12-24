@@ -1,11 +1,15 @@
 ! B-0 CURRENT RULE (E-11, notes/302): the owner's B-0 management targets and rule (docs/registers/owner_questions.csv A133-A139, and A196-A200, the answers of 2026-12-15 to the E-11 proposal), as the scenario of the preset current_targets. Not the default deck (mgmt_actions.prm) and not the 2018 plan's reference (mgmt_actions_plan_targets.prm).
-! History, 1981-2025: the 107 history actions of parm/mgmt_actions.prm, byte for byte (each year a removal occurred, cull to the observed census after management). The three action files share them, so they differ only from 2026.
+! History, 1981-2025: the 106 history actions of parm/mgmt_actions.prm, byte for byte (each year a removal occurred, cull to the observed census after management). The three action files share them, so they differ only from 2026.
 ! Range (A133), whole herd in February before removals: plains bison 500-700, wood bison 300-440, north elk 320-600, south elk 130-360. Each removal takes the herd to the middle of its range: 600, 370, 460, 245 (A196).
 ! Bison (A134-A136): one action per herd, every second year, animals taken from all age classes in proportion (to_size). At most the handling count in a removal: 300 plains bison, 200 wood bison, the owner's own figures (A197), not read from the record. At most 30 % of the herd's January herd in the year: the preset writes this into the run's own mgmt_max.prm (mode 1, 0.30, herds 1 and 2), not into parm/, where it would cap every run. The engine applies it to every action but method='observed' (mgmtaction.f 789-790), so in a run from 1983 it also caps the history's bison culls: it did in 17 of 58 bison removal years in E-11's run (notes/302).
 ! The owner's age order (calves, yearlings and old animals first, A135) is not applied: the engine cannot hold the count as a yearly total while it removes by age in turn (register row E11-2), and the owner chose both caps over the age order (A198).
 ! Years: in each block bison and elk alternate (A199), and the two bison herds alternate as the record did in 2020-2025. North block: plains bison in odd years (2027, 2029, ...), north elk in even years (2026, 2028, ...). South block: wood bison in even years (2026, 2028, ...), south elk in odd years (2027, 2029, ...), in a run that starts by 2025; the engine counts the alternation from the run's first year inside the window. A cadence-2 action fires first in year_start + 1 (mgmtaction.f 503-506; register row E11-7), so the even-year actions start in 2025 and the odd-year actions in 2026; none fires in 2025, the last history year.
 ! Elk (A137): no cap. The engine prints no asked figure for to_size (register row E11-3); the herd before removal less the target is the asked figure, reported beside the removal by the check script. Elk are pinned in the shipped deck (simcon.prm ipopfix), and a pinned herd is skipped, so the elk actions act only in a run that frees elk.
 ! Moose (A138): no removal. Month (A139): February. Forward actions run to 2150, as in the other two files. Every name has 24 characters or fewer, the length the engine keeps. Built by analysis/code/E11/E11_b0_current.R.
+! F-50 (notes/391; the owner, A339): the wood bison culls moved one year later, 1985-1992 to 1986-1993, because the park table's wood rows of 1983 to 1992 held the winter after; the one of 1993 repeated February 1994 and went. No target changed. Those of 1991 and 1992 can be read two ways: this target or the next year's.
+! F-51 (notes/392): the bison culls of the winters 1983 and 1984 added by this file's own rule, from the park's record; the script that made the file had begun at 1985. None for wood bison in 1983 (no removal known) and none for elk (register row R-916).
+&mgmt_action name='cull_PlainsBison_1983', herds=1, order=1, months=2, cadence=1, year_start=1983, year_end=1983, method='to_size', target_size=425, cap=316 /
+&mgmt_action name='cull_PlainsBison_1984', herds=1, order=1, months=2, cadence=1, year_start=1984, year_end=1984, method='to_size', target_size=418, cap=316 /
 &mgmt_action name='cull_PlainsBison_1985', herds=1, order=1, months=2, cadence=1, year_start=1985, year_end=1985, method='to_size', target_size=372, cap=316 /
 &mgmt_action name='cull_PlainsBison_1987', herds=1, order=1, months=2, cadence=1, year_start=1987, year_end=1987, method='to_size', target_size=320, cap=316 /
 &mgmt_action name='cull_PlainsBison_1988', herds=1, order=1, months=2, cadence=1, year_start=1988, year_end=1988, method='to_size', target_size=422, cap=316 /
@@ -33,15 +37,15 @@
 &mgmt_action name='cull_PlainsBison_2016', herds=1, order=1, months=2, cadence=1, year_start=2016, year_end=2016, method='to_size', target_size=383, cap=316 /
 &mgmt_action name='cull_PlainsBison_2017', herds=1, order=1, months=2, cadence=1, year_start=2017, year_end=2017, method='to_size', target_size=386, cap=316 /
 &mgmt_action name='cull_PlainsBison_2019', herds=1, order=1, months=2, cadence=1, year_start=2019, year_end=2019, method='to_size', target_size=474, cap=316 /
-&mgmt_action name='cull_WoodBison_1985', herds=2, order=1, months=2, cadence=1, year_start=1985, year_end=1985, method='to_size', target_size=196, cap=145 /
-&mgmt_action name='cull_WoodBison_1986', herds=2, order=1, months=2, cadence=1, year_start=1986, year_end=1986, method='to_size', target_size=227, cap=145 /
-&mgmt_action name='cull_WoodBison_1987', herds=2, order=1, months=2, cadence=1, year_start=1987, year_end=1987, method='to_size', target_size=236, cap=145 /
-&mgmt_action name='cull_WoodBison_1988', herds=2, order=1, months=2, cadence=1, year_start=1988, year_end=1988, method='to_size', target_size=313, cap=145 /
-&mgmt_action name='cull_WoodBison_1989', herds=2, order=1, months=2, cadence=1, year_start=1989, year_end=1989, method='to_size', target_size=265, cap=145 /
-&mgmt_action name='cull_WoodBison_1990', herds=2, order=1, months=2, cadence=1, year_start=1990, year_end=1990, method='to_size', target_size=242, cap=145 /
-&mgmt_action name='cull_WoodBison_1991', herds=2, order=1, months=2, cadence=1, year_start=1991, year_end=1991, method='to_size', target_size=259, cap=145 /
-&mgmt_action name='cull_WoodBison_1992', herds=2, order=1, months=2, cadence=1, year_start=1992, year_end=1992, method='to_size', target_size=293, cap=145 /
-&mgmt_action name='cull_WoodBison_1993', herds=2, order=1, months=2, cadence=1, year_start=1993, year_end=1993, method='to_size', target_size=298, cap=145 /
+&mgmt_action name='cull_WoodBison_1984', herds=2, order=1, months=2, cadence=1, year_start=1984, year_end=1984, method='to_size', target_size=176, cap=145 /
+&mgmt_action name='cull_WoodBison_1986', herds=2, order=1, months=2, cadence=1, year_start=1986, year_end=1986, method='to_size', target_size=196, cap=145 /
+&mgmt_action name='cull_WoodBison_1987', herds=2, order=1, months=2, cadence=1, year_start=1987, year_end=1987, method='to_size', target_size=227, cap=145 /
+&mgmt_action name='cull_WoodBison_1988', herds=2, order=1, months=2, cadence=1, year_start=1988, year_end=1988, method='to_size', target_size=236, cap=145 /
+&mgmt_action name='cull_WoodBison_1989', herds=2, order=1, months=2, cadence=1, year_start=1989, year_end=1989, method='to_size', target_size=313, cap=145 /
+&mgmt_action name='cull_WoodBison_1990', herds=2, order=1, months=2, cadence=1, year_start=1990, year_end=1990, method='to_size', target_size=265, cap=145 /
+&mgmt_action name='cull_WoodBison_1991', herds=2, order=1, months=2, cadence=1, year_start=1991, year_end=1991, method='to_size', target_size=242, cap=145 /
+&mgmt_action name='cull_WoodBison_1992', herds=2, order=1, months=2, cadence=1, year_start=1992, year_end=1992, method='to_size', target_size=259, cap=145 /
+&mgmt_action name='cull_WoodBison_1993', herds=2, order=1, months=2, cadence=1, year_start=1993, year_end=1993, method='to_size', target_size=293, cap=145 /
 &mgmt_action name='cull_WoodBison_1994', herds=2, order=1, months=2, cadence=1, year_start=1994, year_end=1994, method='to_size', target_size=314, cap=145 /
 &mgmt_action name='cull_WoodBison_1995', herds=2, order=1, months=2, cadence=1, year_start=1995, year_end=1995, method='to_size', target_size=312, cap=145 /
 &mgmt_action name='cull_WoodBison_1996', herds=2, order=1, months=2, cadence=1, year_start=1996, year_end=1996, method='to_size', target_size=341, cap=145 /

@@ -1,4 +1,4 @@
-10                              // OBSERVED 1983-2025 + stationary projection to 2100 (S66 notes/92; extended to 2150 S70 notes/100). // nhrd - number of herds/populations on this file
+10                              // OBSERVED 1983-2025 + stationary projection to 2100 (S66 notes/92; extended to 2150 S70 notes/100). // nhrd - number of herds/populations on this file // F-50 (notes/391; the owner, A339): wood bison 1983-1993 moved one year later; January 1983 = 161, the old row of 1982; 180 and 206 are possible too
 .2,.05,.05,.35,.35              // initial age/sex distribution - north (plains) bison- based rougly on Fig 11 Blyth&Hudson
 .2,.05,.05,.35,.35              // initial age/sex distribution - south (wood) bison- based rougly on Fig 15 Blyth&Hudson
 .15,.05,.05,.55,.2              // initial age/sex distribution - north elk- based roughly on 1980-1985 numbers on p126 Blyth&Hudson
@@ -13,17 +13,17 @@
 0   //total numbers             // ihdens - flag:  animal population input data units  1- densities #/km2, 0 - total #s
 0                               // ipopmult	- flag to add an option to apply a multiplier to the data for each population			
 4*1.  6*1.                      // hpopmult - multipliers for ipopmult
-1983	652	206	527	102	100	125	214	36	844	342
-1984	492	213	563	137	166	70	146	61	861	402
-1985	472	232	643	156	139	148	221	98	878	462
-1986	488	233	618	165	121	152	295	140	894	522
-1987	504	271	832	224	97	142	354	207	1278	462
-1988	428	321	959	319	161	100	256	145	1662	402
-1989	535	379	884	389	258	149	186	167	1424	398
-1990	444	294	884	363	201	65	231	91	1185	393
-1991	576	291	992	393	153	99	276	112	946	388
-1992	585	319	954	439	156	154	282	146	708	384
-1993	734	372	1128	440	279	134	271	122	984	426
+1983	652	161	527	102	100	125	214	36	844	342
+1984	492	206	563	137	166	70	146	61	861	402
+1985	472	213	643	156	139	148	221	98	878	462
+1986	488	232	618	165	121	152	295	140	894	522
+1987	504	233	832	224	97	142	354	207	1278	462
+1988	428	271	959	319	161	100	256	145	1662	402
+1989	535	321	884	389	258	149	186	167	1424	398
+1990	444	379	884	363	201	65	231	91	1185	393
+1991	576	294	992	393	153	99	276	112	946	388
+1992	585	291	954	439	156	154	282	146	708	384
+1993	734	319	1128	440	279	134	271	122	984	426
 1994	730	375	1228	593	292	128	281	102	1078	460
 1995	731	381	1409	618	148	109	283	76	1172	494
 1996	738	371	1367	433	315	195	229	85	1266	528
