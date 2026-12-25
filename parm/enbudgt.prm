@@ -9,7 +9,7 @@
  1                              //isnwop        -- Flag for Travel Costs in Snow for Simple Energy Balance Model() 
  1                              //ithermop      -- Flag for Thermal Regulatory Costs. 1-thermal cond. approach, 2-fraction of maint. reqr
 .85,1.15 /+-10% is based on Saskatchewan report, if min wt <20% of max, get negative effects on calving etc (p3), Gree assumed 20% loss based on 2  lit. sources (p74)//bwtmn,bwtmx   -- Ratio of Minimum Body Weight to Mean Body Weight();Ratio of Maximum Body Weight to Mean Body Weight() 
-162.,262.,291.,440.,754./EINP roundup asymptotic n=22419 /bodsiz //D-28 EINP-derived: calf kept; yrlg M>F corrected; adF/adM mature-asymptotic mean; supersedes D-27
+133.,223.,246.,351.,499./class mass = park weight in the months of handling over 1.18 /bodsiz //F-44, notes/383: NOT an asymptotic weight; the model animal stands at 1.18 x these then (cow 414 kg, bull 589); supersedes D-28
 1. /.9 /.85                    //cond          -- Initial Condition Index() 
 -3.,3./based on Saskatchewan report Fig 2/Ravandahl got 1.33 kg gain per day Fig 8/-.67,.67 /                      //wtlrmx,wtgrmx -- Maximum Rate of Weight Loss(kg/day);Maximum Rate of Weight Gain(kg/day), .67-based on Watkins et al, goes from min to max cow wt in ~3.7mo (.32*240/120)
 0.81                            //emetab        -- metabolizability of forage (fraction energy after loss due to fermentation gas and urine) 
@@ -47,7 +47,7 @@
  1                              //isnwop        -- Flag for Travel Costs in Snow for Simple Energy Balance Model() 
  1                              //ithermop      -- Flag for Thermal Regulatory Costs. 1-thermal cond. approach, 2-fraction of maint. reqr
 .85,1.15 /+-10% is based on Saskatchewan report, if min wt <20% of max, get negative effects on calving etc (p3), Gree assumed 20% loss based on 2  lit. sources (p74)//bwtmn,bwtmx   -- Ratio of Minimum Body Weight to Mean Body Weight();Ratio of Maximum Body Weight to Mean Body Weight() 
-184.,288.,311.,536.,856./EINP roundup asymptotic /bodsiz //D-28 EINP-derived: yrlg M>F corrected; adF/adM mature-asymptotic mean
+156.,245.,266.,427.,574./class mass = park weight in the months of handling over 1.18 /bodsiz //F-44, notes/383: NOT an asymptotic weight; the model animal stands at 1.18 x these then (cow 503 kg, bull 677); supersedes D-28
 1. /.9 /.85                    //cond          -- Initial Condition Index() 
 -3.,3./based on Saskatchewan report Fig 2/Ravandahl got 1.33 kg gain per day Fig 8/-.67,.67 /                      //wtlrmx,wtgrmx -- Maximum Rate of Weight Loss(kg/day);Maximum Rate of Weight Gain(kg/day), .67-based on Watkins et al, goes from min to max cow wt in ~3.7mo (.32*240/120)
 0.81                            //emetab        -- metabolizability of forage (fraction energy after loss due to fermentation gas and urine) 
