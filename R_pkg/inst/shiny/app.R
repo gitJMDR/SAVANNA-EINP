@@ -106,6 +106,7 @@ ui <- bslib::page_navbar(
         helpText("Applies only with a warm start. The state file stores each ",
                  "herd's numbers + age/sex structure; the default reads starting ",
                  "numbers from the population input files instead."),
+        uiOutput("start_notes"),
         checkboxInput("block_out", "Per-block (North/South) outputs", FALSE),
         helpText("Adds a 'block' column (North/South/all) to the veg/system ",
                  "outputs, using the deck's N/S masks at the run resolution."),
@@ -761,6 +762,15 @@ server <- function(input, output, session) {
   }
 
   observeEvent(input$build, rebuild_config())
+
+  # I-19 (notes/397): under the choice of start herds, what the run would say: that a
+  # free herd would start with no animals (it is then not launched), or that elk are free
+  output$start_notes <- renderUI({
+    notes <- ns$.sv_app_start_notes(settings(), collect_values())
+    shiny::tagList(
+      if (! is.null(notes$stop)) shiny::tags$div(class = "alert alert-danger", notes$stop),
+      if (! is.null(notes$flaw)) shiny::tags$div(class = "alert alert-warning", notes$flaw))
+  })
 
   # Populate the ensemble seeds field with N random 4-digit seeds (1000-9999;
   # all valid -- never the degenerate 1 or the fresh-seed 0). Manual entry stays.
@@ -1511,6 +1521,13 @@ server <- function(input, output, session) {
       showNotification(conditionMessage(e), type = "error", duration = 8); NULL
     })
     if (is.null(cfgs)) return()
+    # I-19: the same words before a run as under the choice on the Build-run tab
+    notes <- ns$.sv_app_start_notes(settings(), rv$values)
+    if (! is.null(notes$flaw)) showNotification(notes$flaw, type = "warning", duration = NULL)
+    if (! is.null(notes$stop)) {
+      showNotification(paste("Not launched:", notes$stop), type = "error", duration = NULL)
+      return()
+    }
     rv$pending  <- cfgs
     rv$active   <- list()
     rv$finished <- list()

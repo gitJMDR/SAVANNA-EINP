@@ -404,6 +404,9 @@ sv_set_imgmt <- function(cull_prm, value = 1L) {
 #'
 #' Thin by design -- Phase 4 replaces this with the isolated run-directory engine.
 #'
+#' As in [sv_run()], free elk give a warning (known flaw KF-27), kept in
+#' `parm_dir/KNOWN_FLAWS.txt`. Nothing is run if a free herd would start with no animals.
+#'
 #' @inheritSection sv_mgmt_action One month per action
 #' @inheritSection sv_mgmt_action When and how removals are applied
 #' @param actions A list of [sv_mgmt_action()]s (or one action).
@@ -428,6 +431,8 @@ sv_run_mgmt <- function(actions, parm_dir, exe,
   if (!is.null(floor)) sv_write_mgmt_floor(floor, file.path(parm_dir, "mgmt_floor.prm"))
   if (!is.null(max))   sv_write_mgmt_max(max, file.path(parm_dir, "mgmt_max.prm"))
   sv_set_imgmt(file.path(parm_dir, "CULL.PRM"), 1L)
+  # I-19 (notes/397): this launch does not pass through sv_prepare_run()
+  .sv_check_start(parm_dir, record_dir = parm_dir)
 
   if (.Platform$OS.type == "windows") {
     cmd <- sprintf('cd /d "%s" && "%s" > run.log 2>&1', parm_dir, exe)

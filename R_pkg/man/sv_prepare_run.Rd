@@ -30,6 +30,11 @@ preparation can be tested independently of the (slow) model.
 After the overrides and before the \code{writers}, the staged deck is checked for
 the four options disabled in A-9 (see \code{params} in \code{\link[=sv_config]{sv_config()}} and
 \code{notes/144}); one of them stops the staging with an error naming the key.
+
+Last, the deck is checked as the model will read it (\code{notes/397}). A free herd
+that would start with no animals, because \code{ipopstatesv} 1 or 2 takes it from a
+saved state that holds no ages for it, stops the staging; free elk give a warning
+(known flaw KF-27), which is also kept with the run.
 }
 \seealso{
 \code{\link[=sv_run]{sv_run()}}

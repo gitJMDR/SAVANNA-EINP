@@ -54,6 +54,13 @@ Materialises an isolated run directory (see \code{\link[=sv_prepare_run]{sv_prep
 the model from it, returning a result with the exit status, paths, and timing.
 With \code{tidy = TRUE} the run's outputs are loaded via \code{\link[=sv_load]{sv_load()}} and attached.
 }
+\details{
+A run with free elk (\code{ipopfix} 0 for herd 3 or 4) gives a warning that says what
+not to conclude from it (known flaw KF-27); it is kept as \code{KnownFlaws} in the
+run's \code{MANIFEST.dcf}, or in \code{KNOWN_FLAWS.txt} beside a run that is not archived.
+A run whose free herds would start with no animals (\code{ipopstatesv} 1 or 2 with a
+saved state that holds no ages for them) is not started.
+}
 \seealso{
 \code{\link[=sv_run_ensemble]{sv_run_ensemble()}}, \code{\link[=sv_spinup]{sv_spinup()}}, \code{\link[=sv_extract_geotiffs]{sv_extract_geotiffs()}}
 }

@@ -46,6 +46,9 @@ setwd() inside R nor capture the exe's stdout in R, because native R on this
 Windows/MSYS setup can segfault on CWD drift + stdout redirect (notes/00).
 
 Thin by design -- Phase 4 replaces this with the isolated run-directory engine.
+
+As in \code{\link[=sv_run]{sv_run()}}, free elk give a warning (known flaw KF-27), kept in
+\code{parm_dir/KNOWN_FLAWS.txt}. Nothing is run if a free herd would start with no animals.
 }
 \section{One month per action}{
 

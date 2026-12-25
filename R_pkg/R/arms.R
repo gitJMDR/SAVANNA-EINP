@@ -1104,7 +1104,7 @@ print.sv_arms <- function(x, ...) {
     ref_dir <- file.path(runs_dir, ref_id)
     # the same columns without the edits (warnings already given for the arm)
     ref_cfg <- suppressWarnings(.sv_arm_config(x, arm, edits[0, , drop = FALSE], runs_dir))
-    ref     <- sv_prepare_run(ref_cfg, run_id = ref_id, overwrite = TRUE)
+    ref     <- .sv_flaw_warnings(sv_prepare_run(ref_cfg, run_id = ref_id, overwrite = TRUE), keep = 0L)
     ch      <- .sv_arm_changes(x, arm, edits, work, ref, config = cfg)
     list(config = cfg, work = work, md = ch$md, problems = ch$problems)
   }, error = function(e) {

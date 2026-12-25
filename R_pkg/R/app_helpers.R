@@ -131,6 +131,26 @@
     writers        = writers)
 }
 
+# I-19 (notes/397): what the choices on the Build-run tab mean before anything is
+# built or launched, in the words the run itself would use (start_checks.R):
+# `stop` when a free herd would start with no animals, `flaw` when elk are free,
+# each NULL otherwise. Reads the source deck and the state sv_config() would take.
+.sv_app_start_notes <- function(settings, values = list()) {
+  simcon <- file.path(settings$parm_dir, "simcon.prm")
+  if (! file.exists(simcon)) return(list(stop = NULL, flaw = NULL))
+  sc      <- sv_read_parm(simcon)
+  ipopfix <- as.integer(.sv_app_opt(values$ipopfix) %||% .sv_deck_ipopfix(settings$parm_dir))
+  # as in .sv_app_build_config(), 0 leaves the deck's own setting
+  setting <- as.integer(.sv_app_opt(values$ipopstatesv) %||% 0L)
+  if (setting == 0L) setting <- as.integer(sv_get_parm(sc, "ipopstatesv") %||% 0L)
+  res     <- .sv_app_opt(values$resolution)
+  states  <- file.path(.sv_resolve_paths(settings$project)$statesv,
+                       c(if (! is.null(res)) sprintf("statesvout%d.bin", as.integer(res)), "statesvout.bin"))
+  list(stop = .sv_empty_herds(ipopfix, setting, if (isTRUE(values$spinup)) 2L else 0L,
+                              c(states[file.exists(states)], states)[1]),
+       flaw = .sv_elk_flaw(ipopfix))
+}
+
 # dispfac override: NULL (leave the deck's 18000) unless the user set a different
 # positive number. Keeps build_config and the equivalent-R script in step.
 .sv_app_dispfac_opt <- function(x, deck_default = 18000) {

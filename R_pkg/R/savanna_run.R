@@ -470,6 +470,9 @@ savanna_harvest_run <- function(out_dir, scenario = "unnamed",
   # A-4: the effective posture, read from the deck the model read (after every
   # sv_prepare_run() step), beside the config-side PinningPosture in `extra`
   man <- c(man, unlist(.sv_posture_manifest(parm_dir)), extra)
+  # I-19 (notes/397): the known flaw a run with free elk falls under; a run with
+  # elk held has no such field
+  man <- c(man, KnownFlaws = .sv_elk_flaw(.sv_deck_ipopfix(parm_dir)))
   write.dcf(as.data.frame(as.list(man), stringsAsFactors = FALSE),
             file.path(run_dir, "MANIFEST.dcf"))
 

@@ -1073,6 +1073,11 @@ print.sv_config <- function(x, ...) {
 #' the four options disabled in A-9 (see `params` in [sv_config()] and
 #' `notes/144`); one of them stops the staging with an error naming the key.
 #'
+#' Last, the deck is checked as the model will read it (`notes/397`). A free herd
+#' that would start with no animals, because `ipopstatesv` 1 or 2 takes it from a
+#' saved state that holds no ages for it, stops the staging; free elk give a warning
+#' (known flaw KF-27), which is also kept with the run.
+#'
 #' @param config An [sv_config()] object.
 #' @param run_id Run-directory name (default `<scenario>_seed<seed>`).
 #' @param overwrite Overwrite an existing run directory (default `FALSE`:
@@ -1287,6 +1292,10 @@ sv_prepare_run <- function(config, run_id = NULL, overwrite = FALSE) {
   # 8. arbitrary input-file writers (climate, generated weather/pop/cull/rasters)
   for (w in config$writers) if (is.function(w)) w(run_parm)
 
+  # 9. I-19 (notes/397): on the deck as the model will read it, stop if a free
+  # herd would start with no animals; warn if elk are free (known flaw KF-27)
+  .sv_check_start(run_parm, record_dir = run_dir)
+
   invisible(list(run_dir = normalizePath(run_dir), parm = normalizePath(run_parm),
                  out = normalizePath(run_out), statesv = normalizePath(run_state),
                  exe = config$exe, run_id = basename(run_dir),
@@ -1450,6 +1459,12 @@ sv_prepare_run <- function(config, run_id = NULL, overwrite = FALSE) {
 #' Materialises an isolated run directory (see [sv_prepare_run()]) and launches
 #' the model from it, returning a result with the exit status, paths, and timing.
 #' With `tidy = TRUE` the run's outputs are loaded via [sv_load()] and attached.
+#'
+#' A run with free elk (`ipopfix` 0 for herd 3 or 4) gives a warning that says what
+#' not to conclude from it (known flaw KF-27); it is kept as `KnownFlaws` in the
+#' run's `MANIFEST.dcf`, or in `KNOWN_FLAWS.txt` beside a run that is not archived.
+#' A run whose free herds would start with no animals (`ipopstatesv` 1 or 2 with a
+#' saved state that holds no ages for them) is not started.
 #'
 #' @param config An [sv_config()] object.
 #' @param tidy If `TRUE`, load the outputs with [sv_load()] into `$data`.
@@ -1798,10 +1813,10 @@ sv_postprocess_run <- function(out_dir = "out", scenario = "manual",
   # postprocess => execute in short work dirs (then archive); else the readable
   # run-id dir as before. A-10: the arm runner stages each deck itself (to
   # check it before launch) and passes the sv_prepare_run() paths here.
-  paths <- paths %||% lapply(seq_len(n), function(i) sv_prepare_run(
+  paths <- paths %||% .sv_flaw_warnings(lapply(seq_len(n), function(i) sv_prepare_run(
     configs[[i]],
     run_id = if (postprocess) .sv_work_id(configs[[i]]$runs_dir) else NULL,
-    overwrite = if (postprocess) TRUE else overwrite))
+    overwrite = if (postprocess) TRUE else overwrite)))
   status <- rep(NA_integer_, n); elapsed <- rep(NA_real_, n)
   final <- vector("list", n); verdict <- vector("list", n)
   procs <- vector("list", n); started <- rep(NA_real_, n)

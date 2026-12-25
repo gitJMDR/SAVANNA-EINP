@@ -142,7 +142,8 @@
   cfg$seed <- seed
   cfg$runs_dir <- tempfile("cc_preflight")
   on.exit(unlink(cfg$runs_dir, recursive = TRUE, force = TRUE), add = TRUE)
-  paths <- sv_prepare_run(cfg, run_id = "member", overwrite = TRUE)
+  # a scratch staging, never run: the runs themselves give the known-flaw warning
+  paths <- .sv_flaw_warnings(sv_prepare_run(cfg, run_id = "member", overwrite = TRUE), keep = 0L)
   .sv_cc_verify(sv_posture(paths$parm), requested, sprintf("seed %s (staged)", seed))
 }
 
