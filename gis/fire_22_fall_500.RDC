@@ -2,14 +2,14 @@ file format : IDRISI Raster A.1
 file title  : 
 data type   : byte
 file type   : binary
-columns     : 119
-rows        : 229
+columns     : 23
+rows        : 45
 ref. system : us83tm12
 ref. units  : m
 unit dist.  : 1.0000000
 min. X      : 370716.0000000
-max. X      : 382616.0000000
-min. Y      : 5930443.0000000
+max. X      : 382216.0000000
+min. Y      : 5930843.0000000
 max. Y      : 5953343.0000000
 pos'n error : unknown
 resolution  : unknown
@@ -22,6 +22,5 @@ value error : unknown
 flag value  : none
 flag def'n  : none
 legend cats : 0
-lineage     : Created S64 (2026-07-29) by analysis/code/build_fire_rasters_2020_2024.R
-lineage     : rasterize(touches=FALSE) of EINP_Fires_1979_2024.shp features: 2022EI001 2022EI002
-lineage     : polygon area 104.11 ha; method reproduces fire_04/01_spring.rst byte-exactly
+lineage     : Created F-61 (2026-12-25) by analysis/code/build_fire_rasters_2020_2024.R
+lineage     : centre-pixel 5x5 contraction of fire_22_fall.rst (replicates Idrisi CONTRACT, 18/18 pairs)

@@ -48,7 +48,7 @@ idtanmask = 1           !/ 1-out to anmask.out monthly, 2-weekly
  iregionmap= 0                  ! flag to turn on calling of the veg diversity routine and outputs for regions          
  regionmap='     '              ! region map
  
-nfires=19                      ! Number of fires -1 if annual
+nfires=20                      ! Number of fires -1 if annual
 
  nfyear(1)=1983                 ! Year to start fires
  nfmnth(1)=5                    ! Month of fire
@@ -115,17 +115,21 @@ nfires=19                      ! Number of fires -1 if annual
  nfweek(16)=2                    ! Week of fire
  firefl(16)='fire_04_spring.rst '                  ! Fire map16
  nfyear(17)=2022                ! Year to start fires
- nfmnth(17)=7                   ! Month of fire
- nfweek(17)=2                   ! Week of fire
- firefl(17)='fire_22_summer.rst '   ! S64: 2022-07-13 summer: Shirley Lake + escape, 104 ha, very dry year
- nfyear(18)=2023                ! Year to start fires
- nfmnth(18)=5                   ! Month of fire
- nfweek(18)=2                   ! Week of fire
- firefl(18)='fire_23_spring.rst '   ! S64: 2023 spring: Shirley Lake 1+2, 9.5 ha
- nfyear(19)=2024                ! Year to start fires
+ nfmnth(17)=4                   ! Month of fire
+ nfweek(17)=4                   ! Week of fire
+ firefl(17)='fire_22_spring.rst '   ! F-61 (A350): 23 Apr to 6 May 2022, Shirley Lake north shore + Oster Lake, 12.5 ha
+ nfyear(18)=2022                ! Year to start fires
+ nfmnth(18)=10                  ! Month of fire
+ nfweek(18)=3                   ! Week of fire
+ firefl(18)='fire_22_fall.rst '     ! F-61 (A350): perimeters of 19 and 20 Oct 2022, Shirley Lake central unit (escape), 91.6 ha
+ nfyear(19)=2023                ! Year to start fires
  nfmnth(19)=5                   ! Month of fire
  nfweek(19)=2                   ! Week of fire
- firefl(19)='fire_24_spring.rst '   ! S64: 2024 spring: Oster/S Curve/Paul/NW Oster, 179 ha
+ firefl(19)='fire_23_spring.rst '   ! S64: 2023 spring: Shirley Lake 1+2, 9.5 ha
+ nfyear(20)=2024                ! Year to start fires
+ nfmnth(20)=5                   ! Month of fire
+ nfweek(20)=2                   ! Week of fire
+ firefl(20)='fire_24_spring.rst '   ! S64: 2024 spring: Oster/S Curve/Paul/NW Oster, 179 ha
  /
 
 
