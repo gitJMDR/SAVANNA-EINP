@@ -25,20 +25,28 @@ ns <- asNamespace("SAVANNA")
 # Herd names for the per-herd controls (fall back to indices on any error).
 .herd_names <- tryCatch(ns$sv_herds()$name, error = function(e) paste0("herd", 1:10))
 
-# FALLBACK calibrated burden defaults (notes/27), used only if the project deck has
-# no burden.prm -- the "Load from deck" button reads the deck's burden.prm first.
-# Elk per-herd fluke/bear/density proxy (rN 0.10 / rS 0.04, §6) + moose (North giant-
-# liver-fluke 0.16 from 2004, South forage stand-in 0.05, §9). Herds 3/4=N/S elk,7/8=moose.
-.burden_defaults <- list(
-  ns$sv_burden(3L, 1980L, 2025L, month = 6L, mort_rate = 0.10),   # NorthElk
-  ns$sv_burden(4L, 1980L, 2025L, month = 6L, mort_rate = 0.04),   # SouthElk
-  ns$sv_burden(7L, 2004L, 2025L, month = 6L, mort_rate = 0.16),   # NorthMoose fluke
-  ns$sv_burden(8L, 1980L, 2025L, month = 6L, mort_rate = 0.05))   # SouthMoose (0.04->0.05 S32, notes/29)
+# I-6 (notes/363): the Build-run tab opens on the values of the project's own deck
+.first_deck <- ns$.sv_app_deck(.app_settings$parm_dir)
+.grid_choices <- function(deck) {
+  x <- stats::setNames(c("deck", "500", "100"),
+                       c(sprintf("As in the deck (%s)", if (is.na(deck$resolution)) "grid not known" else paste(deck$resolution, "m")),
+                         "500 m (fast)", "100 m"))
+  x[! x %in% as.character(deck$resolution)]
+}
+.free_herds <- function(deck) as.character(which(deck$ipopfix == 0L))
+.deck_years <- function(deck) if (is.null(deck$horizon)) NA else round(deck$horizon / 12, 2)
+.on_off     <- function(x) if (isTRUE(x)) "on" else "off"
+# the choice for an engine whose list on the tab is empty
+.empty_choice <- function(id, what, engine)
+  radioButtons(id, "With nothing set here",
+               stats::setNames(c("deck", "off"), c(sprintf("leave the deck's own %s (%s)", what, .on_off(.first_deck$on[[engine]])),
+                                                   sprintf("run without %s", what))))
 
 # ---- UI ---------------------------------------------------------------------
 ui <- bslib::page_navbar(
   title = "SAVANNA",
   id = "nav",
+  fillable = FALSE,                     # I-6: pages scroll; cards used to be squeezed out of sight in a small window
   theme = bslib::bs_theme(version = 5),
   header = list(
     tags$head(tags$style(HTML(paste0(
@@ -49,6 +57,8 @@ ui <- bslib::page_navbar(
     " .tab-content>.tab-pane:not(.active){display:none!important;}",
     " .sv-posture{padding:2px 14px;font-weight:600;color:#198754;}",
     " .sv-posture.sv-past-census{color:#b02a37;}")))),
+    # the banner tells of the run being set up; a finished run's own facts stand
+    # above its results on the Outputs tab (I-6)
     # v7 W0 0.12: the pinning posture banner -- which herds are dynamic vs
     # pinned (replayed fixed input), flagged when the horizon passes the census.
     shiny::uiOutput("posture_banner")),
@@ -83,40 +93,44 @@ ui <- bslib::page_navbar(
         width = 360, title = "Run configuration",
         textInput("scenario", "Scenario label", value = "baseline"),
         radioButtons("resolution", "Resolution",
-                     choices = c("500 m (fast)" = "500",
-                                 "100 m (accurate)" = "100"),
-                     selected = "500"),
+                     choices = .grid_choices(.first_deck),
+                     selected = ns$.sv_app_opens_on(.first_deck)),
         checkboxInput("spinup", "Warm start from spin-up state", TRUE),
         uiOutput("start_year_ui"),
-        numericInput("horizon", "Horizon (years)", value = 20, min = 1, step = 1),
+        numericInput("horizon", "Horizon (years)", value = .deck_years(.first_deck), min = 1, step = 1),
         checkboxGroupInput("simulate", "Simulate population dynamics for",
                            choiceNames = .herd_names,
-                           choiceValues = seq_along(.herd_names)),
+                           choiceValues = seq_along(.herd_names),
+                           selected = .free_herds(.first_deck)),
         div(class = "mb-2",
             actionLink("sim_all", "Select all"), " / ",
             actionLink("sim_none", "Clear")),
-        helpText("Unchecked herds are pinned to input data (ipopfix = 1). ",
+        helpText("The boxes open as the deck has them. An unchecked herd is held at the ",
+                 "counts in the population file (ipopfix = 1). ",
                  tags$strong("Simulate (check) any herd you apply a management ",
                  "action to"), " — removals are ignored on a pinned herd."),
         radioButtons("ipopstatesv", "Start herds from",
                      choices = c("Population input files" = "0",
                                  "Warm-start state: numbers + age/sex" = "1",
                                  "Warm-start state: age/sex structure only" = "2"),
-                     selected = "0"),
+                     selected = as.character(.first_deck$ipopstatesv)),
         helpText("Applies only with a warm start. The state file stores each ",
                  "herd's numbers + age/sex structure; the default reads starting ",
                  "numbers from the population input files instead."),
         uiOutput("start_notes"),
-        checkboxInput("block_out", "Per-block (North/South) outputs", FALSE),
+        checkboxInput("block_out", "Per-block (North/South) outputs", .first_deck$blocks),
         helpText("Adds a 'block' column (North/South/all) to the veg/system ",
                  "outputs, using the deck's N/S masks at the run resolution."),
-        checkboxInput("encroach_on", "Aspen encroachment engine (iencroach)", TRUE),
-        numericInput("dispfac", "Encroachment rate (dispfac)", value = 18000,
+        checkboxInput("encroach_on", "Aspen spreads into open ground (iencroach)", .first_deck$encroach),
+        numericInput("dispfac", "Rate of that spread (dispfac)", value = .first_deck$dispfac,
                      min = 0, step = 1000),
-        helpText("The aspen clonal-spread engine (D-53). On by default; uncheck ",
-                 "to restore the legacy no-dispersal behaviour. dispfac tunes the ",
-                 "spread rate (deck default 18000 = ~3.4 pp woody cover/decade)."),
-        actionButton("build", "Build / update config", class = "btn-primary")),
+        helpText("New aspen stems from the roots of stands next to open ground. ",
+                 "It is part of the park's setup: leave it on, unless the run is meant to ",
+                 "show what the spread does. The deck's 18000 was set to add about 3.4 ",
+                 "percentage points of woody cover a decade; a higher rate spreads faster."),
+        actionButton("build", "Build / update config", class = "btn-primary"),
+        helpText("Checks the run and shows its warnings. Launch does this by itself.")),
+      uiOutput("deck_note"),
       bslib::card(
         bslib::card_header("Config"),
         verbatimTextOutput("config_print")),
@@ -142,7 +156,7 @@ ui <- bslib::page_navbar(
                      min = 1, step = 1),
         selectInput("act_method", "Method",
                     c("to_size (remove to a target)" = "to_size",
-                      "rate (remove a fraction)" = "rate",
+                      "rate (remove a share: 0.2 is 20 %)" = "rate",
                       "fixed_number (remove a fixed count)" = "fixed_number"),
                     selected = "to_size"),
         numericInput("act_value", "Value (target / rate / number)", value = 400,
@@ -176,6 +190,7 @@ ui <- bslib::page_navbar(
         actionButton("max_add", "Set ceiling", class = "btn-sm"),
         actionButton("max_clear", "Clear ceilings", class = "btn-outline-danger btn-sm"),
         hr(),
+        .empty_choice("mgmt_empty", "management removals", "mgmt"),
         actionButton("mgmt_apply", "Apply to config", class = "btn-success")),
       bslib::card(
         bslib::card_header("Actions"),
@@ -187,10 +202,15 @@ ui <- bslib::page_navbar(
         bslib::card_header("Rendered mgmt_actions.prm"),
         verbatimTextOutput("mgmt_preview")),
       bslib::card(
+        bslib::card_header("The deck's own removals"),
+        helpText("Your list takes the place of all of these, for every herd. Removals of a herd that is held do nothing."),
+        uiOutput("mgmt_deck")),
+      bslib::card(
         class = "text-muted",
         "Advanced fields (state triggers, observed replay, area masks,",
         "transfers) are available from the sv_mgmt_action() API. ",
-        "Applying actions turns the management-action engine on (imgmt = 1).")
+        "Actions listed here take the place of the deck's own list; with none ",
+        "listed, the deck's own removals run unless you switch them off.")
     )),
 
   # ---- Fire ----
@@ -257,8 +277,8 @@ ui <- bslib::page_navbar(
         class = "text-muted",
         "Applying turns on the prescribed-fire action engine (ifiremgmt = 1) and ",
         "switches the fire-effects model to computed behaviour (ifiremod = 4, ",
-        "Rothermel/Byram/Van Wagner). Per-action burn-day fire-weather and ",
-        "program-wide caps are available from the sv_fire_action() API.")
+        "Rothermel/Byram/Van Wagner). Leave the ",
+        "burn-day weather and the caps blank to use none.")
     )),
 
   # ---- Burden: un-modeled mortality / fecundity (disease/parasite/predation) ----
@@ -291,6 +311,7 @@ ui <- bslib::page_navbar(
         actionButton("bd_defaults", "Load from deck (burden.prm)",
                      class = "btn-outline-secondary btn-sm"),
         hr(),
+        .empty_choice("bd_empty", "burden", "burden"),
         actionButton("bd_apply", "Apply to config", class = "btn-success")),
       bslib::card(
         bslib::card_header("Burden entries"),
@@ -300,11 +321,11 @@ ui <- bslib::page_navbar(
         verbatimTextOutput("bd_preview")),
       bslib::card(
         class = "text-muted",
-        "Applying turns on the burden engine (iburden = 1). \"Load from deck\" reads ",
-        "the project's burden.prm (the single source of truth -- edit that file and ",
-        "re-load to see the change). The committed deck ships: NorthElk 10%/yr + ",
-        "SouthElk 4%/yr (fluke/bear/density proxy, notes/27 §6); NorthMoose 16%/yr ",
-        "from 2004 (giant liver fluke); SouthMoose 5%/yr (forage stand-in, §9).")
+        "Entries listed here take the place of the deck's own when applied. \"Load ",
+        "from deck\" copies the deck's own entries into the list, to change them."),
+      bslib::card(
+        bslib::card_header("The deck's own entries (burden.prm)"),
+        uiOutput("bd_deck"))
     )),
 
   # ---- Predator: wolf + black-bear engine (counterfactual / diagnostic) ----
@@ -313,14 +334,12 @@ ui <- bslib::page_navbar(
     bslib::layout_sidebar(
       sidebar = bslib::sidebar(
         width = 360, title = "Wolf + black-bear engine",
-        helpText("Elk Island is FENCED and the herds are culled BECAUSE predation ",
-                 "is insufficient — so predators are a scenario / what-if, not part ",
-                 "of the canonical deck. Enable to run a wolf-reintroduction ",
-                 "counterfactual, or to report the calf-predation pressure of the ",
-                 "resident black bears. Predators only remove DYNAMIC prey ",
-                 "(ipopfix = 0); with the default all-pinned deck they report kills ",
-                 "but change no herd trajectory."),
-        checkboxInput("pd_enable", "Enable predator engine (ipredmodl = 1)",
+        helpText("Wolves and black bears kill free herds only (ipopfix = 0); of a held ",
+                 "herd they report kills and change nothing. The park is fenced and its ",
+                 "herds are kept down by removals, so other predator numbers than the ",
+                 "deck's are a what-if."),
+        .empty_choice("pd_empty", "predators", "predator"),
+        checkboxInput("pd_enable", "Set predator numbers here, in place of the deck's",
                       value = FALSE),
         bslib::layout_columns(
           col_widths = c(6, 6),
@@ -332,17 +351,20 @@ ui <- bslib::page_navbar(
                  "wrong regulator. To represent the increasing EINP bear population, use ",
                  "a rising predpop.dat trajectory (sv_write_predpop) — see guide 5.10.")),
         actionButton("pd_apply", "Apply to config", class = "btn-success"),
-        actionButton("pd_clear", "Disable", class = "btn-outline-danger btn-sm")),
+        actionButton("pd_clear", "Clear what is set here", class = "btn-outline-danger btn-sm")),
       bslib::card(
         bslib::card_header("Predator setup"),
         verbatimTextOutput("pd_preview")),
       bslib::card(
         class = "text-muted",
-        "Applying turns on the engine (ipredmodl = 1) with the shipped ",
+        "Numbers set here run the engine (ipredmodl = 1) with the shipped ",
         "parameterization (pred.prm: wolf + black bear; prey bison/elk/deer/moose). ",
         "Wolf can be prescribed (fixed count) or dynamic (numerical response). Bears ",
         "are always prescribed. After a run, sv_read_predator() tidies predator.out ",
-        "(numbers + per-prey kills). Meaningful regulation needs dynamic prey.")
+        "(numbers + per-prey kills)."),
+      bslib::card(
+        bslib::card_header("The deck's own numbers (predpop.dat)"),
+        uiOutput("pd_deck"))
     )),
 
   # ---- Weather: ClimateNA observed weather + SSP climate setup ----
@@ -558,6 +580,7 @@ ui <- bslib::page_navbar(
         helpText("Builds GeoTIFFs (geotiff/) for all selected runs, for the ",
                  "Maps tab and sv_geotiff_* analysis."),
         downloadButton("map_png", "Download map (PNG)", class = "btn-sm")),
+      uiOutput("out_facts"),
       bslib::navset_card_tab(
         bslib::nav_panel("Time series", plotOutput("out_plot", height = "460px")),
         bslib::nav_panel("Summary table", tableOutput("out_summary")),
@@ -663,7 +686,8 @@ server <- function(input, output, session) {
     pop_spec = NULL, weather_spec = NULL,
     chat_history = NULL, chat_corpus = NULL,
     pending = list(), active = list(), finished = list(),
-    active_run = FALSE, workers = 1L, overwrite = FALSE, last_out = NULL)
+    active_run = FALSE, workers = 1L, overwrite = FALSE, last_out = NULL,
+    stored = 0L)                      # counts runs stored over one already read
 
   # Active weather/population input specs (each yields a writer + script code).
   gather_specs <- function() {
@@ -675,9 +699,32 @@ server <- function(input, output, session) {
 
   settings <- reactive({
     input$reload
-    s <- ns$.sv_app_settings(project = input$project_dir)  # runs/ cascades from it
+    s <- ns$.sv_app_settings_for(.app_settings, input$project_dir)   # keeps what sv_app() was given
     ns$.sv_save_last_project(s$project)   # remember a valid root for next launch
     s
+  })
+
+  # I-6: the deck's own values, and the widgets set to them when another deck is
+  # opened (or this one was edited and reloaded)
+  deck <- reactive(ns$.sv_app_deck(settings()$parm_dir))
+  shown_deck <- .first_deck
+  observeEvent(deck(), {
+    d <- deck()
+    # not while a folder's name is being typed
+    if (identical(d, shown_deck) || ! file.exists(file.path(settings()$parm_dir, "simcon.prm"))) return()
+    shown_deck <<- d
+    updateRadioButtons(session, "resolution", choices = .grid_choices(d), selected = ns$.sv_app_opens_on(d))
+    updateNumericInput(session, "horizon", value = .deck_years(d))
+    if (! is.null(d$start_year)) updateNumericInput(session, "start_year", value = d$start_year)
+    updateCheckboxGroupInput(session, "simulate", selected = .free_herds(d))
+    updateRadioButtons(session, "ipopstatesv", selected = as.character(d$ipopstatesv))
+    updateCheckboxInput(session, "block_out", value = d$blocks)
+    updateCheckboxInput(session, "encroach_on", value = d$encroach)
+    updateNumericInput(session, "dispfac", value = d$dispfac)
+    for (e in list(c("mgmt_empty", "management removals", "mgmt"), c("bd_empty", "burden", "burden"), c("pd_empty", "predators", "predator")))
+      updateRadioButtons(session, e[1], selected = "deck", choices = stats::setNames(
+        c("deck", "off"), c(sprintf("leave the deck's own %s (%s)", e[2], .on_off(d$on[[e[3]]])), sprintf("run without %s", e[2]))))
+    showNotification("The Build run tab now shows the values of this deck.", type = "message", duration = 5)
   })
 
   # ---- Project tab ----
@@ -686,7 +733,11 @@ server <- function(input, output, session) {
     p$exists <- ifelse(p$exists, "yes", "MISSING")
     p
   })
-  output$herds <- renderTable(ns$sv_herds())
+  output$herds <- renderTable({
+    h <- ns$sv_herds(); own <- deck()$ipopfix
+    data.frame(herd = h$herd, name = h$name, species = h$species,
+               `in this deck` = if (is.null(own)) "not known" else ifelse(own[h$herd] %in% 0L, "free", "held"), check.names = FALSE)
+  })
   output$simcon <- renderTable(ns$.sv_app_simcon_summary(settings()$parm_dir))
   output$deck <- renderTable({
     s <- settings()
@@ -709,51 +760,40 @@ server <- function(input, output, session) {
     updateCheckboxGroupInput(session, "simulate", selected = character(0))
   })
 
-  # Collect the flat UI values; ipopfix only when a herd is set to simulate;
+  # Collect the flat UI values, NULL where a widget still shows the deck's own;
   # mgmt actions and a climate writer are folded in from the authoring tabs.
   collect_values <- function() {
-    sim <- as.integer(input$simulate)
-    ipopfix <- NULL
-    if (length(sim)) {
-      ipopfix <- rep(1L, length(.herd_names))
-      ipopfix[sim] <- 0L
-    }
     writers <- list()
     if (!is.null(rv$climate))
       writers <- c(writers, list(ns$.sv_app_climate_writer(
         rv$climate$precip_mult, rv$climate$tmin_delta, rv$climate$tmax_delta)))
     for (sp in gather_specs())
       writers <- c(writers, list(ns$.sv_app_writer_from_spec(sp)))
-    list(
-      scenario = input$scenario,
-      resolution = if (nzchar(input$resolution)) as.integer(input$resolution) else NULL,
-      start_year = input$start_year, seed = input$single_seed,
-      random_weather = input$random_weather, spinup = input$spinup,
-      # Horizon is entered in years; the model/config want months.
-      horizon = if (isTRUE(is.finite(input$horizon))) input$horizon * 12L else NA,
-      blocks = isTRUE(input$block_out),
-      encroach = isTRUE(input$encroach_on),
-      dispfac = input$dispfac,
-      ipopfix = ipopfix,
-      ipopstatesv = input$ipopstatesv,
-      mgmt = if (length(rv$mgmt)) rv$mgmt else NULL,
-      mgmt_max = if (length(rv$mgmt_max)) rv$mgmt_max else NULL,
-      fire = if (length(rv$fire)) rv$fire else NULL,
-      burden = if (length(rv$burden)) rv$burden else NULL,
-      predator = rv$predator,
-      writers = writers)
+    empty <- c(mgmt = input$mgmt_empty, burden = input$bd_empty, predator = input$pd_empty)
+    c(ns$.sv_app_from_widgets(list(
+        scenario = input$scenario, seed = input$single_seed, resolution = input$resolution,
+        start_year = input$start_year, years = input$horizon,
+        random_weather = input$random_weather, spinup = input$spinup,
+        simulate = input$simulate, n_herds = length(.herd_names), ipopstatesv = input$ipopstatesv,
+        blocks = input$block_out, encroach = input$encroach_on, dispfac = input$dispfac), deck()),
+      list(mgmt = if (length(rv$mgmt)) rv$mgmt,
+           mgmt_max = if (length(rv$mgmt_max)) rv$mgmt_max,
+           fire = if (length(rv$fire)) rv$fire,
+           burden = if (length(rv$burden)) rv$burden,
+           predator = rv$predator,
+           off = names(empty)[empty == "off"],
+           writers = writers))
   }
 
   # Single config-assembly path, shared by the Build / Management / Inputs tabs.
   rebuild_config <- function(notify = TRUE) {
     vals <- collect_values()
-    cfg <- tryCatch(ns$.sv_app_build_config(settings(), vals),
-                    error = function(e) {
-                      showNotification(paste("Config error:",
-                                             conditionMessage(e)),
-                                       type = "error", duration = 8)
-                      NULL
-                    })
+    got  <- ns$.sv_app_catch(ns$.sv_app_build_config(settings(), vals))
+    cfg  <- got$value
+    if (! is.null(got$error)) showNotification(paste("Config error:", got$error), type = "error", duration = NULL)
+    # I-6: these used to reach the R console only
+    idle <- if (! is.null(cfg)) ns$.sv_app_idle_removals(vals$mgmt, cfg$posture$ipopfix)
+    for (w in c(got$warnings, idle)) showNotification(w, type = "warning", duration = 20)
     rv$values <- vals
     rv$config <- cfg
     if (notify && !is.null(cfg))
@@ -762,14 +802,30 @@ server <- function(input, output, session) {
   }
 
   observeEvent(input$build, rebuild_config())
+  # I-6: what the tabs describe at this moment; the banner, the Config and script
+  # panels and the summary beside Launch used to wait for the Build button
+  live <- reactive(ns$.sv_app_catch(ns$.sv_app_build_config(settings(), collect_values())))
+
+  # I-6: the deck, or how the choices leave it
+  output$deck_note <- renderUI({
+    vals <- collect_values(); d <- deck()
+    left <- ns$.sv_app_departures(vals, d)
+    lines <- vapply(c("mgmt", "burden", "predator", "fire"), ns$.sv_app_engine_says, character(1), values = vals, deck = d)
+    shiny::tags$div(class = paste("alert", if (length(left)) "alert-info" else "alert-success"),
+      tags$b(if (length(left)) "This run differs from the deck in:" else "This run is the deck as it stands."),
+      if (length(left)) tags$ul(lapply(left, tags$li)),
+      tags$small(lapply(unname(lines), tags$div)))
+  })
 
   # I-19 (notes/397): under the choice of start herds, what the run would say: that a
   # free herd would start with no animals (it is then not launched), or that elk are free
   output$start_notes <- renderUI({
-    notes <- ns$.sv_app_start_notes(settings(), collect_values())
+    notes  <- ns$.sv_app_start_notes(settings(), collect_values())
+    limits <- ns$.sv_app_free_limits(settings(), collect_values())
     shiny::tagList(
       if (! is.null(notes$stop)) shiny::tags$div(class = "alert alert-danger", notes$stop),
-      if (! is.null(notes$flaw)) shiny::tags$div(class = "alert alert-warning", notes$flaw))
+      if (! is.null(notes$flaw)) shiny::tags$div(class = "alert alert-warning", notes$flaw),
+      if (length(limits)) shiny::tags$div(class = "small text-muted", lapply(limits, shiny::tags$p)))
   })
 
   # Populate the ensemble seeds field with N random 4-digit seeds (1000-9999;
@@ -782,30 +838,30 @@ server <- function(input, output, session) {
   })
 
   output$config_print <- renderPrint({
-    if (is.null(rv$config)) cat("Click “Build / update config” to assemble the run.")
-    else print(rv$config)
+    if (is.null(live()$value)) cat("This run cannot be made:", live()$error)
+    else print(live()$value)
   })
 
   # v7 W0 0.12: the pinning posture banner (same string as the run print method
   # and MANIFEST.dcf), flagged red when the horizon runs past the observed census
   # -- pinned herds past it are a fixed input, not a projection.
   output$posture_banner <- renderUI({
-    cfg <- rv$config
+    cfg <- live()$value
     if (is.null(cfg) || is.null(cfg$posture)) return(NULL)
     past <- tryCatch(isTRUE(cfg$posture$end_year > ns$.SV_CENSUS_END),
                      error = function(e) FALSE)
     if (past)
       shiny::tags$div(class = "sv-posture sv-past-census",
-        sprintf("%s -- horizon past the %d census: pinned herds are a fixed input, NOT a projection.",
+        sprintf("Being set up: %s -- horizon past the %d census: pinned herds are a fixed input, NOT a projection.",
                 cfg$posture$label, ns$.SV_CENSUS_END))
     else
-      shiny::tags$div(class = "sv-posture", cfg$posture$label)
+      shiny::tags$div(class = "sv-posture", paste("Being set up:", cfg$posture$label))
   })
 
   # The "equivalent R" text -- shown in the Build-run tab AND saved verbatim as
   # each run's config/reproduce.R, so the two are identical.
   build_script <- function() {
-    vals <- rv$values %||% collect_values()
+    vals <- collect_values()
     seeds <- if (identical(input$run_mode, "ensemble"))
       .parse_seeds(input$ens_seeds) else NULL
     base <- ns$.sv_app_script(settings(), vals, tidy = TRUE, ensemble_seeds = seeds,
@@ -864,6 +920,10 @@ server <- function(input, output, session) {
     if (!length(fields$herds)) {
       showNotification("Pick at least one herd.", type = "warning"); return()
     }
+    if (isTRUE(fields$rate > 1)) {
+      showNotification("Not added: a rate is a share of the herd, between 0 and 1. Write 0.2 for 20 %.", type = "warning", duration = 8)
+      return()
+    }
     a <- tryCatch(do.call(ns$sv_mgmt_action, fields),
                   error = function(e) {
                     showNotification(conditionMessage(e), type = "error",
@@ -873,6 +933,11 @@ server <- function(input, output, session) {
     showNotification(sprintf("Added action '%s'.", a$name), type = "message",
                      duration = 3)
   })
+
+  # the box starts with a number of animals, which is no rate
+  observeEvent(input$act_method, {
+    if (identical(input$act_method, "rate") && isTRUE(input$act_value > 1)) updateNumericInput(session, "act_value", value = 0.1)
+  }, ignoreInit = TRUE)
 
   observeEvent(input$act_clear, {
     rv$mgmt <- list()
@@ -920,17 +985,17 @@ server <- function(input, output, session) {
   observeEvent(input$mgmt_apply, {
     rebuild_config()
     showNotification(
-      if (length(rv$mgmt))
-        "Applied: management engine ON (imgmt = 1)."
-      else "Applied: no actions (management engine off).",
+      ns$.sv_app_engine_says("mgmt", rv$values, deck()),
       type = "message", duration = 4)
   })
+
+  output$mgmt_deck <- renderUI(.lines(c(paste0("Switched ", .on_off(deck()$on[["mgmt"]]), " in this deck."), ns$.sv_app_deck_removals(settings()$parm_dir))))
 
   output$mgmt_table <- renderTable({
     if (!length(rv$mgmt)) return(data.frame(action = "(no actions yet)"))
     do.call(rbind, lapply(rv$mgmt, function(a) data.frame(
       action = a$name,
-      herds = paste(a$herds, collapse = " "),
+      herds = paste(.herd_names[a$herds], collapse = ", "),
       months = paste(a$months, collapse = " "),
       cadence = a$cadence %||% 1L,
       years = sprintf("%s-%s", a$year_start %||% "start", a$year_end %||% "end"),
@@ -983,16 +1048,14 @@ server <- function(input, output, session) {
         return()
       }
     }
-    rv$burden <- .burden_defaults
-    showNotification("No burden.prm in the deck — loaded the built-in defaults.",
-                     type = "message", duration = 4)
+    showNotification("The deck lists no burden (burden.prm): nothing to load.",
+                     type = "warning", duration = 6)
   })
 
   observeEvent(input$bd_apply, {
     rebuild_config()
     showNotification(
-      if (length(rv$burden)) "Applied: burden engine ON (iburden = 1)."
-      else "Applied: no burden entries (engine off).",
+      ns$.sv_app_engine_says("burden", rv$values, deck()),
       type = "message", duration = 4)
   })
 
@@ -1012,28 +1075,28 @@ server <- function(input, output, session) {
 
   # ---- Predator tab ----
   observeEvent(input$pd_apply, {
-    if (!isTRUE(input$pd_enable)) {
-      rv$predator <- NULL
-      showNotification("Predator engine off (ipredmodl = 0).", type = "message",
-                       duration = 3)
-      return(invisible())
-    }
-    rv$predator <- ns$sv_predator(
+    rv$predator <- if (isTRUE(input$pd_enable)) ns$sv_predator(
       wolves = input$pd_wolves %||% 5, bears = input$pd_bears %||% 50,
       wolf_dynamic = isTRUE(input$pd_wolf_dyn), bear_dynamic = FALSE)
-    showNotification("Applied: predator engine ON (ipredmodl = 1).", type = "message",
-                     duration = 3)
+    rebuild_config()
+    showNotification(ns$.sv_app_engine_says("predator", rv$values, deck()), type = "message", duration = 4)
   })
 
   observeEvent(input$pd_clear, {
     rv$predator <- NULL
     updateCheckboxInput(session, "pd_enable", value = FALSE)
-    showNotification("Predator engine disabled.", type = "message", duration = 3)
+    rebuild_config()
+    showNotification(ns$.sv_app_engine_says("predator", rv$values, deck()), type = "message", duration = 4)
   })
 
+  .lines <- function(x) tagList(lapply(x, tags$div))
+  output$bd_deck <- renderUI(tagList(tags$div(sprintf("Switched %s in this deck.", .on_off(deck()$on[["burden"]]))),
+                                     .lines(ns$.sv_app_deck_burden(settings()$parm_dir))))
+  output$pd_deck <- renderUI(tagList(tags$div(sprintf("Switched %s in this deck.", .on_off(deck()$on[["predator"]]))),
+                                     .lines(ns$.sv_app_deck_predators(settings()$parm_dir))))
   output$pd_preview <- renderText({
     p <- rv$predator
-    if (is.null(p)) return("(engine OFF — enable + Apply to turn on ipredmodl = 1)")
+    if (is.null(p)) return(ns$.sv_app_engine_says("predator", collect_values(), deck()))
     sprintf(paste0("ipredmodl = 1\n",
                    "wolves = %g (%s)\n", "bears  = %g (prescribed)\n\n",
                    "Bears are always prescribed. For a changing bear population, apply\n",
@@ -1101,9 +1164,7 @@ server <- function(input, output, session) {
   observeEvent(input$fire_apply, {
     rebuild_config()
     showNotification(
-      if (length(rv$fire))
-        "Applied: prescribed-fire engine ON (ifiremgmt = 1, ifiremod = 4)."
-      else "Applied: no fire actions (engine off).",
+      ns$.sv_app_engine_says("fire", rv$values, deck()),
       type = "message", duration = 4)
   })
 
@@ -1169,7 +1230,14 @@ server <- function(input, output, session) {
   # The Weather-tab script shows only the ClimateNA download + SSP-ensemble code;
   # it references the `config` built on the Build-run tab (no config block here, so
   # editing weather options no longer re-renders / blocks the Build-run script).
-  output$cna_script <- renderText(ns$.sv_app_climatena_script(cna_values()))
+  output$cna_script <- renderText({
+    v <- cna_values()
+    if (! v$climate_change && ! v$use_historic) if (isTRUE(input$random_weather)) "This run draws its weather years at random from the deck's own record. The script is on the Build run tab."
+      else "Off: this run uses the deck's own weather. Tick one of the boxes to set up other weather."
+    else if (v$climate_change && isTRUE(v$year1 < v$year0)) .short_run(v)
+    else ns$.sv_app_climatena_script(v)
+  })
+  .short_run <- function(v) sprintf("The run ends in %d, before the future weather begins (%d). Make the run longer on the Build run tab, or the crossover earlier.", as.integer(v$year1), as.integer(v$year0))
   output$cna_dl_status <- renderText(cna_msg())
 
   observeEvent(input$cna_download, {
@@ -1237,6 +1305,10 @@ server <- function(input, output, session) {
   # Apply the climate/SSP setup to the run config (used by Run & monitor, SSP mode).
   observeEvent(input$cna_apply, {
     v <- cna_values()
+    if (! v$climate_change && ! v$use_historic) {
+      showNotification("Nothing to apply: neither climate change nor ClimateNA weather is ticked. Random weather counts as soon as it is ticked.", type = "message", duration = 8)
+      return()
+    }
     csv <- cna_data()
     if (is.null(csv)) {
       cand <- ns$.sv_app_climatena_csv_path(settings(), v)
@@ -1275,6 +1347,7 @@ server <- function(input, output, session) {
       cna, baseline = if (hist) "historic_year" else "historic_normal")
     ssps <- intersect(v$ssps %||% unique(deltas$scenario), unique(deltas$scenario))
     if (!length(ssps)) stop("No SSP scenarios in the downloaded ClimateNA data.")
+    if (isTRUE(v$year1 < v$year0)) stop(.short_run(v))
     years <- as.integer(v$year0):as.integer(v$year1)
     if (hist) {
       h <- cna[cna$kind == "historic_year" &
@@ -1487,13 +1560,11 @@ server <- function(input, output, session) {
 
   # ---- Run & monitor tab ----
   output$run_cfg_summary <- renderUI({
-    if (is.null(rv$config))
-      return(div(class = "text-warning",
-                 "Build a config in the Build-run tab first."))
-    c <- rv$config
+    c <- live()$value
+    if (is.null(c)) return(div(class = "text-danger", paste("This run cannot be made:", live()$error)))
     tags$small(HTML(sprintf(
       "<b>scenario</b> %s<br><b>resolution</b> %s<br><b>horizon</b> %s<br><b>spin-up</b> %s",
-      c$scenario, c$resolution %||% "(deck)", c$horizon %||% "(deck)", c$spinup)))
+      c$scenario, paste(c$resolution %||% deck()$resolution, "m"), sprintf("%s months", c$horizon %||% deck()$horizon), if (isTRUE(c$spinup)) "yes" else "no")))
   })
 
   # Assemble the list of configs to launch from the current config + mode.
@@ -1509,18 +1580,29 @@ server <- function(input, output, session) {
   }
 
   observeEvent(input$launch, {
-    if (is.null(rv$config)) {
-      showNotification("Build a config first (Build-run tab).",
-                       type = "warning"); return()
-    }
     if (isTRUE(rv$active_run)) {
       showNotification("A run is already in progress.", type = "warning")
       return()
     }
+    # I-6: a seed or a choice made after the last Build used to be ignored. What
+    # the tabs show is what runs (writers are functions and are not compared)
+    before <- rv$values
+    if (is.null(rebuild_config(notify = FALSE))) return()
+    plain  <- function(v) v[names(v) != "writers"]
+    if (! is.null(before) && ! identical(plain(before), plain(rv$values)))
+      showNotification("Settings changed since the last Build: this launch uses what the tabs show now.", type = "message", duration = 8)
     cfgs <- tryCatch(launch_configs(), error = function(e) {
       showNotification(conditionMessage(e), type = "error", duration = 8); NULL
     })
     if (is.null(cfgs)) return()
+    # a run is kept under its label and seed: two of one name would share a folder
+    twice <- vapply(cfgs, ns$.sv_app_runid, "")
+    twice <- unique(twice[duplicated(twice)])
+    if (length(twice)) {
+      showNotification(sprintf("Not launched: more than one run would be called %s. Give each seed once.", paste(twice, collapse = ", ")),
+                       type = "error", duration = NULL)
+      return()
+    }
     # I-19: the same words before a run as under the choice on the Build-run tab
     notes <- ns$.sv_app_start_notes(settings(), rv$values)
     if (! is.null(notes$flaw)) showNotification(notes$flaw, type = "warning", duration = NULL)
@@ -1541,8 +1623,15 @@ server <- function(input, output, session) {
   })
 
   observeEvent(input$cancel, {
-    for (h in rv$active) tryCatch(if (h$proc$is_alive()) h$proc$kill(),
-                                  error = function(e) NULL)
+    gone <- rv$finished
+    for (h in rv$active) {
+      tryCatch(if (h$proc$is_alive()) h$proc$kill(), error = function(e) NULL)
+      gone <- ns$.sv_app_keep_row(gone, h$run_id, ns$.sv_app_unfinished(
+        "cancelled", paste("stopped by you; its unfinished files are in", h$paths$run_dir), proc.time()[["elapsed"]] - h$t0))
+    }
+    for (cfg in rv$pending)
+      gone <- ns$.sv_app_keep_row(gone, ns$.sv_app_runid(cfg), ns$.sv_app_unfinished("not started", "you cancelled before its turn"))
+    rv$finished <- gone
     rv$active <- list(); rv$pending <- list(); rv$active_run <- FALSE
     showNotification("Cancelled.", type = "message", duration = 3)
   })
@@ -1560,28 +1649,35 @@ server <- function(input, output, session) {
         if (h$proc$is_alive()) { keep[[id]] <- h; next }
         status <- h$proc$get_exit_status()
         elapsed <- proc.time()[["elapsed"]] - h$t0
-        res <- ns$.sv_app_finalize(h, status, elapsed)
-        finished[[id]] <- list(handle = h, status = status, elapsed = elapsed,
-                               result = res)
+        got <- ns$.sv_app_catch(ns$.sv_app_finalize(h, status, elapsed))
+        res <- got$value
+        for (w in got$warnings) showNotification(w, type = "warning", duration = 20)
+        entry <- if (is.null(res))
+          ns$.sv_app_unfinished("failed", paste0("the run ended but could not be stored (", got$error, "); its files are in ", h$paths$run_dir), elapsed, status)
+        else list(handle = h, status = status, elapsed = elapsed, result = res)
+        finished <- ns$.sv_app_keep_row(finished, id, entry)
+        if (! is.null(res)) forget_run(res)
         # A-2: "finished" means the D-187 verdict is ok, not just exit 0
-        if (ns$.sv_app_finished_ok(finished[[id]]) && is.null(rv$last_out))
+        if (ns$.sv_app_finished_ok(entry) && is.null(rv$last_out))
           rv$last_out <- res$out_dir
       }
       active <- keep
       while (length(active) < rv$workers && length(pending) > 0L) {
         cfg <- pending[[1L]]; pending <- pending[-1L]
-        h <- tryCatch(ns$.sv_app_launch_one(cfg, overwrite = rv$overwrite,
-                                            reproduce = rv$repro_script),
-                      error = function(e) {
-                        showNotification(paste("Launch failed:",
-                                               conditionMessage(e)),
-                                         type = "error", duration = 8); NULL })
-        if (!is.null(h)) active[[h$run_id]] <- h
+        got <- ns$.sv_app_catch(ns$.sv_app_launch_one(cfg, overwrite = rv$overwrite,
+                                                      reproduce = rv$repro_script))
+        for (w in got$warnings) showNotification(w, type = "warning", duration = 20)
+        if (is.null(got$error)) active[[got$value$run_id]] <- got$value
+        else {
+          showNotification(paste("Launch failed:", got$error), type = "error", duration = NULL)
+          finished <- ns$.sv_app_keep_row(finished, ns$.sv_app_runid(cfg), ns$.sv_app_unfinished("failed", got$error))
+        }
       }
       rv$active <- active; rv$pending <- pending; rv$finished <- finished
       if (!length(active) && !length(pending)) {
         rv$active_run <- FALSE
-        showNotification("All runs finished.", type = "message", duration = 4)
+        end <- ns$.sv_app_end_notice(finished)
+        showNotification(end$text, type = if (end$ok) "message" else "error", duration = if (end$ok) 4 else NULL)
       }
     })
   })
@@ -1647,6 +1743,15 @@ server <- function(input, output, session) {
   # (or overlaying) previously-loaded runs is then instant instead of re-freezing
   # the (single-threaded) session. `NA` marks a run that failed/empty.
   run_cache <- new.env(parent = emptyenv())
+  cache_key <- function(p) normalizePath(p, winslash = "/", mustWork = FALSE)
+  # I-6: a run stored in the place of one already read (Overwrite) is read again
+  forget_run <- function(res) {
+    old <- cache_key(as.character(c(res$out_dir, res$run_dir)))
+    old <- c(intersect(old, ls(run_cache)), intersect(old, ls(facts_cache)))
+    rm(list = intersect(old, ls(run_cache)), envir = run_cache)
+    rm(list = intersect(old, ls(facts_cache)), envir = facts_cache)
+    if (length(old)) rv$stored <- rv$stored + 1L
+  }
   load_run_cached <- function(p) {
     key <- normalizePath(p, winslash = "/", mustWork = FALSE)
     hit <- run_cache[[key]]
@@ -1659,10 +1764,34 @@ server <- function(input, output, session) {
     d
   }
 
+  # I-6: what the runs on view are, from their own manifests, above every result
+  # and at the foot of every figure
+  facts_cache <- new.env(parent = emptyenv())
+  facts_of <- function(dirs) lapply({ rv$stored; unique(cache_key(dirs)) }, function(d) {
+    if (is.null(facts_cache[[d]])) facts_cache[[d]] <- ns$.sv_app_run_facts(d)
+    facts_cache[[d]]
+  })
+  out_facts <- reactive({
+    od <- input$out_run
+    od <- od[! is.na(od) & nzchar(od)]
+    if (! length(od)) return(list())
+    facts_of(vapply(od[dir.exists(od)], ns$.sv_app_run_dir, ""))
+  })
+  output$out_facts <- renderUI({
+    groups <- ns$.sv_app_group_facts(out_facts())
+    if (! length(groups)) return(tags$p(class = "text-muted", "Choose one or more finished runs under Run(s), on the left (Refresh runs if it is empty). A run of an earlier day: Runs library tab, Open in Outputs."))
+    card <- function(f) bslib::card(
+      fill = FALSE, bslib::card_header(paste("What this is:", paste(f$runs, collapse = ", "))),
+      tags$div(class = "small", if (! is.null(f$stopped)) tags$div(class = "alert alert-danger", f$stopped),
+               .lines(c(f$herds, f$past, f$run_is, f$engines, f$build))),
+      if (length(f$limits)) tags$div(class = "small alert alert-warning mb-0", tags$strong("What not to read from it:"), lapply(f$limits, tags$p, class = "mb-1")))
+    tagList(lapply(groups, card))
+  })
+
   # Combine one or more selected runs into one tidy frame (seed/herd names auto-
   # detected per run; a `run` column tags the source so plots can overlay them).
   out_data <- reactive({
-    od <- input$out_run
+    od <- input$out_run; rv$stored
     od <- od[!is.na(od) & nzchar(od)]
     req(length(od) >= 1)          # bail before dir.exists() sees NULL/empty
     od <- od[dir.exists(od)]
@@ -1691,10 +1820,11 @@ server <- function(input, output, session) {
     blocks <- unique(out_data()$block)
     updateSelectInput(session, "out_block",
                       choices = c("all", setdiff(blocks, "all")))
-  }, ignoreInit = TRUE)
+  })   # I-6: ignoreInit here swallowed the first list, so the first run opened showed nothing
   observeEvent(list(input$out_category, var_cats()), {
     cats <- var_cats(); req(length(cats))
-    cat_sel <- input$out_category %||% ns$.sv_app_default_category(cats)
+    cat_sel <- input$out_category
+    if (! isTRUE(cat_sel %in% names(cats))) cat_sel <- ns$.sv_app_default_category(cats)
     vars <- cats[[cat_sel]] %||% character()
     updateSelectInput(session, "out_vars", choices = vars,
                       selected = ns$.sv_app_default_vars(vars, cat_sel))
@@ -1718,7 +1848,9 @@ server <- function(input, output, session) {
                   "No data for the selected variables and months."))
     color <- if (nzchar(input$out_color %||% "")) input$out_color else NULL
     ns$sv_plot(d, variables = input$out_vars, color = color,
-               free_y = !isTRUE(input$out_fixed_y))
+               free_y = !isTRUE(input$out_fixed_y)) +
+      ggplot2::labs(caption = ns$.sv_app_caption(out_facts())) +
+      ggplot2::theme(plot.caption = ggplot2::element_text(hjust = 0))
   })
   output$out_plot <- renderPlot(out_plot_obj())
   output$out_png <- downloadHandler(
@@ -1845,7 +1977,9 @@ server <- function(input, output, session) {
       ranges <- lapply(split(mm, vapply(panels, function(p) p$var, character(1))),
                        function(l) suppressWarnings(range(unlist(l), na.rm = TRUE)))
     }
-    op <- graphics::par(mfrow = c(nr, nc), mar = c(2, 2, 2, 4))
+    foot <- ns$.sv_app_caption(facts_of(input$map_runs))
+    rows <- if (is.null(foot)) 0 else lengths(strsplit(foot, "\n"))
+    op <- graphics::par(mfrow = c(nr, nc), mar = c(2, 2, 2, 4), oma = c(rows + 0.5, 0, 0, 0))
     on.exit(graphics::par(op))
     for (p in panels) {
       rg <- if (!is.null(ranges)) ranges[[p$var]] else NULL
@@ -1853,6 +1987,7 @@ server <- function(input, output, session) {
         terra::plot(p$rast, main = p$title, mar = c(2, 2, 2, 4), range = rg)
       else terra::plot(p$rast, main = p$title, mar = c(2, 2, 2, 4))
     }
+    if (rows) graphics::mtext(foot, side = 1, outer = TRUE, line = rows - 0.8, adj = 0, cex = 0.8)
   }
   # Cap the panel set (with a one-time notice) so a huge cross-product can't hang.
   capped_panels <- function(notify = FALSE) {
@@ -1893,7 +2028,7 @@ server <- function(input, output, session) {
     if (!nrow(r)) return(data.frame(run = "(no runs in this directory)"))
     # A-2: `complete` is the completion verdict (NA = unknown); `status` is
     # only the exit code, which is 0 for an aborted run too
-    r[, c("run", "scenario", "seed", "horizon", "resolution", "status",
+    r[, c("run", "scenario", "seed", "horizon", "resolution", "free_herds", "status",
           "complete", "reason", "elapsed_s", "generated", "has_outputs")]
   })
   observe({

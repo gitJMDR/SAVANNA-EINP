@@ -8,7 +8,7 @@ sv_app(
   project_dir = NULL,
   exe = NULL,
   gis_dir = NULL,
-  runs_dir = "runs",
+  runs_dir = NULL,
   launch.browser = interactive(),
   ...
 )
@@ -21,13 +21,15 @@ auto-detected the same way as \code{\link[=sv_config]{sv_config()}} (\code{SAVAN
 the repository tree). The Project tab confirms \verb{parm/}/\verb{gis/} are present.}
 
 \item{exe}{Path to the model executable (default resolved from \code{project_dir}:
-\verb{<project_dir>/bin/sav6.exe}, or the repo's \code{build/sav6.exe}).}
+\verb{<project_dir>/bin/sav6.exe}, else \verb{<project_dir>/build/sav6.exe}).}
 
 \item{gis_dir}{Path to the GIS raster directory (default resolved from
 \code{project_dir}: a child \verb{gis/}, or a legacy \verb{gis_final/} child/sibling).}
 
 \item{runs_dir}{Directory under which run folders are created and the run
-library is scanned (default \code{"runs"}).}
+library is scanned (default \verb{<project_dir>/runs}). \code{exe} is kept for every
+project opened in the app; \code{gis_dir} and \code{runs_dir} belong to \code{project_dir}
+and are dropped when another project is opened there.}
 
 \item{launch.browser}{Open a browser window (default \code{TRUE} interactively).}
 
@@ -41,7 +43,7 @@ Opens a Shiny app that drives the model and browses results without writing R
 or touching the parameter deck: inspect a project and its herd table, build a
 run or a small scenario grid with widgets (resolution, horizon, seed, per-herd
 density/\code{ipopfix}, a management-action regime, climate deltas, generated
-inputs), launch runs asynchronously with live progress, browse the outputs
+inputs), launch runs asynchronously, browse the outputs
 (tidy tables, \verb{sv_plot*()} time series, \verb{sv_geotiff_*()}/\code{sv_zonal()} maps),
 re-open past runs from a run library, and ask the \code{\link[=sv_chat]{sv_chat()}} assistant.
 }

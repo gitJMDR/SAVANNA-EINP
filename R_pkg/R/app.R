@@ -19,7 +19,7 @@
 #' or touching the parameter deck: inspect a project and its herd table, build a
 #' run or a small scenario grid with widgets (resolution, horizon, seed, per-herd
 #' density/`ipopfix`, a management-action regime, climate deltas, generated
-#' inputs), launch runs asynchronously with live progress, browse the outputs
+#' inputs), launch runs asynchronously, browse the outputs
 #' (tidy tables, `sv_plot*()` time series, `sv_geotiff_*()`/`sv_zonal()` maps),
 #' re-open past runs from a run library, and ask the [sv_chat()] assistant.
 #'
@@ -35,18 +35,20 @@
 #'   `options(savanna.home=)`, else a flat bundle in the working directory, else
 #'   the repository tree). The Project tab confirms `parm/`/`gis/` are present.
 #' @param exe Path to the model executable (default resolved from `project_dir`:
-#'   `<project_dir>/bin/sav6.exe`, or the repo's `build/sav6.exe`).
+#'   `<project_dir>/bin/sav6.exe`, else `<project_dir>/build/sav6.exe`).
 #' @param gis_dir Path to the GIS raster directory (default resolved from
 #'   `project_dir`: a child `gis/`, or a legacy `gis_final/` child/sibling).
 #' @param runs_dir Directory under which run folders are created and the run
-#'   library is scanned (default `"runs"`).
+#'   library is scanned (default `<project_dir>/runs`). `exe` is kept for every
+#'   project opened in the app; `gis_dir` and `runs_dir` belong to `project_dir`
+#'   and are dropped when another project is opened there.
 #' @param launch.browser Open a browser window (default `TRUE` interactively).
 #' @param ... Passed to [shiny::runApp()] (e.g. `port`, `host`).
 #' @return The value of [shiny::runApp()] (invisibly); called for its side effect.
 #' @seealso [sv_config()], [sv_run()], [sv_load()], [sv_chat()]
 #' @export
 sv_app <- function(project_dir = NULL, exe = NULL, gis_dir = NULL,
-                   runs_dir = "runs", launch.browser = interactive(), ...) {
+                   runs_dir = NULL, launch.browser = interactive(), ...) {
   for (p in c("shiny", "bslib")) {
     if (!requireNamespace(p, quietly = TRUE))
       stop("sv_app() needs the '", p, "' package. Install it with ",

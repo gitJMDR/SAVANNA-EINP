@@ -112,8 +112,9 @@
 # repo-dev derivation when nothing exists yet (so pure-function callers stay
 # predictable). The deck is always <project>/parm; GIS prefers a child gis/
 # (flat bundle, sv_new_project) then a child gis_final/, then a sibling
-# gis_final/ (repo dev); the exe prefers <project>/bin/sav6.exe (bundle) then
-# the repo's build/sav6.exe.
+# gis_final/ (repo dev); the exe prefers <project>/bin/sav6.exe (bundle), then
+# <project>/build/sav6.exe (this repository, whose root is the project), then a
+# build/ beside the project, then one in the working directory.
 .sv_resolve_paths <- function(project) {
   gis_child  <- file.path(project, "gis")
   gis_childf <- file.path(project, "gis_final")
@@ -122,16 +123,11 @@
          else if (dir.exists(gis_childf)) gis_childf
          else if (dir.exists(gis_sib)) gis_sib
          else gis_sib
-  # Bundle layout: <project>/bin/sav6.exe. Repo layout (0.21 flattened): the
-  # project root IS the repo root, so the exe fallback anchors one level up
-  # to an ABSOLUTE path -- a bare relative "build/sav6.exe" breaks under
-  # sv_app(), where shiny::runApp() changes the cwd to the installed app dir
-  # (exe MISSING).
-  bin_exe   <- file.path(project, "bin", "sav6.exe")
-  repo_exe  <- file.path(dirname(project), "build", "sav6.exe")
-  exe <- if (file.exists(bin_exe)) bin_exe
-         else if (file.exists(repo_exe)) repo_exe
-         else "build/sav6.exe"
+  # I-6 (notes/363): the project's own build/ was only found when R stood in the
+  # project root, so the app, which runs from its own folder, found none.
+  exes <- c(file.path(project, "bin", "sav6.exe"), file.path(project, "build", "sav6.exe"),
+            file.path(dirname(project), "build", "sav6.exe"), "build/sav6.exe")
+  exe  <- c(exes[file.exists(exes)], exes[2])[1]      # none: name the one to build
   list(project = project,
        parm    = file.path(project, "parm"),
        gis     = gis,
@@ -254,6 +250,10 @@
                    error = function(e) NA_character_)
   .sv_stale_install_warning(inst, src)
 }
+
+# What the printed run says of an engine it sets no entries for: the deck's own
+# setting stands, unless `params` holds the switch itself.
+.sv_switch_says <- function(switch) if (is.null(switch)) "as in the deck" else if (as.integer(switch)[1] == 0L) "off" else "on"
 
 # The pinning posture of a run: which of the 10 herds are DYNAMIC (ipopfix=0)
 # vs PINNED (ipopfix=1, population replayed from obspops). `label` is the
@@ -457,8 +457,8 @@
 #'   from `project_dir` by probing the layout on disk -- the deck
 #'   (`<project_dir>/parm`), the GIS rasters (a child `gis/`, or a legacy
 #'   `gis_final/` child/sibling),
-#'   the executable (`<project>/bin/sav6.exe`, or the repo's
-#'   `build/sav6.exe`), and the spin-up state (`<project>/statesv`). A missing
+#'   the executable (`<project>/bin/sav6.exe`, else `<project>/build/sav6.exe`;
+#'   the console and the run's manifest name the one used), and the spin-up state (`<project>/statesv`). A missing
 #'   path raises an error naming the path that was searched.
 #' @param runs_dir Directory under which the isolated run folder is created
 #'   (default `<project_dir>/runs`; the model's path buffers are 512 chars, so
@@ -992,9 +992,9 @@ print.sv_config <- function(x, ...) {
               x$resolution %||% "(deck)"))
   cat(sprintf("  random_weather=%s spinup=%s mgmt=%s fire=%s burden=%s\n",
               x$random_weather, x$spinup,
-              if (is.null(x$mgmt)) "none" else paste0(length(x$mgmt), " action(s)"),
-              if (is.null(x$fire)) "none" else paste0(length(x$fire), " action(s)"),
-              if (is.null(x$burden)) "none" else paste0(NROW(do.call(rbind, x$burden)), " entr(ies)")))
+              if (is.null(x$mgmt)) .sv_switch_says(x$params$CULL.PRM$imgmt) else paste0(length(x$mgmt), " action(s)"),
+              if (is.null(x$fire)) .sv_switch_says(x$params$simcon.prm$ifiremgmt) else paste0(length(x$fire), " action(s)"),
+              if (is.null(x$burden)) .sv_switch_says(x$params$simcon.prm$iburden) else paste0(NROW(do.call(rbind, x$burden)), " entr(ies)")))
   # A-BLK: block-resampled recorded weather, when asked for
   if (! is.null(x$weather_block)) {
     pool <- if (is.null(x$weather_pool))
@@ -1321,6 +1321,9 @@ sv_prepare_run <- function(config, run_id = NULL, overwrite = FALSE) {
           if (! is.null(grid$part)) sprintf(", only rows %d to %d and columns %d to %d of the maps", grid$part[["nfrow"]],
                                             grid$part[["nlrow"]], grid$part[["nfcol"]], grid$part[["nlcol"]]),
           if (length(grid$unchecked)) paste0("; not checked: ", paste(grid$unchecked, collapse = ", ")))
+  # I-6: which executable, in full: it may be found in one of four places
+  # (.sv_resolve_paths); the manifest keeps the same path as ExePath
+  message("model of this run: ", normalizePath(config$exe, winslash = "/", mustWork = FALSE))
 
   # 10. I-19 (notes/397): on the deck as the model will read it, stop if a free
   # herd would start with no animals; warn if elk are free (known flaw KF-27)

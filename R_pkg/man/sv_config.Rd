@@ -56,8 +56,8 @@ else the repository development tree.}
 from \code{project_dir} by probing the layout on disk -- the deck
 (\verb{<project_dir>/parm}), the GIS rasters (a child \verb{gis/}, or a legacy
 \verb{gis_final/} child/sibling),
-the executable (\verb{<project>/bin/sav6.exe}, or the repo's
-\code{build/sav6.exe}), and the spin-up state (\verb{<project>/statesv}). A missing
+the executable (\verb{<project>/bin/sav6.exe}, else \verb{<project>/build/sav6.exe};
+the console and the run's manifest name the one used), and the spin-up state (\verb{<project>/statesv}). A missing
 path raises an error naming the path that was searched.}
 
 \item{runs_dir}{Directory under which the isolated run folder is created

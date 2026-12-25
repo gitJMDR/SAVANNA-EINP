@@ -14,6 +14,7 @@
                              absolute = TRUE) {
   project <- project %||% .sv_default_project()
   paths   <- .sv_resolve_paths(project)
+  given   <- list(exe = exe, gis_dir = gis_dir, parm_dir = parm_dir, runs_dir = runs_dir)
   s <- list(project  = project,
             parm_dir = parm_dir %||% paths$parm,
             gis_dir  = gis_dir  %||% paths$gis,
@@ -29,13 +30,177 @@
     s[c("project", "parm_dir", "gis_dir", "exe", "runs_dir")] <-
       lapply(s[c("project", "parm_dir", "gis_dir", "exe", "runs_dir")], abs1)
   }
+  # I-6: which of them the user named; the rest follow from the project
+  s$given <- s[names(Filter(Negate(is.null), given))]
   s
+}
+
+# I-6: the settings for the project typed on the Project tab. The app used to
+# make them again from the path alone, and what sv_app() was given was lost. The
+# executable stays for any project; maps and runs folders belong to the first one.
+.sv_app_settings_for <- function(first, project) {
+  same <- identical(normalizePath(project, winslash = "/", mustWork = FALSE), first$project)
+  kept <- if (same) first$given else first$given["exe"]
+  .sv_app_settings(project, exe = kept$exe, gis_dir = kept$gis_dir, parm_dir = kept$parm_dir, runs_dir = kept$runs_dir)
+}
+
+# ---- the deck's own values --------------------------------------------------
+# What the app opens on: "deck" is the deck's own grid, as sv_config() gives it;
+# "500" would open on the fast grid instead.
+.SV_APP_OPENS_ON <- "deck"
+# the button that stands for it: a deck already of that grid is "as in the deck"
+.sv_app_opens_on <- function(deck) if (.SV_APP_OPENS_ON %in% as.character(deck$resolution)) "deck" else .SV_APP_OPENS_ON
+
+# I-6: the values of a deck that the Build-run tab shows, so that an untouched
+# app runs what sv_config() runs. A switch the deck does not name has the model's
+# own default (Init.f), all else it does not say is NULL or NA.
+.sv_app_deck <- function(parm_dir) {
+  parm_dir <- parm_dir %||% ""
+  read <- function(f) tryCatch(sv_read_parm(file.path(parm_dir, f)), error = function(e) NULL)
+  sc   <- read("simcon.prm"); cull <- read("CULL.PRM")
+  one  <- function(p, key) if (is.null(p)) NULL else tryCatch(sv_get_parm(p, key)[1], error = function(e) NULL)
+  is_on   <- function(p, key) isTRUE(as.integer(one(p, key) %||% 0L) >= 1L)
+  icull   <- if (is.null(cull)) 0L else tryCatch(as.integer(sv_get_parm(cull, "icull")), error = function(e) 0L)
+  ipopfix <- .sv_deck_ipopfix(parm_dir)
+  if (! length(ipopfix) && ! is.null(sc)) ipopfix <- rep(0L, as.integer(one(sc, "nspcon") %||% 10L))
+  # a map list that is neither of the shipped ones: choosing a grid replaces it
+  md5     <- function(f) unname(tools::md5sum(file.path(parm_dir, f)))
+  shipped <- vapply(.SV_RESOLUTIONS, function(r) .sv_grid_files(r)[["mapprm.prm"]], "")
+  list(resolution  = .sv_deck_resolution(parm_dir),
+       start_year  = one(sc, "nystrt"), start_month = as.integer(one(sc, "mstrt") %||% 1L), horizon = one(sc, "nmnths"),
+       ipopfix     = if (length(ipopfix)) ipopfix,
+       ipopstatesv = as.integer(one(sc, "ipopstatesv") %||% 0L),
+       blocks      = is_on(sc, "iblockout"),
+       encroach    = is_on(sc, "iencroach"),
+       dispfac     = one(sc, "dispfac") %||% 0,
+       own_maps    = ! is.na(md5("mapprm.prm")) && ! md5("mapprm.prm") %in% md5(shipped),
+       icull       = icull, fires = is_on(sc, "ifiref"),
+       on = c(mgmt = is_on(cull, "imgmt") || any(icull > 0L, na.rm = TRUE), burden = is_on(sc, "iburden"),
+              predator = is_on(sc, "ipredmodl"), fire = is_on(sc, "ifiremgmt")))
+}
+
+# The widgets of the Build-run tab as sv_config() values: NULL, "as the deck has
+# it", wherever the widget still shows the deck's own value. `simulate` holds the
+# numbers of the ticked herds; the others are held at the counts.
+.sv_app_from_widgets <- function(w, deck) {
+  number <- function(x) if (isTRUE(is.finite(x))) x
+  or_deck <- function(x, own) if (is.null(x) || isTRUE(all.equal(as.numeric(x), as.numeric(own)))) NULL else x
+  n_herds <- if (length(deck$ipopfix)) length(deck$ipopfix) else w$n_herds      # as many as the deck has
+  ipopfix <- replace(rep(1L, n_herds), intersect(as.integer(w$simulate), seq_len(n_herds)), 0L)
+  res     <- .sv_app_opt(w$resolution)
+  list(scenario = w$scenario, seed = w$seed, random_weather = isTRUE(w$random_weather), spinup = isTRUE(w$spinup),
+       resolution  = if (! is.null(res) && res != "deck") as.integer(res),
+       # with a saved start state the year is the deck's: the box is locked, and may still show another deck's
+       start_year  = if (! isTRUE(w$spinup)) or_deck(number(w$start_year), deck$start_year),
+       horizon     = or_deck(if (! is.null(number(w$years))) as.integer(round(w$years * 12)), deck$horizon),
+       ipopfix     = if (! identical(ipopfix, as.integer(deck$ipopfix))) ipopfix,
+       ipopstatesv = or_deck(.sv_app_opt(w$ipopstatesv), deck$ipopstatesv),
+       blocks      = isTRUE(w$blocks), encroach = isTRUE(w$encroach), dispfac = w$dispfac)
+}
+
+# The deck's own switches, and what a tab does with its engine: an empty list
+# leaves the deck's setting, `off` (the names of the engines switched off by the
+# user) turns it off, a list of one's own takes the deck's place.
+.SV_APP_ENGINES <- c(mgmt = "management removals", burden = "extra mortality (burden)", predator = "wolves and bears")
+
+# the parameters that switch an engine off, by deck file; only where the deck has it on
+.sv_app_off_params <- function(values, deck) {
+  off <- Filter(function(k) isTRUE(deck$on[[k]]) && ! length(values[[k]]), intersect(values$off, names(.SV_APP_ENGINES)))
+  sc  <- c(if ("burden" %in% off) list(iburden = 0L), if ("predator" %in% off) list(ipredmodl = 0L))
+  c(if (length(sc)) list(simcon.prm = sc),
+    if ("mgmt" %in% off) list(CULL.PRM = c(list(imgmt = 0L), if (any(deck$icull > 0L, na.rm = TRUE)) list(icull = 0L * deck$icull))))
+}
+
+# The per-block outputs: "deck", as the deck has them; "off", the deck's switched
+# off; or the grid (m) of the North/South masks to write.
+.sv_app_blocks <- function(settings, values, deck) {
+  want <- .sv_app_opt(values$blocks)
+  if (is.null(want) || ! isTRUE(want) && ! deck$blocks) return("deck")
+  if (! isTRUE(want)) return("off")
+  grid <- .sv_app_resolution(settings, values)
+  if (deck$blocks && identical(grid, deck$resolution)) "deck" else grid
+}
+
+# one sentence on what an engine will do in the run
+.sv_app_engine_says <- function(what, values, deck) {
+  own <- length(values[[what]]) > 0L
+  if (what == "fire")
+    return(paste0(if (own) "Prescribed fire: the actions listed here." else if (deck$on[["fire"]])
+      "Prescribed fire: as in the deck (on)." else "Prescribed fire: none, as in the deck.",
+      if (deck$fires) " The fires on the deck's own schedule burn in either case." else " The deck's schedule of fires is off."))
+  name <- .SV_APP_ENGINES[[what]]
+  name <- paste0(toupper(substr(name, 1, 1)), substring(name, 2))
+  if (own) paste0(name, ": what is set here, in place of the deck's own.")
+  else if (what %in% values$off || ! deck$on[[what]]) paste0(name, ": off", if (! deck$on[[what]]) ", as in the deck", ".")
+  else paste0(name, ": as in the deck (on).")
+}
+
+# How the choices differ from the deck, one phrase each; character(0) if they do not.
+.sv_app_departures <- function(values, deck) {
+  herds <- sv_herds()$name
+  held  <- function(x) if (all(x != 0L)) "none" else paste(herds[which(x == 0L)], collapse = ", ")
+  years <- function(m) format(round(m / 12, 1))
+  say   <- function(label, new, old) sprintf("%s: %s (the deck: %s)", label, new, old %||% "not known")
+  own   <- names(Filter(length, values[c("mgmt", "fire", "burden", "predator")]))
+  off   <- .sv_app_off_params(values, deck)
+  c(if (! is.null(values$resolution) && ! identical(as.integer(values$resolution), deck$resolution))
+      say("grid", paste(values$resolution, "m"), if (is.na(deck$resolution)) NULL else paste(deck$resolution, "m")),
+    if (! is.null(values$resolution) && deck$own_maps) sprintf("maps and fires: the shipped list of the %s m grid, not this deck's own mapprm.prm", values$resolution),
+    if (! is.null(values$blocks) && ! identical(isTRUE(values$blocks), deck$blocks)) say("outputs by block", if (isTRUE(values$blocks)) "on" else "off", if (deck$blocks) "on" else "off"),
+    if (! is.null(values$start_year)) say("start year", values$start_year, deck$start_year),
+    if (! is.null(.sv_app_opt(values$horizon))) say("length", paste(years(values$horizon), "years"), if (! is.null(deck$horizon)) years(deck$horizon)),
+    if (! is.null(values$ipopfix)) say("simulated herds", held(values$ipopfix), if (! is.null(deck$ipopfix)) held(deck$ipopfix)),
+    if (! is.null(values$ipopstatesv)) "herds start from another source",
+    if (! isTRUE(values$spinup)) "no saved start state",
+    if (isTRUE(values$random_weather)) "random weather",
+    if (! identical(isTRUE(values$encroach), deck$encroach)) paste("aspen encroachment", if (isTRUE(values$encroach)) "on" else "off"),
+    if (! is.null(.sv_app_dispfac_opt(values$dispfac, deck$dispfac))) say("encroachment rate", values$dispfac, deck$dispfac),
+    if (isTRUE(values$dispfac <= 0) && deck$dispfac > 0) sprintf("an encroachment rate of %g is not used: the deck's %g stays; untick the engine to stop the spread", values$dispfac, deck$dispfac),
+    if (! is.null(.sv_app_opt(values$seed))) paste("seed", values$seed),
+    if (length(own)) paste("your own settings for", paste(c(mgmt = "management", fire = "prescribed fire", burden = "burden", predator = "predators")[own], collapse = ", ")),
+    if (length(off)) paste("switched off:", paste(.SV_APP_ENGINES[intersect(names(.SV_APP_ENGINES), values$off)], collapse = ", ")),
+    if (length(values$writers)) "changed weather, climate or population input")
+}
+
+# The grid a run will have: the one chosen, else the deck's own; a number, or a
+# stop where neither can be told.
+.sv_app_resolution <- function(settings, values) {
+  res <- .sv_app_opt(values$resolution) %||% .sv_deck_resolution(settings$parm_dir)
+  if (is.na(res)) stop("the grid of this deck cannot be told, so the North/South masks cannot be chosen: ",
+                       "pick 100 m or 500 m on the Build run tab.", call. = FALSE)
+  as.integer(res)
+}
+
+# Run an expression and keep what it warned about or stopped with, to be shown
+# in the app and not only in the R console. Two are left out: KF-27's, whose text
+# the app shows beside the herds and again before a launch, and D-196's on removals
+# of held herds, which counts the deck's own list even where the user's replaces it
+# (.sv_app_idle_removals() says it of the user's own).
+.sv_app_catch <- function(expr) {
+  said  <- character(); error <- NULL
+  value <- withCallingHandlers(
+    tryCatch(expr, error = function(e) { error <<- conditionMessage(e); NULL }),
+    warning = function(w) {
+      if (! inherits(w, "sv_known_flaw") && ! grepl("inert passengers", conditionMessage(w), fixed = TRUE)) said <<- c(said, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    })
+  list(value = value, warnings = unique(said), error = error)
+}
+
+# The herds that the user's own removals name though the run holds them: nothing is
+# removed from a held herd. NULL if there is none.
+.sv_app_idle_removals <- function(mgmt, ipopfix) {
+  herds <- unique(unlist(lapply(mgmt, function(a) as.integer(a$herds))))
+  held  <- sort(intersect(herds, which(ipopfix == 1L)))
+  if (length(held)) sprintf("Your removals of %s will do nothing: this run holds the herd at the counts. Tick it under the simulated herds to have it removed from. Your list still takes the place of all of the deck's own removals, for every herd.",
+                            paste(sv_herds()$name[held], collapse = ", "))
 }
 
 # Report which configured paths exist -- drives the Project tab's status panel.
 .sv_app_check_paths <- function(settings) {
   items <- c(project = settings$project, parm_dir = settings$parm_dir,
-             gis_dir = settings$gis_dir, exe = settings$exe)
+             gis_dir = settings$gis_dir, statesv_dir = .sv_resolve_paths(settings$project)$statesv,
+             exe = settings$exe, runs_dir = settings$runs_dir)
   tibble::tibble(
     what   = names(items),
     path   = unname(items),
@@ -84,33 +249,41 @@
 # resolution, horizon, start_year, seed, random_weather, spinup, ipopfix (length
 # nspcon), mgmt/mgmt_floor/mgmt_max, writers. Unset/blank fields fall to the deck.
 .sv_app_build_config <- function(settings, values = list()) {
+  deck   <- .sv_app_deck(settings$parm_dir)
   params <- list()
   ipopfix <- .sv_app_opt(values$ipopfix)
   if (!is.null(ipopfix))
     params[["simcon.prm"]] <- list(ipopfix = as.integer(ipopfix))
 
-  # Where herd starting numbers come from on a warm start (ipopstatesv); 0 is the
-  # deck default (population input files), so only override for 1/2 (state file).
+  # Where herd starting numbers come from on a warm start (ipopstatesv): 0 the
+  # population input files, 1/2 the state file. Written only where it differs
+  # from the deck.
   ipopstatesv <- .sv_app_opt(values$ipopstatesv)
-  if (!is.null(ipopstatesv) && !identical(as.character(ipopstatesv), "0"))
+  if (!is.null(ipopstatesv) && as.integer(ipopstatesv) != deck$ipopstatesv)
     params[["simcon.prm"]] <- c(params[["simcon.prm"]] %||% list(),
                                 list(ipopstatesv = as.integer(ipopstatesv)))
 
   # Per-block (N/S) outputs: turn on iblockout and drop in a resolution-matched
   # blockout.prm (the deck ships North/South masks at 100 m and 500 m).
   writers <- values$writers %||% list()
-  if (isTRUE(.sv_app_opt(values$blocks))) {
-    params[["simcon.prm"]] <- c(params[["simcon.prm"]] %||% list(),
-                                list(iblockout = 1L))
-    writers <- c(writers,
-                 list(.sv_app_blockout_writer(.sv_app_opt(values$resolution))))
-  }
+  blocks <- .sv_app_blocks(settings, values, deck)
+  if (blocks != "deck")
+    params[["simcon.prm"]] <- c(params[["simcon.prm"]] %||% list(), list(iblockout = if (blocks == "off") 0L else 1L))
+  if (is.numeric(blocks)) writers <- c(writers, list(.sv_app_blockout_writer(blocks)))
+  # I-6: engines of the deck that the user switched off
+  off <- .sv_app_off_params(values, deck)
+  for (f in names(off)) params[[f]] <- c(params[[f]] %||% list(), off[[f]])
 
-  # Drive from project_dir; sv_config() derives parm/gis/exe/statesv + runs/ from it.
+  # Drive from project_dir; sv_config() derives parm/gis/exe/statesv + runs/ from
+  # it, save what the user named in sv_app()
   sv_config(
     scenario       = .sv_app_opt(values$scenario) %||% "unnamed",
     seed           = .sv_app_opt(values$seed),
     project_dir    = settings$project,
+    exe            = settings$given$exe,
+    gis_dir        = settings$given$gis_dir,
+    parm_dir       = settings$given$parm_dir,
+    runs_dir       = settings$given$runs_dir,
     resolution     = .sv_app_opt(values$resolution),
     horizon        = .sv_app_opt(values$horizon),
     start_year     = .sv_app_opt(values$start_year),
@@ -123,32 +296,41 @@
     fire           = values$fire,
     burden         = values$burden,
     predator       = values$predator,
-    # Encroachment (D-79): the deck default is ON, so only override when the box
-    # is unchecked (-> FALSE); dispfac only when it differs from the deck's 18000.
+    # Encroachment (D-79) and its rate only where they differ from the deck's own.
     # This keeps the built config and the saved reproduce.R faithful to each other.
-    encroach       = if (isTRUE(.sv_app_opt(values$encroach) %||% TRUE)) NULL else FALSE,
-    dispfac        = .sv_app_dispfac_opt(values$dispfac),
+    encroach       = .sv_app_encroach_opt(values$encroach, deck$encroach),
+    dispfac        = .sv_app_dispfac_opt(values$dispfac, deck$dispfac),
     writers        = writers)
 }
 
 # I-19 (notes/397): what the choices on the Build-run tab mean before anything is
 # built or launched, in the words the run itself would use (start_checks.R):
 # `stop` when a free herd would start with no animals, `flaw` when elk are free,
-# each NULL otherwise. Reads the source deck and the state sv_config() would take.
+# `limits` the others of a free herd (I-6), each NULL otherwise. Reads the source deck and the state sv_config() would take.
 .sv_app_start_notes <- function(settings, values = list()) {
   simcon <- file.path(settings$parm_dir, "simcon.prm")
   if (! file.exists(simcon)) return(list(stop = NULL, flaw = NULL))
   sc      <- sv_read_parm(simcon)
   ipopfix <- as.integer(.sv_app_opt(values$ipopfix) %||% .sv_deck_ipopfix(settings$parm_dir))
-  # as in .sv_app_build_config(), 0 leaves the deck's own setting
-  setting <- as.integer(.sv_app_opt(values$ipopstatesv) %||% 0L)
-  if (setting == 0L) setting <- as.integer(sv_get_parm(sc, "ipopstatesv") %||% 0L)
+  setting <- as.integer(.sv_app_opt(values$ipopstatesv) %||% sv_get_parm(sc, "ipopstatesv") %||% 0L)
   res     <- .sv_app_opt(values$resolution)
   states  <- file.path(.sv_resolve_paths(settings$project)$statesv,
                        c(if (! is.null(res)) sprintf("statesvout%d.bin", as.integer(res)), "statesvout.bin"))
   list(stop = .sv_empty_herds(ipopfix, setting, if (isTRUE(values$spinup)) 2L else 0L,
                               c(states[file.exists(states)], states)[1]),
        flaw = .sv_elk_flaw(ipopfix))
+}
+
+# I-6: the other limits of the herds that would be free, for the same place
+.sv_app_free_limits <- function(settings, values = list()) {
+  ipopfix <- as.integer(.sv_app_opt(values$ipopfix) %||% .sv_deck_ipopfix(settings$parm_dir))
+  setdiff(.sv_free_herd_limits(ipopfix), .sv_elk_flaw(ipopfix))
+}
+
+# encroachment on or off: NULL where it is what the deck has (or not said)
+.sv_app_encroach_opt <- function(x, deck_default = TRUE) {
+  x <- .sv_app_opt(x)
+  if (is.null(x) || identical(isTRUE(x), deck_default)) NULL else isTRUE(x)
 }
 
 # dispfac override: NULL (leave the deck's 18000) unless the user set a different
@@ -162,10 +344,11 @@
 
 # A writers() callback that drops a resolution-matched blockout.prm (the deck's
 # North/South area masks) into a run, so iblockout produces per-block veg/system
-# .out files. `resolution` NULL falls back to 500 m (the deck default).
-.sv_app_blockout_writer <- function(resolution = 500) {
-  res <- if (is.null(resolution)) 500L else as.integer(resolution)
-  force(res)
+# .out files. `resolution` is the run's grid (.sv_app_resolution); it used to fall
+# back to 500 m, though the deck stands at 100 m (I-6).
+.sv_app_blockout_writer <- function(resolution) {
+  res <- as.integer(resolution)
+  stopifnot(length(res) == 1L, res %in% .SV_RESOLUTIONS)
   function(pd)
     writeLines(c("2",
                  sprintf("North  northmask_%d.rst", res),
@@ -275,21 +458,24 @@
     if (is.null(v) || (!is.null(default) && identical(v, default))) return(NULL)
     sprintf("  %s = %s", name, .sv_lit(v))
   }
+  deck <- .sv_app_deck(settings$parm_dir)
   # Drive from the single project_dir; parm/gis/bin/statesv and runs/ all cascade
-  # from it, so the script needs only project_dir.
+  # from it, so the script needs no other path than those the user named.
   cfg_args <- c(
     sprintf('  scenario = %s', .sv_lit(.sv_app_opt(values$scenario) %||% "unnamed")),
     sprintf('  project_dir = %s', .sv_lit(settings$project)),
+    arg("exe", settings$given$exe), arg("gis_dir", settings$given$gis_dir),
+    arg("parm_dir", settings$given$parm_dir), arg("runs_dir", settings$given$runs_dir),
     arg("resolution", values$resolution),
     arg("horizon", values$horizon),
     arg("start_year", values$start_year),
     arg("seed", values$seed),
     arg("random_weather", isTRUE(values$random_weather), default = FALSE),
     arg("spinup", isTRUE(values$spinup), default = TRUE),
-    # D-79 encroachment: emit only when the box is unchecked / dispfac changed,
-    # matching .sv_app_build_config so the config and this reproduce.R agree.
-    arg("encroach", isTRUE(.sv_app_opt(values$encroach) %||% TRUE), default = TRUE),
-    arg("dispfac", .sv_app_dispfac_opt(values$dispfac)))
+    # D-79 encroachment: only where it differs from the deck, matching
+    # .sv_app_build_config so the config and this reproduce.R agree.
+    arg("encroach", .sv_app_encroach_opt(values$encroach, deck$encroach)),
+    arg("dispfac", .sv_app_dispfac_opt(values$dispfac, deck$dispfac)))
 
   sc_params <- character()
   ipopfix <- .sv_app_opt(values$ipopfix)
@@ -297,14 +483,19 @@
     sc_params <- c(sc_params,
                    sprintf("ipopfix = %s", .sv_lit(as.integer(ipopfix))))
   ipopstatesv <- .sv_app_opt(values$ipopstatesv)
-  if (!is.null(ipopstatesv) && !identical(as.character(ipopstatesv), "0"))
+  if (!is.null(ipopstatesv) && as.integer(ipopstatesv) != deck$ipopstatesv)
     sc_params <- c(sc_params,
                    sprintf("ipopstatesv = %s", .sv_lit(as.integer(ipopstatesv))))
-  if (isTRUE(.sv_app_opt(values$blocks)))
-    sc_params <- c(sc_params, "iblockout = 1L")
-  if (length(sc_params))
-    cfg_args <- c(cfg_args, sprintf(
-      "  params = list(simcon.prm = list(%s))", paste(sc_params, collapse = ", ")))
+  blocks <- .sv_app_blocks(settings, values, deck)
+  if (blocks != "deck") sc_params <- c(sc_params, if (blocks == "off") "iblockout = 0L" else "iblockout = 1L")
+  # I-6: engines of the deck that the user switched off (specs as in the config:
+  # a list of one's own wins)
+  off <- .sv_app_off_params(list(off = values$off, mgmt = mgmt, burden = burden, predator = predator), deck)
+  switch_off <- function(x) paste(sprintf("%s = %s", names(x), vapply(x, function(v) if (length(v) > 1L) sprintf("rep(0L, %d)", length(v)) else "0L", "")), collapse = ", ")
+  if (length(off$simcon.prm)) sc_params <- c(sc_params, switch_off(off$simcon.prm))
+  files <- c(if (length(sc_params)) sprintf("simcon.prm = list(%s)", paste(sc_params, collapse = ", ")),
+             if (length(off$CULL.PRM)) sprintf("CULL.PRM = list(%s)", switch_off(off$CULL.PRM)))
+  if (length(files)) cfg_args <- c(cfg_args, sprintf("  params = list(%s)", paste(files, collapse = ", ")))
 
   # management-action defs + the mgmt = list(...) arg
   preamble <- character()
@@ -358,13 +549,10 @@
       .sv_lit(climate$precip_mult %||% 1), .sv_lit(climate$tmin_delta %||% 0),
       .sv_lit(climate$tmax_delta %||% 0)))
   for (sp in inputs) wcode <- c(wcode, .sv_app_writer_code(sp))
-  if (isTRUE(.sv_app_opt(values$blocks))) {
-    res <- .sv_app_opt(values$resolution) %||% 500
+  if (is.numeric(blocks))
     wcode <- c(wcode, sprintf(paste0(
       'function(pd) writeLines(c("2", "North  northmask_%d.rst", ',
-      '"South  southmask_%d.rst"), file.path(pd, "blockout.prm"))'),
-      as.integer(res), as.integer(res)))
-  }
+      '"South  southmask_%d.rst"), file.path(pd, "blockout.prm"))'), blocks, blocks))
   if (length(wcode))
     cfg_args <- c(cfg_args, sprintf("  writers = list(\n    %s)",
                                     paste(wcode, collapse = ",\n    ")))
@@ -427,7 +615,8 @@
                                         stringsAsFactors = FALSE)),
                   error = function(e) list())
   scenario <- g(m, "scenario", "Scenario"); seed <- g(m, "seed", "Seed")
-  horizon  <- g(m, "horizon", "Months");  resolution <- g(m, "resolution")
+  horizon  <- g(m, "horizon", "Months");  resolution <- g(m, "resolution", "PostureResolution")
+  free <- g(m, "PostureFreeHerds")
   status   <- g(m, "run_status"); elapsed <- g(m, "run_elapsed")
   generated <- g(m, "generated", "Created")
 
@@ -456,7 +645,7 @@
 
   tibble::tibble(
     run = basename(d), scenario = scenario %||% NA_character_, seed = seed,
-    horizon = horizon, resolution = resolution, status = status,
+    horizon = horizon, resolution = resolution, free_herds = free, status = status,
     complete = cp$complete, reason = cp$reason,
     elapsed_s = elapsed, generated = generated, out_dir = out_dir,
     has_outputs = has_out)
@@ -501,7 +690,7 @@
 # an immediate subdirectory holding a MANIFEST.dcf, an out/, or a parm/. Drives
 # the GUI's run library; pure apart from reading the filesystem.
 .sv_app_runs <- function(runs_dir) {
-  cols <- c("run", "scenario", "seed", "horizon", "resolution", "status",
+  cols <- c("run", "scenario", "seed", "horizon", "resolution", "free_herds", "status",
             "complete", "reason", "elapsed_s", "generated", "out_dir", "has_outputs")
   empty <- tibble::tibble(!!!stats::setNames(
     rep(list(character()), length(cols)), cols))
@@ -522,6 +711,164 @@
 # the directory itself).
 .sv_app_run_dir <- function(out_dir) {
   if (basename(out_dir) %in% c("native", "out")) dirname(out_dir) else out_dir
+}
+
+# ---- what a run is, beside its results (I-6, finding 7) ----------------------
+# What must not be read from a run while its herds are free, one sentence each:
+# the rows of docs/registers/known_flaws.csv in plain words (the register is not
+# in the installed package). `ipopfix` is 0 for a free herd. A row that is lifted
+# or changed there is changed here.
+.sv_free_herd_limits <- function(ipopfix) {
+  herds <- sv_herds()
+  free  <- unique(herds$species[herds$herd %in% which(ipopfix == 0L)])
+  if (! length(free)) return(NULL)
+  c(paste0("Free herds are a labelled best effort, not a forecast. Do not read a carrying capacity from them",
+           if (any(c("bison", "elk") %in% free)) ": with nothing removed, bison and elk level off far from the numbers the park aims for (known flaw KF-01).",
+           if (! any(c("bison", "elk") %in% free)) "."),
+    .sv_elk_flaw(ipopfix),
+    if ("bison" %in% free) paste0(
+      "Bison: no run of free plains bison has been shown to settle at a limit by the end of 2004. The number bison reach hangs on how much ",
+      "an animal is taken to eat (in a test, asking for 10 % less more than halved the plains herd) and on how the model treats ",
+      "body mass, and which of four sets of birth and death rates is right is not known. Compare runs with each other, and ",
+      "give the removals needed as a range, not as one number ",
+      "(known flaws KF-33, KF-34 and KF-13)."),
+    paste0("The browse within reach falls too low in the model after about 1990. Do not read from a later year what food the park has ",
+           "for elk, moose or deer, nor how bison stand crowding or a hard winter; compare runs over the same years (known flaw KF-28)."),
+    "The model overstates how sharply a herd crashes once food runs short: do not read the speed or depth of a crash as the park's (known flaw KF-23).")
+}
+
+# What a finished run is, read from its own manifest and, for an older one, from
+# the deck kept with it: a list of sentences (`herds`, `run`, `engines`, `build`,
+# `past`, `stopped`), the `limits` above, and `free`, `grid`, `years` for a table.
+# What neither file says is called "not recorded".
+.sv_app_run_facts <- function(run_dir) {
+  man   <- file.path(run_dir, "MANIFEST.dcf")
+  m     <- if (file.exists(man)) tryCatch(as.list(as.data.frame(read.dcf(man), stringsAsFactors = FALSE)), error = function(e) NULL)
+  parm  <- Filter(dir.exists, file.path(run_dir, c("config/parm", "parm")))
+  deck  <- .sv_app_deck(if (length(parm)) parm[1])
+  field <- function(...) { for (k in c(...)) if (isTRUE(nzchar(m[[k]])) && ! m[[k]] %in% "NA") return(m[[k]]); NULL }
+  whole <- function(x) if (is.null(x)) NA_integer_ else suppressWarnings(as.integer(strsplit(trimws(as.character(x)), "[[:space:]]+")[[1]]))
+  one   <- function(x, own) { x <- whole(x)[1]; if (is.na(x) && length(own)) as.integer(own[1]) else x }
+
+  ipopfix <- whole(field("PostureIpopfix"))
+  # a deck without the key, or with fewer values than herds, leaves the rest free (as .sv_deck_ipopfix)
+  if (anyNA(ipopfix)) ipopfix <- deck$ipopfix
+  if (length(ipopfix)) ipopfix <- c(ipopfix, rep(0L, max(0L, max(length(deck$ipopfix), if (! length(deck$ipopfix)) nrow(sv_herds())) - length(ipopfix))))
+  names   <- sv_herds()$name
+  free    <- names[which(ipopfix == 0L)]
+  grid    <- one(field("PostureResolution", "resolution"), deck$resolution)
+  months  <- one(field("Months", "horizon"), deck$horizon)
+  first   <- one(field("StartYear"), deck$start_year)
+  month   <- one(field("StartMonth"), deck$start_month)
+  if (is.na(month)) month <- 1L
+  last    <- .sv_run_last_year(first, month, months)
+  # on, off, or NA where neither the manifest nor a kept deck says it
+  on      <- function(key, own) { x <- whole(field(key))[1]; if (! is.na(x)) x >= 1L else if (length(parm)) isTRUE(own) else NA }
+  engines <- c("removals"                 = if (any(whole(field("PostureIcull")) > 0L, na.rm = TRUE)) TRUE else on("PostureImgmt", deck$on[["mgmt"]]),
+               "extra mortality (burden)" = on("PostureIburden", deck$on[["burden"]]),
+               "wolves and bears"         = on("PostureIpredmodl", deck$on[["predator"]]),
+               "prescribed fire"          = on("PostureIfiremgmt", deck$on[["fire"]]))
+  listed  <- function(label, which) if (any(which)) sprintf("%s: %s.", label, paste(names(engines)[which], collapse = ", "))
+  seed    <- field("Seed", "seed")
+  exe     <- field("ExePath", "exe_path")
+  known   <- function(x, text) if (length(x) && ! anyNA(x)) text else "not recorded"
+  done    <- .sv_app_one_run(run_dir)
+  list(
+    run     = basename(run_dir), free = known(ipopfix, if (length(free)) paste(free, collapse = ", ") else "none"), held = sum(ipopfix != 0L),
+    grid    = grid, years = known(last, sprintf("%d to %d", first, last)),
+    herds   = if (! length(ipopfix)) "Free herds: not recorded."
+              else if (! length(free)) "No herd is free: all are held at the numbers in the population file, which are an input, not a result."
+              else if (all(ipopfix == 0L)) sprintf("All herds are free: %s.", paste(free, collapse = ", "))
+              else sprintf("Free herds: %s. The other %d are held at the numbers in the population file, which are an input, not a result.",
+                           paste(free, collapse = ", "), sum(ipopfix != 0L)),
+    run_is  = sprintf("Grid: %s. Years: %s. Seed: %s.", known(grid, paste(grid, "m")), known(last, sprintf("%d to %d (%d months%s)", first, last, months, if (month == 1L) "" else paste(" from", month.name[month], first))), seed %||% "not recorded"),
+    engines = paste(c(listed("Switched on", engines %in% TRUE), if (! any(engines %in% TRUE)) listed("Switched off", engines %in% FALSE),
+                      listed("Not recorded whether on", is.na(engines))), collapse = " "),
+    build   = if (is.null(exe)) "Model: not recorded."
+              else sprintf("Model: %s of %s, md5 %s; package %s.", basename(exe), substr(field("ExeMtime") %||% "unknown date", 1, 10),
+                           substr(field("ExeMd5", "exe_md5") %||% "not recorded", 1, 8), field("WrapperVersion") %||% "not recorded"),
+    past    = if (isTRUE(last > .SV_CENSUS_END) && any(ipopfix != 0L))
+                sprintf("After %d the held herds follow an assumed path, not a count and not a projection.", .SV_CENSUS_END),
+    stopped = if (isFALSE(done$complete)) sprintf("This run did not finish: %s.", done$reason)
+              else if (is.na(done$complete)) sprintf("Whether this run finished is not known: %s.", done$reason),
+    limits  = c(.sv_free_herd_limits(ipopfix),
+                if (identical(grid, 500L)) paste0("This is a fast 500 m run. Read levels of tree and shrub cover from 100 m runs only: ",
+                                                  "woody plants spread more strongly at 500 m (known flaw KF-03).")))
+}
+
+# The facts of several runs, those with the same facts but for name and seed taken as one:
+# a list of facts, each with the names of its `runs`.
+.sv_app_group_facts <- function(facts) {
+  key <- vapply(facts, function(f) paste(c(f$herds, sub(" Seed: .*", "", f$run_is), f$engines, f$build, f$past, f$stopped), collapse = "|"), "")
+  lapply(unname(split(facts, factor(key, unique(key)))), function(g) {
+    f <- g[[1]]
+    f$runs <- vapply(g, `[[`, "", "run")
+    if (length(g) > 1L) f$run_is <- sub("Seed: .*", sprintf("%d runs with these herds, grid, years and switches; their seeds and other settings may differ.", length(g)), f$run_is)
+    f
+  })
+}
+
+# The same in small, for the foot of a figure that leaves the app: one line for
+# each group, three at most.
+.sv_app_caption <- function(facts, width = 95L) {
+  if (! length(facts)) return(NULL)
+  groups <- .sv_app_group_facts(facts)
+  line <- function(f) {
+    flaws <- unique(unlist(regmatches(f$limits, gregexpr("KF-[0-9]+", f$limits))))
+    paste0(if (length(groups) > 1L) paste0(f$runs[1], if (length(f$runs) > 1L) sprintf(" and %d more", length(f$runs) - 1L), ": "),
+           if (f$free %in% "none") "all herds held at given numbers" else paste("free herds:", f$free),
+           if (f$held > 0L && ! f$free %in% "none") " (the others held at given numbers)",
+           "; ", if (is.na(f$grid)) "grid not recorded" else paste(f$grid, "m"), "; ", f$years,
+           if (! is.null(f$stopped)) "; not shown to have finished", if (! is.null(f$past)) sprintf("; held herds assumed after %d", .SV_CENSUS_END),
+           if (length(flaws)) paste0("; not a forecast, see known flaws ", paste(flaws, collapse = ", ")), ".")
+  }
+  text <- c(vapply(utils::head(groups, 3L), line, ""), if (length(groups) > 3L) sprintf("and %d more kinds of run.", length(groups) - 3L))
+  paste(unlist(lapply(text, strwrap, width = width)), collapse = "\n")
+}
+
+# ---- the deck's own burden and predators, in words (I-6, finding 8) ----------
+.sv_app_deck_burden <- function(parm_dir) {
+  file <- file.path(parm_dir, "burden.prm")
+  b    <- if (file.exists(file)) tryCatch(sv_read_burden(file), error = function(e) NULL)
+  if (is.null(b) || ! nrow(b)) return("This deck lists no extra mortality (burden.prm).")
+  held <- .sv_deck_ipopfix(parm_dir)[b$herd] %in% 1L
+  sprintf("%s: a further %g %% of the herd dies each year, in %s, %d to %d%s%s", sv_herds()$name[b$herd], signif(100 * b$mort_rate, 3),
+          month.name[b$month], as.integer(b$year_start), as.integer(b$year_end),
+          ifelse(b$fec_mult == 1, "", sprintf("; births times %g", b$fec_mult)), ifelse(held, " (no effect while the deck holds this herd)", ""))
+}
+
+# the deck's own list of removals (mgmtfile), herd by herd: how many entries, over which
+# years. The sizes stay in the file.
+.sv_app_deck_removals <- function(parm_dir) {
+  cull <- tryCatch(sv_read_parm(file.path(parm_dir, "CULL.PRM")), error = function(e) NULL)
+  name <- if (! is.null(cull)) sv_get_parm(cull, "mgmtfile")
+  file <- if (length(name)) if (grepl("[:/\\\\]", name)) name else file.path(parm_dir, name)
+  rows <- if (length(file) && file.exists(file)) grep("^\\s*&mgmt_action", readLines(file, warn = FALSE), ignore.case = TRUE, value = TRUE)
+  get  <- function(key) { m <- regmatches(rows, regexec(paste0("(^|[ ,])", key, "\\s*=\\s*([0-9][0-9 ]*)"), rows)); vapply(m, function(x) if (length(x)) trimws(x[3]) else NA_character_, "") }
+  if (length(rows)) rows <- rows[! get("enabled") %in% "0"]
+  if (! length(rows)) return("This deck lists no removals of its own.")
+  herds <- lapply(strsplit(get("herds"), "[ ,]+"), as.integer)
+  from  <- as.integer(get("year_start")); to <- as.integer(get("year_end"))
+  vapply(sort(unique(unlist(herds))), function(h) {
+    i    <- vapply(herds, function(x) h %in% x, NA)
+    span <- if (anyNA(from[i])) "from the start" else as.character(min(from[i]))
+    sprintf("%s: %d %s, %s to %s", sv_herds()$name[h], sum(i), if (sum(i) == 1L) "entry" else "entries", span,
+            if (anyNA(to[i])) "the end of the run" else max(to[i]))
+  }, "")
+}
+
+# wolves and bears by year as the deck gives them, years of equal numbers joined
+.sv_app_deck_predators <- function(parm_dir, from = 1983L, to = 2050L) {
+  file <- file.path(parm_dir, "predpop.dat")
+  x <- if (file.exists(file)) tryCatch(utils::read.table(file, comment.char = "!"), error = function(e) NULL)
+  if (is.null(x) || ncol(x) < 3L) return("This deck gives no predator numbers (predpop.dat).")
+  x <- x[x[[1]] >= from & x[[1]] <= to, 1:3]
+  if (! nrow(x)) return(sprintf("This deck gives no predator numbers for %d to %d.", from, to))
+  spans <- function(n) {
+    r <- rle(n); end <- cumsum(r$lengths); start <- end - r$lengths + 1L
+    paste(sprintf("%g (%s)", r$values, ifelse(start == end, x[[1]][start], paste(x[[1]][start], "to", x[[1]][end]))), collapse = ", ")
+  }
+  c(paste("Wolves:", spans(x[[2]])), sprintf("Black bears: %g to %g a year", min(x[[3]]), max(x[[3]])))
 }
 
 # Map a tidy output frame's variables to selectable categories for the Outputs
@@ -761,11 +1108,33 @@
 .sv_app_finished_ok <- function(f) isTRUE(f$result$verdict$ok)
 
 .sv_app_finished_state <- function(f) {
-  if (.sv_app_finished_ok(f)) "done" else "failed"
+  if (.sv_app_finished_ok(f)) "done" else f$state %||% "failed"
 }
 
 .sv_app_finished_reason <- function(f) {
-  if (.sv_app_finished_ok(f)) "" else f$result$verdict$reason %||% "no completion verdict"
+  if (.sv_app_finished_ok(f)) "" else f$reason %||% f$result$verdict$reason %||% "no completion verdict"
+}
+
+# I-6: an entry for a run that never got a result: one that did not start, that
+# could not be archived, or that the user cancelled. Such runs used to vanish.
+.sv_app_unfinished <- function(state, reason, elapsed = NA_real_, status = NA_integer_)
+  list(state = state, reason = reason, elapsed = elapsed, status = status)
+
+# add an entry under a name of its own: two runs of one name are both kept
+.sv_app_keep_row <- function(finished, id, entry) {
+  names_used <- make.unique(c(names(finished), id), sep = " #")
+  finished[[names_used[length(names_used)]]] <- entry
+  finished
+}
+
+# What to say when the last run has ended: `text`, and `ok` when all came through.
+.sv_app_end_notice <- function(finished) {
+  state <- vapply(finished, .sv_app_finished_state, character(1))
+  n     <- length(state); done <- sum(state == "done")
+  if (done == n) return(list(ok = TRUE, text = if (n == 1L) "The run finished." else sprintf("All %d runs finished.", n)))
+  other <- table(factor(state[state != "done"], unique(state[state != "done"])))
+  list(ok = FALSE, text = sprintf("%d of %d run%s finished; %s. The table on this tab says why.", done, n, if (n == 1L) "" else "s",
+                                  paste(other, names(other), collapse = ", ")))
 }
 
 # ---- ClimateNA / SSP climate-scenario tab -----------------------------------
