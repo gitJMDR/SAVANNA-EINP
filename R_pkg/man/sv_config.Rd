@@ -65,8 +65,10 @@ path raises an error naming the path that was searched.}
 very long roots are fine).}
 
 \item{resolution}{\code{100} or \code{500} to swap in that resolution's
-\code{mapprm}/\code{spacedat}/\code{rangemaps} set (and matching spin-up state); \code{NULL}
-uses the deck as-is.}
+\code{mapprm}/\code{spacedat}/\code{rangemaps}/\code{predranges} set (and matching spin-up
+state); all four must be there. \code{NULL} uses the deck as it stands. Either way
+a run whose maps, window and start state are not of one grid is refused when
+it is staged (see \code{\link[=sv_prepare_run]{sv_prepare_run()}}).}
 
 \item{horizon}{Run length in months (\code{nmnths}).}
 

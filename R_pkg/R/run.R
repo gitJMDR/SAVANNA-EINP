@@ -330,8 +330,8 @@
 .sv_check_fenced_options <- function(parm_dir, params = list(), resolution = NULL) {
   # the file staged as `staged` (the resolution swap copies the variant over it)
   src_file <- function(staged) {
-    if (! is.null(resolution) && staged %in% c("spacedat.prm", "mapprm.prm")) {
-      variant <- file.path(parm_dir, sub("\\.prm$", sprintf("%d.prm", as.integer(resolution)), staged))
+    if (! is.null(resolution) && staged %in% names(.sv_grid_files(resolution))) {
+      variant <- file.path(parm_dir, .sv_grid_files(resolution)[[staged]])
       if (file.exists(variant)) return(variant)
     }
     file.path(parm_dir, staged)
@@ -464,8 +464,10 @@
 #'   (default `<project_dir>/runs`; the model's path buffers are 512 chars, so
 #'   very long roots are fine).
 #' @param resolution `100` or `500` to swap in that resolution's
-#'   `mapprm`/`spacedat`/`rangemaps` set (and matching spin-up state); `NULL`
-#'   uses the deck as-is.
+#'   `mapprm`/`spacedat`/`rangemaps`/`predranges` set (and matching spin-up
+#'   state); all four must be there. `NULL` uses the deck as it stands. Either way
+#'   a run whose maps, window and start state are not of one grid is refused when
+#'   it is staged (see [sv_prepare_run()]).
 #' @param horizon Run length in months (`nmnths`).
 #' @param start_year First year (`nystrt`).
 #' @param random_weather If `FALSE` (default) the run uses the recorded weather
@@ -1073,6 +1075,14 @@ print.sv_config <- function(x, ...) {
 #' the four options disabled in A-9 (see `params` in [sv_config()] and
 #' `notes/144`); one of them stops the staging with an error naming the key.
 #'
+#' Then the grid is checked. Every map named in `mapprm.prm`, `rangemaps.prm` and
+#' `predranges.prm` (and in `blockout.prm` when `iblockout = 1`), the window in
+#' `spacedat.prm` and the start state (its grid and its window) must be of one grid,
+#' and of the `resolution` asked for. `predranges.prm` counts only with the predator
+#' model on, the start state only if the run reads one. A map the run would not use,
+#' such as that of a later fire, counts too. If they differ, the run is refused, its
+#' folder is removed, and the message says which file is of which grid (`notes/362`).
+#'
 #' Last, the deck is checked as the model will read it (`notes/397`). A free herd
 #' that would start with no animals, because `ipopstatesv` 1 or 2 takes it from a
 #' saved state that holds no ages for it, stops the staging; free elk give a warning
@@ -1083,11 +1093,22 @@ print.sv_config <- function(x, ...) {
 #' @param overwrite Overwrite an existing run directory (default `FALSE`:
 #'   auto-suffix a unique name).
 #' @return A list of resolved paths (`run_dir`, `parm`, `out`, `statesv`, `exe`,
-#'   `run_id`), invisibly.
+#'   `run_id`) and the run's `resolution` in metres (`NA` if not known), invisibly.
 #' @seealso [sv_run()]
 #' @export
 sv_prepare_run <- function(config, run_id = NULL, overwrite = FALSE) {
   stopifnot(inherits(config, "sv_config"))
+  # I-15: the grid files of a resolution (grid.R), all of them or no run. A
+  # missing one used to warn, and the run went on with half of each grid.
+  if (!is.null(config$resolution)) {
+    swap <- .sv_grid_files(config$resolution)
+    lost <- swap[! file.exists(file.path(config$parm_dir, swap))]
+    if (length(lost))
+      stop("resolution = ", config$resolution, " needs ", length(swap), " files in ", config$parm_dir,
+           ", and ", length(lost), " of them ", if (length(lost) == 1L) "is" else "are", " missing: ",
+           paste(lost, collapse = ", "), ". The run was not started.\n  What to do: point sv_config() at a deck that has them ",
+           "(`project_dir` or `parm_dir`), or leave `resolution` out to run the deck on the grid it stands at.", call. = FALSE)
+  }
   run_id <- run_id %||% .sv_runid(config$scenario, config$seed)
   run_dir <- file.path(config$runs_dir, run_id)
   if (dir.exists(run_dir) && !overwrite) {
@@ -1095,6 +1116,7 @@ sv_prepare_run <- function(config, run_id = NULL, overwrite = FALSE) {
     repeat { alt <- sprintf("%s_%d", run_dir, k)
       if (!dir.exists(alt)) { run_dir <- alt; break }; k <- k + 1L }
   }
+  made_here <- !dir.exists(run_dir)
   run_parm  <- file.path(run_dir, "parm")
   run_out   <- file.path(run_dir, "out")
   run_state <- file.path(run_dir, "statesv")
@@ -1106,20 +1128,9 @@ sv_prepare_run <- function(config, run_id = NULL, overwrite = FALSE) {
   src <- list.files(config$parm_dir, full.names = TRUE)
   file.copy(src[!dir.exists(src)], run_parm, overwrite = TRUE)
 
-  # 2. resolution swap (mirror run_toggle*.bat)
-  if (!is.null(config$resolution)) {
-    r <- config$resolution
-    swap <- rbind(
-      c(sprintf("mapprm%d.prm", r), "mapprm.prm"),
-      c(sprintf("spacedat%d.prm", r), "spacedat.prm"),
-      c(sprintf("rangemaps_roads_%d.prm", r), "rangemaps.prm"),
-      c(sprintf("predranges%d.prm", r), "predranges.prm"))
-    for (j in seq_len(nrow(swap))) {
-      s <- file.path(run_parm, swap[j, 1])
-      if (file.exists(s)) file.copy(s, file.path(run_parm, swap[j, 2]), overwrite = TRUE)
-      else warning("resolution variant not found: ", swap[j, 1], call. = FALSE)
-    }
-  }
+  # 2. the grid files of the resolution, all of them (their presence is checked above)
+  if (!is.null(config$resolution))
+    file.copy(file.path(run_parm, swap), file.path(run_parm, names(swap)), overwrite = TRUE)
 
   # 3. spin-up state into the run's statesv/ (the restore INPUT)
   if (config$spinup) {
@@ -1127,9 +1138,13 @@ sv_prepare_run <- function(config, run_id = NULL, overwrite = FALSE) {
     res <- config$resolution
     base <- if (!is.null(config$spinup_from) || is.null(res)) "statesvout"
             else sprintf("statesvout%d", res)
+    # both files from one name, and said since I-15; step 9 judges the grid
+    if (base != "statesvout" && !all(file.exists(file.path(src_state, paste0(base, c(".bin", ".hdr")))))) {
+      message("no ", base, ".bin with its .hdr in ", src_state, ": starting from statesvout.bin instead")
+      base <- "statesvout"
+    }
     for (ext in c("bin", "hdr")) {
       f <- file.path(src_state, paste0(base, ".", ext))
-      if (!file.exists(f)) f <- file.path(src_state, paste0("statesvout.", ext))
       if (!file.exists(f))
         stop("spin-up state file not found in ", src_state,
              " (need ", base, ".", ext, "); set spinup=FALSE for a fresh start",
@@ -1292,7 +1307,22 @@ sv_prepare_run <- function(config, run_id = NULL, overwrite = FALSE) {
   # 8. arbitrary input-file writers (climate, generated weather/pop/cull/rasters)
   for (w in config$writers) if (is.function(w)) w(run_parm)
 
-  # 9. I-19 (notes/397): on the deck as the model will read it, stop if a free
+  # 9. I-15: deck, maps and start state must be of one grid. After the writers,
+  # so that what is judged is what the model will read. A refused run leaves no
+  # folder behind (its state alone is 234 MB at 100 m), unless it was there before.
+  grid <- tryCatch(
+    .sv_check_grid(run_parm, config$gis_dir, resolution = config$resolution),
+    error = function(e) {
+      if (made_here) unlink(run_dir, recursive = TRUE)
+      stop(e)
+    })
+  message("grid of this run: ", if (is.na(grid$resolution)) "resolution not known" else paste(grid$resolution, "m"),
+          if (is.null(config$resolution)) " (as the deck has it)",
+          if (! is.null(grid$part)) sprintf(", only rows %d to %d and columns %d to %d of the maps", grid$part[["nfrow"]],
+                                            grid$part[["nlrow"]], grid$part[["nfcol"]], grid$part[["nlcol"]]),
+          if (length(grid$unchecked)) paste0("; not checked: ", paste(grid$unchecked, collapse = ", ")))
+
+  # 10. I-19 (notes/397): on the deck as the model will read it, stop if a free
   # herd would start with no animals; warn if elk are free (known flaw KF-27)
   .sv_check_start(run_parm, record_dir = run_dir)
 
@@ -1300,6 +1330,7 @@ sv_prepare_run <- function(config, run_id = NULL, overwrite = FALSE) {
                  out = normalizePath(run_out), statesv = normalizePath(run_state),
                  exe = config$exe, run_id = basename(run_dir),
                  random_weather_moved = rw_moved,
+                 resolution = grid$resolution,
                  # W-13: the commit the run starts from, read now: a commit made
                  # while the model runs must not be recorded as this run's
                  git = savanna_git_info(config$parm_dir)))

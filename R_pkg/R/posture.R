@@ -34,16 +34,8 @@
 }
 
 # The resolution of a staged deck: the variant file mapprm.prm is a byte copy of.
-.sv_posture_resolution <- function(parm_dir) {
-  live <- file.path(parm_dir, "mapprm.prm")
-  if (!file.exists(live)) return(NA_integer_)
-  md5 <- unname(tools::md5sum(live))
-  for (r in c(100L, 500L)) {
-    v <- file.path(parm_dir, sprintf("mapprm%d.prm", r))
-    if (file.exists(v) && identical(unname(tools::md5sum(v)), md5)) return(r)
-  }
-  NA_integer_
-}
+# Since I-15 also when mapprm.prm was edited (a fire schedule), from spacedat.prm.
+.sv_posture_resolution <- function(parm_dir) .sv_deck_resolution(parm_dir)
 
 #' Read the effective posture of a run from its staged deck
 #'

@@ -67,17 +67,12 @@
 
 # the files sv_prepare_run() swaps by resolution (run.R, step 2): staged name
 # -> the shipped variant it is a copy of
-.sv_arm_swaps <- function(resolution) {
-  r <- as.integer(resolution)
-  c("mapprm.prm"     = sprintf("mapprm%d.prm", r),
-    "spacedat.prm"   = sprintf("spacedat%d.prm", r),
-    "rangemaps.prm"  = sprintf("rangemaps_roads_%d.prm", r),
-    "predranges.prm" = sprintf("predranges%d.prm", r))
-}
+.sv_arm_swaps <- function(resolution) .sv_grid_files(resolution)   # grid.R, the one list
 
 # the variant files of every resolution (never edited directly: the swap
 # copies them over the live names, so an edit to one is not what the model reads)
-.SV_ARM_VARIANTS <- tolower(unname(c(.sv_arm_swaps(100), .sv_arm_swaps(500))))
+# a function, not a value: grid.R is read after this file when the package is built
+.sv_arm_variants <- function() tolower(unname(c(.sv_arm_swaps(100), .sv_arm_swaps(500))))
 
 
 
@@ -436,7 +431,7 @@
     }
     if (tolower(e$file) == "svpaths.dat")
       bad <- c(bad, sprintf("%s: svpaths.dat is written by the staging and cannot be edited", ate(i)))
-    if (tolower(e$file) %in% .SV_ARM_VARIANTS)
+    if (tolower(e$file) %in% .sv_arm_variants())
       bad <- c(bad, sprintf("%s: %s is a resolution variant that the staging copies over the live file; edit the live name instead",
                             ate(i), e$file))
     if (e$op == "replace_file") {

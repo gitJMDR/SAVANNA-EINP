@@ -16,7 +16,7 @@ auto-suffix a unique name).}
 }
 \value{
 A list of resolved paths (\code{run_dir}, \code{parm}, \code{out}, \code{statesv}, \code{exe},
-\code{run_id}), invisibly.
+\code{run_id}) and the run's \code{resolution} in metres (\code{NA} if not known), invisibly.
 }
 \description{
 Creates \verb{<runs_dir>/<scenario>_seed<seed>/} with a full parm snapshot, a
@@ -30,6 +30,14 @@ preparation can be tested independently of the (slow) model.
 After the overrides and before the \code{writers}, the staged deck is checked for
 the four options disabled in A-9 (see \code{params} in \code{\link[=sv_config]{sv_config()}} and
 \code{notes/144}); one of them stops the staging with an error naming the key.
+
+Then the grid is checked. Every map named in \code{mapprm.prm}, \code{rangemaps.prm} and
+\code{predranges.prm} (and in \code{blockout.prm} when \code{iblockout = 1}), the window in
+\code{spacedat.prm} and the start state (its grid and its window) must be of one grid,
+and of the \code{resolution} asked for. \code{predranges.prm} counts only with the predator
+model on, the start state only if the run reads one. A map the run would not use,
+such as that of a later fire, counts too. If they differ, the run is refused, its
+folder is removed, and the message says which file is of which grid (\code{notes/362}).
 
 Last, the deck is checked as the model will read it (\code{notes/397}). A free herd
 that would start with no animals, because \code{ipopstatesv} 1 or 2 takes it from a
