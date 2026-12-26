@@ -147,6 +147,12 @@ sv_geotiff_to_input <- function(x, out, reference,
                        `trcancvmap(1)` = "treed_area_percent",
                        `shcancvmap(1)` = "shrub_area_percent")
 
+# The layers of an era that were drawn anew on the lakes, ponds and shores, by era and
+# resolution; their file names carry "shores". 1983: F-47 (notes/393), the class map.
+# 2023: F-70 (notes/429), the class map and, at 100 m, the three cover layers.
+.sv_map_era_shores <- list("1983_100" = "vegmap", "1983_500" = "vegmap",
+                           "2023_100" = .sv_map_era_keys, "2023_500" = "vegmap")
+
 #' Run on a different vegetation-map era
 #'
 #' Returns a deck writer that repoints `mapprm.prm`'s four era-specific map keys
@@ -155,10 +161,17 @@ sv_geotiff_to_input <- function(x, out, reference,
 #' For `"1983"` the class map is `vegtype_avi1983_shores_*.rst` (F-47, notes/393): the
 #' 1983 classes with the lakes and ponds of 1983 as water or sedge fen. The start
 #' states in `statesv/` were spun on that map and belong to it.
+#' For `"2023"` the class map is `vegtype_avi2023_shores_*.rst` (F-70, notes/429): the
+#' 2023 classes with 859 hectares of old lake shore and pond put right: 115 are water and
+#' 644 marsh, where satellites and the inventory show water or wet ground, and 100 are as
+#' drawn before. That the marsh is cattail is the park's site knowledge. At 100 m
+#' the three cover layers follow (`*_avi2023_shores_100.rst`: no trees and no shrubs on
+#' the 759 changed cells); at 500 m they stay as they were. The maps used before F-70
+#' are still in `gis/`, without `shores` in their names. No start state in `statesv/`
+#' was made on the 2023 maps.
 #'
-#' The shipped deck runs on **2023**, which is the right era for present-day
-#' management questions, and this does not change that. It exists for
-#' **spatially explicit historical** runs.
+#' The shipped deck names the **1983** maps, which belong to its start states. This
+#' function names the 2023 maps in a run's own deck, for the present day and after.
 #'
 #' @section Why it matters (D-182):
 #' The model carries *1983's levels with 2023's arrangement*. On the 1800
@@ -206,9 +219,9 @@ sv_map_era_writer <- function(era = c("2023", "1983"), resolution = 100) {
       if (length(i) != 1L)
         stop("expected exactly one '", k, "' line in mapprm.prm, found ",
              length(i), call. = FALSE)
-      newfile <- sprintf("%s_avi%s_%d.rst", .sv_map_era_stems[[k]], era, resolution)
-      # F-47: the 1983 class map in use has the lakes and ponds of the 1983 inventory as water or sedge
-      if (k == "vegmap" && era == "1983") newfile <- sprintf("vegtype_avi1983_shores_%d.rst", resolution)
+      # the layers drawn anew on the lakes, ponds and shores (F-47, F-70)
+      shores  <- if (k %in% .sv_map_era_shores[[sprintf("%s_%d", era, resolution)]]) "_shores" else ""
+      newfile <- sprintf("%s_avi%s%s_%d.rst", .sv_map_era_stems[[k]], era, shores, resolution)
       L[i] <- sub("'[^']*'", sprintf("'%s'", newfile), L[i])
     }
     con <- file(p, "wb")

@@ -22,11 +22,18 @@ for a given AVI era. Pass it in \code{config$writers} (see \code{\link[=sv_run]{
 For \code{"1983"} the class map is \code{vegtype_avi1983_shores_*.rst} (F-47, notes/393): the
 1983 classes with the lakes and ponds of 1983 as water or sedge fen. The start
 states in \code{statesv/} were spun on that map and belong to it.
+For \code{"2023"} the class map is \code{vegtype_avi2023_shores_*.rst} (F-70, notes/429): the
+2023 classes with 859 hectares of old lake shore and pond put right: 115 are water and
+644 marsh, where satellites and the inventory show water or wet ground, and 100 are as
+drawn before. That the marsh is cattail is the park's site knowledge. At 100 m
+the three cover layers follow (\verb{*_avi2023_shores_100.rst}: no trees and no shrubs on
+the 759 changed cells); at 500 m they stay as they were. The maps used before F-70
+are still in \verb{gis/}, without \code{shores} in their names. No start state in \code{statesv/}
+was made on the 2023 maps.
 }
 \details{
-The shipped deck runs on \strong{2023}, which is the right era for present-day
-management questions, and this does not change that. It exists for
-\strong{spatially explicit historical} runs.
+The shipped deck names the \strong{1983} maps, which belong to its start states. This
+function names the 2023 maps in a run's own deck, for the present day and after.
 }
 \section{Why it matters (D-182)}{
 

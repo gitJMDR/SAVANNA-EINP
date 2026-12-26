@@ -1,0 +1,27 @@
+file format : IDRISI Raster A.1
+file title  : shrub_area_percent 2023; none on the lake shores and ponds of 1983 that are water or marsh
+data type   : real
+file type   : binary
+columns     : 119
+rows        : 229
+ref. system : us83tm12
+ref. units  : m
+unit dist.  : 1.0000000
+min. X      : 370716.0000000
+max. X      : 382616.0000000
+min. Y      : 5930443.0000000
+max. Y      : 5953343.0000000
+pos'n error : unknown
+resolution  : 100.0000000
+min. value  : 0.0000000
+max. value  : 55.0000000
+display min : 0.0000000
+display max : 55.0000000
+value units : classes
+value error : unknown
+flag value  : none
+flag def'n  : none
+legend cats : 0
+lineage     : This file was created by SCALAR with the command line: 
+lineage     : C:\projects\ElkIsland2020\GIS_final\shrub_area_100m.rst*C:\projects\ElkIsland2020\GIS_final\shrub_area_percent_100m.rst*3*100
+lineage     : F-70 (notes/429): shrub_area_percent_avi2023_100.rst, 0 on the 759 cells that vegtype_avi2023_shores_100.rst makes water or marsh
