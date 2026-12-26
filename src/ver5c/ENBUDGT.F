@@ -23,6 +23,10 @@ c and weight change in kg/animal
       include 'hayuse.inc'
       integer nspherd(nsphx)
       character*4 endmark
+c F-69 scratch (R-494): growth cost form 2 (igrwthop=2). regrw = net energy
+c retained in growth by age/sex class, MJ/animal/d (NOT per kg of body mass);
+c mogrw = 1 in the months of growth. Used in this routine only.
+      common/f69grw/regrw(5,nsphx),mogrw(12,nsphx)
 
 c gross energy content of plant tissues (MJ/kg) (18.5 from McDonald et al. 1988)
       parameter (plantge=18.5)
@@ -67,6 +71,8 @@ c                     0-no added lactation costs
             read(2,*)imlkop(nscn)
 
 c option to 1-body growth costs of young animals added
+c F-69 scratch (R-494): 2-net energy of growth given for each age/sex class;
+c           the growth line then holds 7 numbers. 0 and 1 are read as before.
             read(2,*)igrwthop(nscn)
 c
 c option to 1-travel costs based on specified travel distances,
@@ -141,7 +147,31 @@ c create array of lactation months
             end if
 
 c read young animal body growth costs, as fraction of maintenance
+c F-69 scratch (R-494): with igrwthop=2 the line holds five values of net
+c energy retained (MJ/animal/d: calf, yearling female, yearling male, cow,
+c bull) and the first and last month of growth. Zeroed first, and checked,
+c so that a line in the old form stops the run instead of being misread.
+            do i=1,5
+              regrw(i,nscn)=0.
+            end do
+            do m=1,12
+              mogrw(m,nscn)=0
+            end do
+            if(igrwthop(nscn).eq.2)then
+              mgrwf=0
+              mgrwl=0
+              read(2,*)(regrw(i,nscn),i=1,5),mgrwf,mgrwl
+              if(mgrwf.lt.1.or.mgrwl.gt.12.or.mgrwl.lt.mgrwf)then
+                write(*,*)'enbudgt.prm: igrwthop=2 needs 5 values and',
+     -          ' first,last month of growth; herd ',nscn,mgrwf,mgrwl
+                stop 1
+              end if
+              do m=mgrwf,mgrwl
+                mogrw(m,nscn)=1
+              end do
+            else
             read(2,*)grwthcost(1,nscn),grwthcost(2,nscn)
+            end if
 
 c thermoreg costs
             read(2,*)crittemp(1,nscn),crittemp(2,nscn)
@@ -193,6 +223,8 @@ c for each species fill in other remaining herds
                 ienrequnit(nscn2)=ienrequnit(nscn)
                 ientrvunit(nscn2)=ientrvunit(nscn)
                 do iage=1,5
+c F-69 scratch (R-494)
+                  regrw(iage,nscn2)=regrw(iage,nscn)
                   bodsiz(nscn2,iage)=bodsiz(nscn,iage)
                   pagsx(nscn2,iage)=pagsx(nscn,iage)
                 end do
@@ -222,6 +254,8 @@ c for each species fill in other remaining herds
                   emilk(m,nscn2)=emilk(m,nscn)
                   dstrvm(m,nscn2)=dstrvm(m,nscn)
                   lactmo(m,nscn2)=lactmo(m,nscn)
+c F-69 scratch (R-494)
+                  mogrw(m,nscn2)=mogrw(m,nscn)
                   gestcost(m,nscn2)=gestcost(m,nscn)
                   pergest(m,nscn2)=pergest(m,nscn)
                   eathour(m,nscn2)=eathour(m,nscn)
@@ -506,9 +540,10 @@ c 2 - a lactation cost is added as a fraction of minimum maintenance costs
           if(imlkop(nscn).eq.1)then
 c  MJ/d= MJ/animal/d * ME/NE 
 c  note conversion from NE to ME, emilk is energy in the milk (MJ/animal/d)
-            elac=emilk(month,nscn)/rnemel
-c  efficiency of conversion of NE to milk is .84 (Coppock et al. 83, ARC 1980)
-            elac=elac/.84
+c F-69 scratch (R-967): food energy the milk costs the cow (1/rnemel) less what
+c the calf gets back from it (.93 = .97*.96, NRC 2001), as the calf is already
+c charged its full need. Was emilk/rnemel/.84, then less 84% of that (below).
+            elac=emilk(month,nscn)*(1./rnemel-.93)
           else if(imlkop(nscn).eq.2)then
 c MJ/d = MJ/kg/d *kg * fraction  
             elac=enusemn_me*cwtkg(nscn)*lactcost(nscn)
@@ -525,7 +560,8 @@ c ie is that much energy that newborns do not require, yet newborn body mass inc
 c thus milk energy should be deducted from total energy intake at herd level
 c so just deduct it from the elac cost now
 c again, efficiency of NE conversion to milk is .84
-          elac=elac - elac*.84
+c F-69 scratch (R-967): option 2 only; option 1 has its deduction above
+          if(imlkop(nscn).eq.2)elac=elac - elac*.84
 
 c if pastoralist are taking some or all of the milk, the deduction should
 c be reduced accordingly - to do
@@ -559,6 +595,17 @@ c costs of body growth of young - MJ/kg/d * kg/animal * fraction young
           grwcos=grwthcost(1,nscn)*bodsiz(nscn,1)*pagsx(nscn,1)
      -     +grwthcost(2,nscn)*bodsiz(nscn,2)*pagsx(nscn,2)
      -     +grwthcost(2,nscn)*bodsiz(nscn,3)*pagsx(nscn,3)
+c F-69 scratch (R-494): net energy retained per animal of each class (MJ/d, not
+c times body mass) * share of the class, to ME by the efficiency for gain (ARC
+c 1980), in the months of growth only. Digestibility floor .40: it is 0 where
+c an animal eats nothing.
+        else if(igrwthop(nscn).eq.2.and.mogrw(month,nscn).eq.1)then
+          grwcos=0.
+          do iage=1,5
+            grwcos=grwcos+regrw(iage,nscn)*pagsx(nscn,iage)
+          end do
+          grwcos=grwcos/
+     -     (.78*emetab(nscn)*amax1(digest(nscn),.40)+.006)
         else
           grwcos=0
         end if
