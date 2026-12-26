@@ -1,19 +1,24 @@
-# One row per model run. Lines that begin with # are skipped. The columns are
-# described in tools/gh/README.md section 1.
-# build: prod or checked. resolution: 100 or 500. months: the horizon.
-# seed: blank for the deck's. setup: blank for the deck as committed, or
-# tools/gh/setup/<file>, an R file that defines arm_args(arm) or arm_spec(arm).
-# upload: blank leaves out/image1.img and out/image2.img out of a 100 m arm's
-# artifact and keeps them for a 500 m arm; all keeps them; no_images leaves them
-# out; file names separated by ; keep those outputs only. Their md5 stays in MD5_<arm>.csv
-# either way. Any other value stops the batch.
-# source (optional): blank, or candidate / control in a batch with a candidate source.
-# job (optional): arms with the same value run side by side in one job, four at most.
-# state (optional): blank, a packed state in tools/gh/setup/, or from:<arm> of the same job.
-# start_year (optional): blank for 1983; a later year starts from the census chain.
-# These three rows are the identity arms (rule 3 of section 7 of
-# docs/rules/model_run_tickets.md).
-arm,build,resolution,months,seed,setup,upload
-id_checked_500,checked,500,12,,,
-id_prod_500,prod,500,12,,,
-id_checked_100,checked,100,12,,,
+arm,build,resolution,months,seed,setup,upload,source,job,herd,start_n,change
+plo_ctl,checked,100,264,6972,tools/gh/setup/F69_setup.R,no_images,control,alone,plains,652,none
+plo_ctl_s101,checked,100,264,101,tools/gh/setup/F69_setup.R,no_images,control,alone,plains,652,none
+phi_ctl,checked,100,264,6972,tools/gh/setup/F69_setup.R,no_images,control,alone,plains,14000,none
+phi_ctl_s101,checked,100,264,101,tools/gh/setup/F69_setup.R,no_images,control,alone,plains,14000,none
+wd_ctl,checked,100,264,6972,tools/gh/setup/F69_setup.R,no_images,control,alone,wood,161,none
+wd_ctl_s101,checked,100,264,101,tools/gh/setup/F69_setup.R,no_images,control,alone,wood,161,none
+plo_noelk,checked,100,264,6972,tools/gh/setup/F69_setup.R,no_images,control,alone,plains,652,no_elk
+plo_noelk_s101,checked,100,264,101,tools/gh/setup/F69_setup.R,no_images,control,alone,plains,652,no_elk
+phi_noelk,checked,100,264,6972,tools/gh/setup/F69_setup.R,no_images,control,alone,plains,14000,no_elk
+phi_noelk_s101,checked,100,264,101,tools/gh/setup/F69_setup.R,no_images,control,alone,plains,14000,no_elk
+wd_noelk,checked,100,264,6972,tools/gh/setup/F69_setup.R,no_images,control,alone,wood,161,no_elk
+wd_noelk_s101,checked,100,264,101,tools/gh/setup/F69_setup.R,no_images,control,alone,wood,161,no_elk
+plo_snow,checked,100,264,6972,tools/gh/setup/F69_setup.R,no_images,control,alone,plains,652,snow
+phi_snow,checked,100,264,6972,tools/gh/setup/F69_setup.R,no_images,control,alone,plains,14000,snow
+wd_snow,checked,100,264,6972,tools/gh/setup/F69_setup.R,no_images,control,alone,wood,161,snow
+plo_green,checked,100,264,6972,tools/gh/setup/F69_setup.R,no_images,control,alone,plains,652,green
+phi_green,checked,100,264,6972,tools/gh/setup/F69_setup.R,no_images,control,alone,plains,14000,green
+plo_milk,checked,100,264,6972,tools/gh/setup/F69B_setup.R,no_images,candidate,alone,plains,652,milk
+phi_milk,checked,100,264,6972,tools/gh/setup/F69B_setup.R,no_images,candidate,alone,plains,14000,milk
+wd_milk,checked,100,264,6972,tools/gh/setup/F69B_setup.R,no_images,candidate,alone,wood,161,milk
+plo_growth,checked,100,264,6972,tools/gh/setup/F69B_setup.R,no_images,candidate,alone,plains,652,growth
+phi_growth,checked,100,264,6972,tools/gh/setup/F69B_setup.R,no_images,candidate,alone,plains,14000,growth
+wd_growth,checked,100,264,6972,tools/gh/setup/F69B_setup.R,no_images,candidate,alone,wood,161,growth
