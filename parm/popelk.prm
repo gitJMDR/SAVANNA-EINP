@@ -10,7 +10,7 @@
 .0,.15,.1,.03,1.,.0,1.,0./.0,.15,.1,.03,1.,.0,1.,0./.0,.03, .1,.03,1.,.0,1.,0. /dthcondmale  - monthly death rate vs. condition index for males (>= 1 yr old)
  0.,0.,.5,0. /dthebal -  death rate per MONTH due to ratio of energy intake/use
 0./.05 /dthrstd - standard dev. of annual minimum death rate
-.44 /Houston YNP /.414 /pmalebirth (Lubow, Hobbs RMNP )
+.494 /F-65, notes/424: 495 of 1,002 calves caught in the park at about eight months were male. Before it .44, Houston YNP. RMNP .414 (Lubow, Hobbs) /pmalebirth
 22 /nagemx
 1  .981 .969  0           All based on Houston 1982. Means taken for multple age classes to smooth.
 2  .996 .969  .12         Preg. rate for 8-15yr olds use mean value, though he found a higher rate (.96) when pop size was low)
