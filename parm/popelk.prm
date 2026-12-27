@@ -3,7 +3,7 @@
 .47/.55 /congestin - intial value for condition index during gestation
 2  /ipopinit - 1-use the data on this file to initialize pop size, 2-use data on pop data file to init pop size, but use data here to init age/sex distrib.
 0  /idemostoc - 1-use demographic stochasticity (integer changes, numbers), 2-use continuous rates, fractional individuals
-0.,.12,.75,.6,1.,.6,1.,.6/.0,.1 ,.5,.6, 1.,.6, 1., .6/  /effcbrth - effect of condition on recruitment (calf survival implicit). S60: break .424 -> 0.75, a CALIBRATION-DRIVEN change: chosen to place SouthElk (the elk herd with no per-herd burden channel) on its D-91 target (a gate since retired, A-12), while moving the saturation point into line with the other species (bison .70; deer/moose still rising at .75). It does NOT address D-115. y(0)=.12 and the .6 pregnancy ceiling are UNCHANGED. notes/76 s5.2; decision D-GLM-J7b (A-17, notes/159)
+0.,.12,.75,.92,1.,.92,1.,.92/  /effcbrth - births against condition (mean of March to May): multiplies the fourth column of the age table. F-73, notes/434: the top stands three times (at .75, at 1, and at 1 again, which is read for 1 and more) and is live calves at the end of May per cow pregnant in winter: .92 = (1 - .037 foetuses lost) x (1 - 6 of 151 calves dead of causes other than predators); weak, range .66 to 1. The 6 of 151 are of a whole year in another herd and stand in for the first days, so a few later deaths count twice. Before it .6, which was to hold calf survival as well. Deaths from June on are left to lines 7 and 8 and the age table, kills to pred.prm (wolves and bears; coyotes are nowhere in the model). The higher top raises births below .75 too (at .5 from .44 to .65); there the line also stands for cows that did not conceive, and nothing measures it. y(0) = .12 is unchanged, fitted in another park. The bend at .75 is unchanged: S60 moved it from .424 to meet a target of a gate since retired and to bring elk into line with the other species (notes/76 s5.2; decision D-GLM-J7b, A-17, notes/159).
 5*.95 /1.02,1.02,1.02,1.02,1.02 /           /srvhmult - multiplier on the nominal survivorship rates calf,yrlfem,yrlmal,adfem,admal
 0.,.35,.08,.035,1.,0.,1.,0./.0,.75, .1,.039, 1.,0.00,1.,0.00 /dthcondnewbrn - monthly death rate vs. condition index for newborns (<1yr old)
 .0,.1,.1,.0035,1.,.0,1.,0. /.0,.1,.1,.0035,.0,1.,0. /dthcondfemale  - monthly death rate vs. condition index for females (>=1 yr old)
@@ -13,18 +13,18 @@
 .494 /F-65, notes/424: 495 of 1,002 calves caught in the park at about eight months were male. Before it .44, Houston YNP. RMNP .414 (Lubow, Hobbs) /pmalebirth
 22 /nagemx
 1  .981 .969  0           All based on Houston 1982. Means taken for multple age classes to smooth.
-2  .996 .969  .12         Preg. rate for 8-15yr olds use mean value, though he found a higher rate (.96) when pop size was low)
-3  .996 .969  .94
+2  .996 .969  0            F-73, notes/434: cows giving birth at 12 months of age; none of the examined calves aged by teeth was pregnant (range 0 to .11). Before it .12
+3  .996 .969  .10          F-73, notes/434: cows giving birth at 24 months of age; 3 of 30 yearlings of the park, winters 1958, 1960, 1963 (range 0 to .52; other parks .27; .10 is more likely too low than too high). Before it .94
 4  .996 .969  .94  
 5  .996 .969  .94         age1=0-1(newborn), age2=1-2(yearling)
 6  .987 .789  .94
 7  .987 .789  .94
 8  .987 .789  .90         Note these survival and recruitment rates are higher than used in RMNP, which
 9  .987 .789  .90         requires a compensating adjustment to death and recruiment rates as f(CI). 
-10 .987 .789  .90
+10 .987 .789  .90         Preg. rate for 8-15yr olds use mean value, though he found a higher rate (.96) when pop size was low (moved here from class 2, F-73)
 11 .987 .58   .90
-12 .987 .58   .90         Note that since using preg. rate instead of recruitment rate, need to reduce 
-13 .944 .58   .90         max rate by setting effcbrth lower
+12 .987 .58   .90         Fourth column: share pregnant in winter. Cows of class n give birth at (n - 1) x 12 months of age.
+13 .944 .58   .90         F-73: line 6 no longer lowers births for calves lost after May; from condition .75 up, the adjustment asked for on lines 22 and 23 rests on the death rates alone. Births of classes 2 and 3 are no longer from Houston (line 15), nor higher than those of RMNP (line 22).
 14 .944 .58   .90
 15 .944 .58   .90
 16 .856 0     .36
