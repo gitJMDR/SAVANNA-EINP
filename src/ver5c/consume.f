@@ -932,7 +932,7 @@ c first calculate distribution of browsing among size classes
 
 c amount of biomass to remove from size class - making plant smaller
                   delbtw(n)=prbrwsw(n)*cdemw
-                  delbtg(n)=prbrwsg(n)*gremv
+                  delbtg(n)=prbrwsg(n)*gintk ! MBC2026 F-76 notes/442
                   delbtc(n)=prbrwsc(n)*cintk
 
                   delbtw(n)=amin1(delbtw(n),wdsize(nsp,n,nf))
