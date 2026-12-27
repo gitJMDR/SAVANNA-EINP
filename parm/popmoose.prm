@@ -13,13 +13,13 @@
 .5 /pmalebirth - proportion male at birth (moose ~0.5; foetal sex ratio near parity, Saede et al. 2004)
 18 /nagemx - number of age classes (moose realized longevity ~18 yr; terminal class forced to 0 survival)
 1    0.60    0.58   0.0     age femsurv malesurv birthrt -- calf 0-1yr; S41: RESTORED to lit 0.60/0.58 -- the ipredyng calf-only bear predator now does calf mortality mechanically (don't double-count). Was 0.45 (S31 cs45 trim = a bear-predation proxy; notes/27 sec 9). lit range 0.22-0.71.
-2    0.90    0.88    0.30    yearling 1-2yr; first (partial) reproduction. Yearling pregnancy is highly variable in lit (0-100%); 0.30 is conservative mid-range
-3    0.93    0.90    0.80    primiparous; pregnancy approaching prime (~.92 at >=2.5yr, ND 2016)
-4    0.95    0.90    0.95    prime
-5    0.95    0.90    1.05    prime; ~0.92 pregnancy x modest twinning (lit twinning 43-73%) -> ~1.05 calves/cow
-6    0.95    0.89    1.05    prime
-7    0.95    0.87    1.05    prime
-8    0.94    0.84    1.00    prime
+2    0.90    0.88    0       cows calving at 12 months of age, (class - 1) x 12. Fourth column, classes 2 to 8, F-12, notes/439: live calves at the end of May per cow at condition 1 = foetuses in winter less the loss to birth. Here 0 of 59 calves of the year carried a foetus (Modafferi 1992; Jensen et al. 2018). Before it 0.30
+3    0.93    0.90    0.39    calving at 24 months. F-12: 23 foetuses in 52 yearlings = .44, less the loss; the park record of 1959 to 1973 (notes/439), its four winters 1959/60 to 1967/68 whose kills were not selective. One winter (1963/64) had 1.0 foetus per yearling, the other three together .24; all seven winters would give a rate of .28. Before it 0.80
+4    0.95    0.90    0.81    calving at 36 months. F-12: 129 foetuses in 121 adult cows = 1.07 (the same record and winters), less the loss, split by age after Modafferi 1992, where 36 and 48 months are one group; other studies give lower. Before it 0.95
+5    0.95    0.90    0.81    calving at 48 months. F-12: as class 4. Before it 1.05
+6    0.95    0.89    0.98    calving at 60 months. F-12: as class 4; class 6 and older are one group in the split. Before it 1.05
+7    0.95    0.87    0.98    calving at 72 months. F-12: as class 6. The loss from March to birth, taken off classes 3 to 8: 17 of 143 pregnant cows were never seen with a calf (Boertje et al. 2007). Before it 1.05
+8    0.94    0.84    0.98    calving at 84 months. F-12: as class 6. The rates of classes 3 to 8 can err low (a rate is met only from condition 1 up, and the loss comes from a poorly fed herd) or high (losses before March are not taken off). Before it 1.00
 9    0.93    0.80    0.95    pregnancy declines >9yr in stressed pops (ND 2016)
 10   0.91    0.74    0.90
 11   0.88    0.66    0.85
