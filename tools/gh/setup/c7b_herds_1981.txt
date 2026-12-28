@@ -1,0 +1,17 @@
+10                        // nhrd
+0.2,0.05,0.05,0.35,0.35   // initial age/sex distribution
+0.2,0.05,0.05,0.35,0.35   // initial age/sex distribution
+0.15,0.05,0.05,0.55,0.2   // initial age/sex distribution
+0.15,0.05,0.05,0.55,0.2   // initial age/sex distribution
+0.15,0.05,0.05,0.4,0.35   // initial age/sex distribution
+0.15,0.05,0.05,0.4,0.35   // initial age/sex distribution
+0.24,0.08,0.06,0.31,0.31   // initial age/sex distribution
+0.24,0.08,0.06,0.31,0.31   // initial age/sex distribution
+0.332,0.166,0.166,0.166,0.166   // initial age/sex distribution
+0.332,0.166,0.166,0.166,0.166   // initial age/sex distribution
+2   // ipopin (2=year,1=month,0=constant)
+0   // ihdens (0=total #, 1=#/km2)
+0   // ipopmult (apply hpopmult)
+1 1 1 1 1 1 1 1 1 1   // hpopmult
+1981	443	139	607	87	64	177	380	120	832	296
+1982	518	161	564	100	126	291	187	120	828	282
