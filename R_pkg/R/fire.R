@@ -398,7 +398,8 @@ sv_fire_summary <- function(data, by = c("scenario", "seed", "block", "year")) {
   nfr <- dplyr::summarise(
     fires, n_fires = sum(.data[["value"]], na.rm = TRUE),
     .by = dplyr::all_of(by))
-  dplyr::full_join(area, nfr, by = by)
+  dplyr::full_join(area, nfr, by = by) |>
+    .sv_carry_run_is(data, by)
 }
 
 #' Load a run's fire-behaviour diagnostics
@@ -467,6 +468,7 @@ sv_load_firediag <- function(run_dir, scenario = "unnamed", seed = NA_integer_,
       scenario = character(), seed = integer(), block = character(),
       year = double(), month = double(), week = double(),
       variable = character(), value = double())
+  out$run_is <- rep(.sv_run_is(run_dir), nrow(out))      # what the run is (I-7)
   out
 }
 

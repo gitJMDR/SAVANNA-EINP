@@ -7,7 +7,7 @@
 sv_carrying_capacity(
   base = NULL,
   seeds = NULL,
-  simulate = 1:10,
+  simulate = NULL,
   horizon = 600,
   equilibrium_years = 20,
   pop_var = "Popsz",
@@ -26,7 +26,11 @@ sv_carrying_capacity(
 
 \item{seeds}{Replicate seeds (>= 2 each; e.g. 8-20 per the literature).}
 
-\item{simulate}{Herd indices to simulate dynamics for (default all 10).}
+\item{simulate}{Herd indices to simulate dynamics for (see \code{\link[=sv_herds]{sv_herds()}}). \code{NULL}
+(default): the herds that \code{base} leaves free, which on the shipped deck are the
+two bison herds; the others are held at the numbers in the population file.
+Elk are held in this version because free elk did not meet the marks set for
+them (known flaw KF-27); \code{simulate = 1:4} still frees them, with a warning.}
 
 \item{horizon}{Run length in months (default 600 = 50 years).}
 
@@ -58,7 +62,8 @@ in \code{\link[=sv_config]{sv_config()}}). Ignored when \code{data} is given.}
 \value{
 A tibble (class \code{sv_ecc}): \code{variable} (herd) with \code{ecc_mean}/
 \code{ecc_sd}/\code{ecc_min}/\code{ecc_max}, \code{n_seeds}, \code{n_years}, \code{trend_pct_per_yr},
-\code{extinct}, \code{herd_state}; the full tidy data as \code{attr(, "data")}; the verified posture
+\code{extinct}, \code{herd_state}, \code{run_is} (what the runs are and which known flaws
+limit them, see \code{\link[=sv_load]{sv_load()}}; also printed above the table); the full tidy data as \code{attr(, "data")}; the verified posture
 of each member as \code{attr(, "posture")} (absent when \code{data} is given).
 }
 \description{

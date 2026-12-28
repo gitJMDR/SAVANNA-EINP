@@ -149,8 +149,9 @@ sv_write_manifest <- function(manifest, path) {
 
 #' Generate a TRACE-structured analysis report
 #'
-#' Writes a Markdown report with a provenance section (from [sv_manifest()]) and
-#' a results section (a summary table), following the spirit of TRACE
+#' Writes a Markdown report with a section on what the runs are (which herds were
+#' free or held, grid, years, known flaws; from the `run_is` column of the summary), a
+#' provenance section (from [sv_manifest()]) and a results section (a summary table), following the spirit of TRACE
 #' documentation. Dependency-light -- add figures by saving [sv_plot()] output
 #' and linking the images.
 #'
@@ -169,9 +170,13 @@ sv_report <- function(summary, manifest = NULL, file, title = "SAVANNA analysis"
     vapply(names(manifest), function(k)
       sprintf("- **%s:** %s", k, paste(manifest[[k]], collapse = ", ")),
       character(1))
+  # I-7: what the runs are and which known flaws limit them, before any number
+  what <- .sv_run_is_lines(summary)
+  if (is.data.frame(summary)) summary <- summary[setdiff(names(summary), "run_is")]
   lines <- c(
     paste("#", title), "",
     sprintf("_Generated %s_", format(Sys.time())), "",
+    "## What the runs are", "", paste("-", what), "",
     "## Provenance", "", prov, "",
     "## Results", "", .sv_md_table(summary), "")
   if (!is.null(notes))

@@ -28,8 +28,9 @@ sv_report(
 \code{file}, invisibly.
 }
 \description{
-Writes a Markdown report with a provenance section (from \code{\link[=sv_manifest]{sv_manifest()}}) and
-a results section (a summary table), following the spirit of TRACE
+Writes a Markdown report with a section on what the runs are (which herds were
+free or held, grid, years, known flaws; from the \code{run_is} column of the summary), a
+provenance section (from \code{\link[=sv_manifest]{sv_manifest()}}) and a results section (a summary table), following the spirit of TRACE
 documentation. Dependency-light -- add figures by saving \code{\link[=sv_plot]{sv_plot()}} output
 and linking the images.
 }

@@ -33,7 +33,31 @@
                    sd   = stats::sd(.data$peak, na.rm = TRUE),
                    min  = min(.data$peak, na.rm = TRUE),
                    max  = max(.data$peak, na.rm = TRUE),
-                   .by = dplyr::all_of(by2))
+                   .by = dplyr::all_of(by2)) |>
+    .sv_carry_run_is(annual, by2)
+}
+
+# The herds a workflow frees when the user does not say: those `base` leaves free,
+# by its own params or else by its deck (I-7). In v7 the deck frees the two bison
+# herds and holds the elk at the counts (KF-27), as every other run does unless
+# the user chooses.
+.sv_base_free <- function(base) {
+  ipopfix <- base$params[["simcon.prm"]]$ipopfix %||% .sv_deck_ipopfix(base$parm_dir)
+  if (! length(ipopfix))
+    stop("the deck of `base` does not say which herds are free (ipopfix in simcon.prm, ",
+         base$parm_dir, "). Name them with `simulate`.", call. = FALSE)
+  free <- which(ipopfix == 0L)
+  if (! length(free))
+    stop("no herd is free in `base`: every number would be the input. Choose herds with ",
+         "`simulate`, for example 1:2 for the two bison herds (sv_herds() lists them).", call. = FALSE)
+  free
+}
+
+# ... and `ipopfix` for the user's choice, or for those: 0 free, 1 held
+.sv_free_these <- function(simulate, base) {
+  if (! is.null(simulate) && ! (is.numeric(simulate) && length(simulate) && all(simulate %in% 1:10)))
+    stop("`simulate` must be herd numbers from 1 to 10 (sv_herds() lists them), or NULL for the herds that `base` leaves free.", call. = FALSE)
+  replace(rep(1L, 10), simulate %||% .sv_base_free(base), 0L)
 }
 
 # A-4 (M-376): is the pooled window an equilibrium? Per scenario x herd: how
@@ -287,7 +311,11 @@
 #'
 #' @param base A base [sv_config()].
 #' @param seeds Replicate seeds (>= 2 each; e.g. 8-20 per the literature).
-#' @param simulate Herd indices to simulate dynamics for (default all 10).
+#' @param simulate Herd indices to simulate dynamics for (see [sv_herds()]). `NULL`
+#'   (default): the herds that `base` leaves free, which on the shipped deck are the
+#'   two bison herds; the others are held at the numbers in the population file.
+#'   Elk are held in this version because free elk did not meet the marks set for
+#'   them (known flaw KF-27); `simulate = 1:4` still frees them, with a warning.
 #' @param horizon Run length in months (default 600 = 50 years).
 #' @param equilibrium_years Trailing window (years) to average (default 20).
 #' @param pop_var Population variable prefix (default `"Popsz"`).
@@ -308,12 +336,13 @@
 #'   in [sv_config()]). Ignored when `data` is given.
 #' @return A tibble (class `sv_ecc`): `variable` (herd) with `ecc_mean`/
 #'   `ecc_sd`/`ecc_min`/`ecc_max`, `n_seeds`, `n_years`, `trend_pct_per_yr`,
-#'   `extinct`, `herd_state`; the full tidy data as `attr(, "data")`; the verified posture
+#'   `extinct`, `herd_state`, `run_is` (what the runs are and which known flaws
+#'   limit them, see [sv_load()]; also printed above the table); the full tidy data as `attr(, "data")`; the verified posture
 #'   of each member as `attr(, "posture")` (absent when `data` is given).
 #' @seealso [sv_harvest_scenarios()], [sv_run_ensemble()], [sv_posture()],
 #'   [sv_config()] (`weather_block`), [sv_weather_trajectory()]
 #' @export
-sv_carrying_capacity <- function(base = NULL, seeds = NULL, simulate = 1:10,
+sv_carrying_capacity <- function(base = NULL, seeds = NULL, simulate = NULL,
                                  horizon = 600, equilibrium_years = 20,
                                  pop_var = "Popsz", predators = FALSE,
                                  burden = FALSE, trend_tol = 1,
@@ -337,7 +366,7 @@ sv_carrying_capacity <- function(base = NULL, seeds = NULL, simulate = 1:10,
     # sv_prepare_run() steps 7c/7d, AFTER the scalar overrides; drop it here.
     if (!predators) cfg$predator <- NULL
     if (!burden)    cfg$burden   <- NULL
-    ipopfix <- rep(1L, 10); ipopfix[simulate] <- 0L
+    ipopfix <- .sv_free_these(simulate, base)
     sim <- list(ipopfix = ipopfix)
     # D-99: the default deck ships ipredmodl = 1, so leaving it alone returns a
     # PREDATION-limited equilibrium while the method above describes the
@@ -424,7 +453,9 @@ print.sv_ecc <- function(x, ...) {
   cat(if (is.null(p)) paste0("<sv_ecc> posture not verified (summarised from supplied data); ",
                              "free or fixed is unknown for every herd\n")
       else sprintf("<sv_ecc> %s\n", .sv_cc_posture_line(p)))
+  .sv_cat_run_is(x)
   y <- x
+  y$run_is <- NULL
   class(y) <- setdiff(class(y), "sv_ecc")
   attr(y, "data") <- NULL; attr(y, "posture") <- NULL
   print(y, ...)
@@ -442,24 +473,30 @@ print.sv_ecc <- function(x, ...) {
 #' @param base A base [sv_config()].
 #' @param regimes Named list; each element a list of [sv_mgmt_action()]s or `NULL`.
 #' @param seeds Optional replicate seeds.
-#' @param simulate Herd indices to simulate (default bison + elk = 1:4).
+#' @param simulate Herd indices to simulate. `NULL` (default): the herds that `base`
+#'   leaves free, which on the shipped deck are the two bison herds. The model removes
+#'   nothing from a held herd, so a regime that names one brings a warning. See
+#'   `simulate` in [sv_carrying_capacity()].
 #' @param horizon Run length in months (default 240).
 #' @param pop_var Population variable prefix (default `"Popsz"`).
 #' @param equilibrium_years Trailing window (years) for the summary (default 10).
 #' @param data Optional precomputed combined tidy frame (skips running).
 #' @param workers,quiet Passed through.
-#' @return A tibble: `scenario` x `variable` (herd) equilibrium population
-#'   (`mean`/`sd`/`min`/`max`); full tidy data in `attr(, "data")`.
+#' @return A tibble (class `sv_equilibrium`): `scenario` x `variable` (herd)
+#'   equilibrium population (`mean`/`sd`/`min`/`max`) and `run_is`, what the runs are
+#'   (see [sv_load()]; also printed above the table); full tidy data in `attr(, "data")`.
 #' @seealso [sv_carrying_capacity()], [sv_run_scenarios()]
 #' @export
 sv_harvest_scenarios <- function(base = NULL, regimes = NULL, seeds = NULL,
-                                 simulate = 1:4, horizon = 240, pop_var = "Popsz",
+                                 simulate = NULL, horizon = 240, pop_var = "Popsz",
                                  equilibrium_years = 10, data = NULL,
                                  workers = NULL, quiet = FALSE) {
   if (is.null(data)) {
     stopifnot(inherits(base, "sv_config"), !is.null(regimes), length(regimes) > 0L)
     base$horizon <- horizon
-    ipopfix <- rep(1L, 10); ipopfix[simulate] <- 0L
+    ipopfix <- .sv_free_these(simulate, base)
+    # a regime of one action may be given as it is
+    regimes <- lapply(regimes, function(r) if (is.list(r) && ! is.null(r$herds)) list(r) else r)
     base$params[["simcon.prm"]] <- utils::modifyList(
       base$params[["simcon.prm"]] %||% list(), list(ipopfix = ipopfix))
     # A NULL regime documents "no cull"; force imgmt=0 in the base so a NULL
@@ -468,6 +505,9 @@ sv_harvest_scenarios <- function(base = NULL, regimes = NULL, seeds = NULL,
     # so paired regime-vs-no-cull comparisons are honest.
     base$params[["CULL.PRM"]] <- utils::modifyList(
       base$params[["CULL.PRM"]] %||% list(), list(imgmt = 0L))
+    # D-196: a regime for a herd that is held removes nothing; say so before the runs
+    .sv_check_mgmt_pinned(.sv_pin_posture(ipopfix), unlist(unname(regimes), recursive = FALSE),
+                          base$parm_dir, base$params)
     scen <- lapply(names(regimes), function(nm) sv_scenario(nm, mgmt = regimes[[nm]]))
     res <- sv_run_scenarios(base, scen, seeds = seeds, workers = workers,
                             tidy = TRUE, quiet = quiet)
@@ -475,7 +515,19 @@ sv_harvest_scenarios <- function(base = NULL, regimes = NULL, seeds = NULL,
   }
   out <- .sv_equilibrium(data, pop_var, equilibrium_years)
   attr(out, "data") <- data
+  class(out) <- c("sv_equilibrium", class(out))
   out
+}
+
+#' @export
+print.sv_equilibrium <- function(x, ...) {
+  .sv_cat_run_is(x)
+  y <- x
+  class(y) <- setdiff(class(y), "sv_equilibrium")
+  y$run_is <- NULL
+  attr(y, "data") <- NULL
+  print(y, ...)
+  invisible(x)
 }
 
 #' Run climate-change scenarios
@@ -495,8 +547,9 @@ sv_harvest_scenarios <- function(base = NULL, regimes = NULL, seeds = NULL,
 #' @param years Trailing window (years) for the summary (default 10).
 #' @param data Optional precomputed combined tidy frame (skips running).
 #' @param workers,quiet Passed through.
-#' @return A tibble: `scenario` x `variable` mean biomass; full tidy data in
-#'   `attr(, "data")`.
+#' @return A tibble (class `sv_equilibrium`, for its printing): `scenario` x
+#'   `variable` mean biomass and `run_is`, what the runs are (see [sv_load()]; also
+#'   printed above the table); full tidy data in `attr(, "data")`.
 #' @seealso [sv_write_climate()], [sv_carrying_capacity()]
 #' @export
 sv_climate_change <- function(base = NULL, deltas = NULL, seeds = NULL,
@@ -526,6 +579,7 @@ sv_climate_change <- function(base = NULL, deltas = NULL, seeds = NULL,
   out <- sv_summarise(d, by = intersect(c("scenario", "variable"), names(d)),
                       stats = "mean")
   attr(out, "data") <- data
+  class(out) <- c("sv_equilibrium", class(out))
   out
 }
 
@@ -539,13 +593,15 @@ sv_climate_change <- function(base = NULL, deltas = NULL, seeds = NULL,
 #' plot with the y = x line.
 #'
 #' @param observed Numeric observations, or a data frame with `observed` and
-#'   `predicted` columns.
+#'   `predicted` columns. If it also has the column `run_is` of [sv_load()], the
+#'   figure and the printed panel say which runs the predictions come from.
 #' @param predicted Numeric predictions (omit if `observed` is a data frame).
-#' @return An `sv_validation` object: `$metrics` (a one-row tibble) and `$plot`
-#'   (a ggplot).
+#' @return An `sv_validation` object: `$metrics` (a one-row tibble), `$plot`
+#'   (a ggplot) and `$run_is` (what the runs are, or that it is not recorded).
 #' @seealso [sv_load()], [sv_summarise()]
 #' @export
 sv_validate <- function(observed, predicted = NULL) {
+  source <- observed                                    # may say what the runs are (I-7)
   if (is.data.frame(observed) && is.null(predicted)) {
     stopifnot(all(c("observed", "predicted") %in% names(observed)))
     predicted <- observed$predicted; observed <- observed$observed
@@ -580,14 +636,16 @@ sv_validate <- function(observed, predicted = NULL) {
     ggplot2::labs(x = "Predicted", y = "Observed",
                   subtitle = sprintf("R2=%.2f  slope=%.2f [%.2f, %.2f]  EF=%.2f",
                                      metrics$r2, metrics$slope, metrics$slope_lo,
-                                     metrics$slope_hi, ef)) +
+                                     metrics$slope_hi, ef),
+                  caption = .sv_run_is_caption(source)) +
     ggplot2::theme_bw()
-  structure(list(metrics = metrics, plot = plot), class = "sv_validation")
+  structure(list(metrics = metrics, plot = plot, run_is = .sv_run_is_lines(source)), class = "sv_validation")
 }
 
 #' @export
 print.sv_validation <- function(x, ...) {
   cat("<sv_validation>\n")
   print(x$metrics)
+  cat(strwrap(x$run_is, width = 100L, prefix = "  "), sep = "\n")
   invisible(x)
 }

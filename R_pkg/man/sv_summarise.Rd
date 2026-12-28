@@ -23,7 +23,8 @@ sv_summarise(
 \item{na.rm}{Drop \code{NA} values (default \code{TRUE}).}
 }
 \value{
-A tibble: the grouping columns plus one column per statistic.
+A tibble: the grouping columns plus one column per statistic, and
+\code{run_is} (see \code{\link[=sv_load]{sv_load()}}) if \code{data} has it.
 }
 \description{
 Collapses a tidy frame from \code{\link[=sv_load]{sv_load()}} to one row per grouping with the

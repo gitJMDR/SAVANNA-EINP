@@ -8,7 +8,7 @@ sv_harvest_scenarios(
   base = NULL,
   regimes = NULL,
   seeds = NULL,
-  simulate = 1:4,
+  simulate = NULL,
   horizon = 240,
   pop_var = "Popsz",
   equilibrium_years = 10,
@@ -24,7 +24,10 @@ sv_harvest_scenarios(
 
 \item{seeds}{Optional replicate seeds.}
 
-\item{simulate}{Herd indices to simulate (default bison + elk = 1:4).}
+\item{simulate}{Herd indices to simulate. \code{NULL} (default): the herds that \code{base}
+leaves free, which on the shipped deck are the two bison herds. The model removes
+nothing from a held herd, so a regime that names one brings a warning. See
+\code{simulate} in \code{\link[=sv_carrying_capacity]{sv_carrying_capacity()}}.}
 
 \item{horizon}{Run length in months (default 240).}
 
@@ -37,8 +40,9 @@ sv_harvest_scenarios(
 \item{workers, quiet}{Passed through.}
 }
 \value{
-A tibble: \code{scenario} x \code{variable} (herd) equilibrium population
-(\code{mean}/\code{sd}/\code{min}/\code{max}); full tidy data in \code{attr(, "data")}.
+A tibble (class \code{sv_equilibrium}): \code{scenario} x \code{variable} (herd)
+equilibrium population (\code{mean}/\code{sd}/\code{min}/\code{max}) and \code{run_is}, what the runs are
+(see \code{\link[=sv_load]{sv_load()}}; also printed above the table); full tidy data in \code{attr(, "data")}.
 }
 \description{
 Runs a set of named removal regimes (each a list of \code{\link[=sv_mgmt_action]{sv_mgmt_action()}}s, or

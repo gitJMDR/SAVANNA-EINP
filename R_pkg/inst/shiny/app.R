@@ -1866,8 +1866,9 @@ server <- function(input, output, session) {
   output$out_summary <- renderTable({
     d <- out_data(); req(input$out_vars)
     d <- d[d$variable %in% input$out_vars, , drop = FALSE]
-    ns$sv_summarise(d, by = c("scenario", "block", "variable", "year"),
-                    stats = c("mean", "min", "max"))
+    d <- ns$sv_summarise(d, by = c("scenario", "block", "variable", "year"),
+                         stats = c("mean", "min", "max"))
+    d[setdiff(names(d), "run_is")]                 # said above the table (I-7)
   })
 
   # Maps read the runs' already-extracted GeoTIFFs; "Extract GeoTIFFs" builds

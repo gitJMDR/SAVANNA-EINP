@@ -354,6 +354,8 @@ print.sv_posture <- function(x, ...) {
   for (k in names(f)) cat(sprintf("  %-14s %s\n", sub("^Posture", "", k), f[[k]]))
   cat(sprintf("  seed %s | start %s-%02d | %s months\n", x$seed, x$start_year,
               x$start_month, x$months))
+  # I-7: what must not be read from a run of this posture
+  .sv_cat_limits(c(.sv_herd_limits(x$herds$ipopfix), .sv_grid_limits(x$resolution)))
   invisible(x)
 }
 
@@ -396,9 +398,7 @@ print.sv_posture <- function(x, ...) {
 #' win over a preset.
 #'
 #' @return A tibble, one row per preset: `preset`, `ipopfix` (the vector it sets,
-#'   or `NA` = the deck's), `ipredmodl` (`NA` = the deck's), `burden` (`TRUE` if
-#'   it loads the deck's `burden.prm`, which turns `iburden = 1` on),
-#'   `mgmtfile` (`NA` = the deck's), `sets` (one line, which also names a
+#'   or `NA` = the deck's), `ipredmodl` (`NA` = the deck's), `mgmtfile` (`NA` = the deck's), `sets` (one line, which also names a
 #'   `mgmt_max.prm` the preset writes into the run's own deck), `leaves_at_deck` (the
 #'   posture switches it does not touch, which stay at the deck's values unless
 #'   an argument or `params` sets them), and `not_set_by_preset` (random weather
@@ -410,12 +410,10 @@ sv_presets <- function() {
   rows <- lapply(.sv_scenario_presets, function(nm) {
     sim <- .sv_preset_simcon(nm)
     par <- .sv_preset_params(nm)
-    bur <- .sv_preset_burden(nm)
     mx  <- .sv_preset_mgmt_max(nm)
     set <- c(
       if (!is.null(sim$ipopfix))   sprintf("ipopfix = %s", paste(sim$ipopfix, collapse = " ")),
       if (!is.null(sim$ipredmodl)) sprintf("ipredmodl = %d", sim$ipredmodl),
-      if (bur) "burden: the deck's burden.prm, iburden = 1",
       if (!is.null(mx)) sprintf("mgmt_max.prm (the run's own): %s",
                                 paste(sprintf("herd %s mode %g value %g", names(mx),
                                               vapply(mx, `[`, 0, 1), vapply(mx, `[`, 0, 2)),
@@ -425,14 +423,12 @@ sv_presets <- function() {
       setdiff(names(sim), c("ipopfix", "ipredmodl")))     # any other key, by name
     touched <- c(if (!is.null(sim$ipopfix)) "ipopfix",
                  if (!is.null(sim$ipredmodl)) "ipredmodl",
-                 if (bur) "iburden / burden.prm",
                  unlist(lapply(par, names)))
     tibble::tibble(
       preset         = nm,
       ipopfix        = if (is.null(sim$ipopfix)) NA_character_
                        else paste(sim$ipopfix, collapse = " "),
       ipredmodl      = if (is.null(sim$ipredmodl)) NA_integer_ else as.integer(sim$ipredmodl),
-      burden         = bur,
       mgmtfile       = par[["CULL.PRM"]]$mgmtfile %||% NA_character_,
       sets           = if (length(set)) paste(set, collapse = "; ") else "nothing (the deck as shipped)",
       leaves_at_deck = paste(setdiff(.sv_posture_switches, touched), collapse = ", "),

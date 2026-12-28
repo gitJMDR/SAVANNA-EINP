@@ -8,9 +8,7 @@ sv_presets()
 }
 \value{
 A tibble, one row per preset: \code{preset}, \code{ipopfix} (the vector it sets,
-or \code{NA} = the deck's), \code{ipredmodl} (\code{NA} = the deck's), \code{burden} (\code{TRUE} if
-it loads the deck's \code{burden.prm}, which turns \code{iburden = 1} on),
-\code{mgmtfile} (\code{NA} = the deck's), \code{sets} (one line, which also names a
+or \code{NA} = the deck's), \code{ipredmodl} (\code{NA} = the deck's), \code{mgmtfile} (\code{NA} = the deck's), \code{sets} (one line, which also names a
 \code{mgmt_max.prm} the preset writes into the run's own deck), \code{leaves_at_deck} (the
 posture switches it does not touch, which stay at the deck's values unless
 an argument or \code{params} sets them), and \code{not_set_by_preset} (random weather

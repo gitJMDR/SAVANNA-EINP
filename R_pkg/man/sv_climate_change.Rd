@@ -34,8 +34,9 @@ sv_climate_change(
 \item{workers, quiet}{Passed through.}
 }
 \value{
-A tibble: \code{scenario} x \code{variable} mean biomass; full tidy data in
-\code{attr(, "data")}.
+A tibble (class \code{sv_equilibrium}, for its printing): \code{scenario} x
+\code{variable} mean biomass and \code{run_is}, what the runs are (see \code{\link[=sv_load]{sv_load()}}; also
+printed above the table); full tidy data in \code{attr(, "data")}.
 }
 \description{
 Runs a set of named climate deltas (each \code{list(precip_mult=, tmin_delta=, tmax_delta=)}, applied via a per-run \code{climchg.prm}) and returns a

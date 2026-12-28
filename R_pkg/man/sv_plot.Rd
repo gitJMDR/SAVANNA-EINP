@@ -36,7 +36,9 @@ The quick-look time-series viewer for a tidy frame from \code{\link[=sv_load]{sv
 the \code{variables} of interest and plot \code{value} over time, optionally coloured and
 facetted by any identifier column (\code{scenario}, \code{seed}, \code{block}, \code{variable}).
 Lines are grouped by run so replicates and scenarios never connect across each
-other. Returns a \code{ggplot} you can theme, export, or extend.
+other. Returns a \code{ggplot} you can theme, export, or extend. Its foot says which
+herds were free or held in the runs drawn and which known flaws limit them, from
+the \code{run_is} column of \code{\link[=sv_load]{sv_load()}}; a table without that column is said to lack it.
 }
 \seealso{
 \code{\link[=sv_plot_scenarios]{sv_plot_scenarios()}}, \code{\link[=sv_plot_xy]{sv_plot_xy()}}, \code{\link[=sv_load]{sv_load()}}

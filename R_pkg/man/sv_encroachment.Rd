@@ -32,7 +32,7 @@ simulation; \code{"year"} returns every band.}
 A tibble with one row per scored period x threshold x layer
 (\code{tree}, \code{shrub}, \code{woody}), carrying \code{year}, \code{decade}, \code{threshold_pct},
 \code{n_cells} (grassland cells in the mask), \code{n_above}, \code{area_above_km2},
-\code{frac_above}, and \code{mean_cover_pct}. Attributes \code{vegmap}, \code{mask_cells},
+\code{frac_above}, \code{mean_cover_pct} and \code{run_is} (see \code{\link[=sv_load]{sv_load()}}). Attributes \code{vegmap}, \code{mask_cells},
 \code{cell_km2} and \code{run_dir} record the provenance.
 }
 \description{

@@ -321,10 +321,10 @@
        flaw = .sv_elk_flaw(ipopfix))
 }
 
-# I-6: the other limits of the herds that would be free, for the same place
+# I-6: the other limits of the run being set up, for the same place
 .sv_app_free_limits <- function(settings, values = list()) {
   ipopfix <- as.integer(.sv_app_opt(values$ipopfix) %||% .sv_deck_ipopfix(settings$parm_dir))
-  setdiff(.sv_free_herd_limits(ipopfix), .sv_elk_flaw(ipopfix))
+  setdiff(.sv_herd_limits(ipopfix), .sv_elk_flaw(ipopfix))
 }
 
 # encroachment on or off: NULL where it is what the deck has (or not said)
@@ -714,28 +714,42 @@
 }
 
 # ---- what a run is, beside its results (I-6, finding 7) ----------------------
-# What must not be read from a run while its herds are free, one sentence each:
-# the rows of docs/registers/known_flaws.csv in plain words (the register is not
-# in the installed package). `ipopfix` is 0 for a free herd. A row that is lifted
-# or changed there is changed here.
-.sv_free_herd_limits <- function(ipopfix) {
+# What must not be read from a run, one sentence each: the rows of
+# docs/registers/known_flaws.csv in plain words (the register is not in the
+# installed package). `ipopfix` is 0 for a free herd and 1 for one held at the
+# numbers in the population file. A row that is lifted or changed there is
+# changed here. Until I-7 a run with every herd held had no limits at all.
+.sv_herd_limits <- function(ipopfix) {
+  if (! length(ipopfix)) return(NULL)                      # not known which herds are free
   herds <- sv_herds()
   free  <- unique(herds$species[herds$herd %in% which(ipopfix == 0L)])
-  if (! length(free)) return(NULL)
-  c(paste0("Free herds are a labelled best effort, not a forecast. Do not read a carrying capacity from them",
+  held  <- unique(herds$species[herds$herd %in% which(ipopfix != 0L)])
+  c(if (length(free)) paste0("Free herds are a labelled best effort, not a forecast. Do not read a carrying capacity from them",
            if (any(c("bison", "elk") %in% free)) ": with nothing removed, bison and elk level off far from the numbers the park aims for (known flaw KF-01).",
            if (! any(c("bison", "elk") %in% free)) "."),
     .sv_elk_flaw(ipopfix),
+    if ("elk" %in% held) paste0(
+      "Elk are held at given numbers in this version, because free elk did not meet the marks set for them beforehand. The run does not say ",
+      "how many elk the park can carry, nor how elk would answer to bison, removals or less forage (known flaw KF-27)."),
     if ("bison" %in% free) paste0(
       "Bison: no run of free plains bison has been shown to settle at a limit by the end of 2004. The number bison reach hangs on how much ",
       "an animal is taken to eat (in a test, asking for 10 % less more than halved the plains herd) and on how the model treats ",
       "body mass, and which of four sets of birth and death rates is right is not known. Compare runs with each other, and ",
       "give the removals needed as a range, not as one number ",
       "(known flaws KF-33, KF-34 and KF-13)."),
-    paste0("The browse within reach falls too low in the model after about 1990. Do not read from a later year what food the park has ",
-           "for elk, moose or deer, nor how bison stand crowding or a hard winter; compare runs over the same years (known flaw KF-28)."),
-    "The model overstates how sharply a herd crashes once food runs short: do not read the speed or depth of a crash as the park's (known flaw KF-23).")
+    paste0("Shrubs under trees die back too far in the model after about 1990, and the browse within reach with them. Do not read shrub cover, ",
+           "browse or their trend after that as the park's, nor, from a later year or a run that starts today, what food there is for elk, moose ",
+           "or deer or how bison stand crowding or a hard winter; compare runs over the same years (known flaw KF-28)."),
+    paste0("The model overstates how sharply a herd meets a shortage of food: ",
+           if (length(free)) "do not read the speed or depth of a crash as the park's, and ",
+           "take a low condition to say no more than that food was short (known flaw KF-23)."))
 }
+
+# ... and those of the fast grid
+.sv_grid_limits <- function(grid) if (isTRUE(grid == 500L))
+  paste0("This is a fast 500 m run. Do not read a level of tree or shrub cover from it: woody plants spread more strongly at ",
+         "500 m (known flaw KF-03). Herds also find other food at 500 m: take what they eat, their condition and their numbers from ",
+         "100 m runs (known flaw KF-38).")
 
 # What a finished run is, read from its own manifest and, for an older one, from
 # the deck kept with it: a list of sentences (`herds`, `run`, `engines`, `build`,
@@ -791,9 +805,7 @@
                 sprintf("After %d the held herds follow an assumed path, not a count and not a projection.", .SV_CENSUS_END),
     stopped = if (isFALSE(done$complete)) sprintf("This run did not finish: %s.", done$reason)
               else if (is.na(done$complete)) sprintf("Whether this run finished is not known: %s.", done$reason),
-    limits  = c(.sv_free_herd_limits(ipopfix),
-                if (identical(grid, 500L)) paste0("This is a fast 500 m run. Read levels of tree and shrub cover from 100 m runs only: ",
-                                                  "woody plants spread more strongly at 500 m (known flaw KF-03).")))
+    limits  = c(.sv_herd_limits(ipopfix), .sv_grid_limits(grid)))
 }
 
 # The facts of several runs, those with the same facts but for name and seed taken as one:

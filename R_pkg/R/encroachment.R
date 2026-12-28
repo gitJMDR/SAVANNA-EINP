@@ -112,7 +112,7 @@
 #' @return A tibble with one row per scored period x threshold x layer
 #'   (`tree`, `shrub`, `woody`), carrying `year`, `decade`, `threshold_pct`,
 #'   `n_cells` (grassland cells in the mask), `n_above`, `area_above_km2`,
-#'   `frac_above`, and `mean_cover_pct`. Attributes `vegmap`, `mask_cells`,
+#'   `frac_above`, `mean_cover_pct` and `run_is` (see [sv_load()]). Attributes `vegmap`, `mask_cells`,
 #'   `cell_km2` and `run_dir` record the provenance.
 #'
 #' @seealso [sv_c1_blocks()] for the two C1 output blocks; acceptance is scored
@@ -210,6 +210,7 @@ sv_encroachment <- function(run, thresholds = c(0, 5, 10, 25), veg_class = 13L,
     }
   }
   out <- tibble::as_tibble(do.call(rbind, rows))
+  out$run_is <- .sv_run_is(run_dir)                      # what the run is (I-7)
   attr(out, "vegmap")     <- vegmap
   attr(out, "veg_class")  <- as.integer(veg_class)
   attr(out, "mask_cells") <- sum(m)
@@ -231,7 +232,7 @@ sv_encroachment <- function(run, thresholds = c(0, 5, 10, 25), veg_class = 13L,
 #' @param ... Passed to [sv_encroachment()] (e.g. `veg_class`, `crs`).
 #'
 #' @return A one-row tibble: `layer`, `first_year`, `last_year`, `years`,
-#'   `cover_first_pct`, `cover_last_pct`, `pp_per_decade`.
+#'   `cover_first_pct`, `cover_last_pct`, `pp_per_decade`, `run_is`.
 #'
 #' @section Target:
 #' EINP's observed rate is **3.3-3.6 pp woody cover per decade** (the G11 robust
@@ -255,5 +256,6 @@ sv_encroachment_rate <- function(run, layer = c("woody", "tree", "shrub"), ...) 
     years           = yrs,
     cover_first_pct = c0,
     cover_last_pct  = c1,
-    pp_per_decade   = if (yrs > 0) (c1 - c0) / yrs * 10 else NA_real_)
+    pp_per_decade   = if (yrs > 0) (c1 - c0) / yrs * 10 else NA_real_,
+    run_is          = d$run_is[1])
 }

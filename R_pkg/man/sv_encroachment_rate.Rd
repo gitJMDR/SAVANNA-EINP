@@ -16,7 +16,7 @@ sv_encroachment_rate(run, layer = c("woody", "tree", "shrub"), ...)
 }
 \value{
 A one-row tibble: \code{layer}, \code{first_year}, \code{last_year}, \code{years},
-\code{cover_first_pct}, \code{cover_last_pct}, \code{pp_per_decade}.
+\code{cover_first_pct}, \code{cover_last_pct}, \code{pp_per_decade}, \code{run_is}.
 }
 \description{
 The single trend number the \code{dispfac}/\code{dispfacsh} calibration is fitted

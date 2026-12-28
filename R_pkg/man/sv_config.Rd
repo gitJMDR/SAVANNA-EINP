@@ -218,13 +218,15 @@ so you get a documented, realistic configuration without hand-setting flags.
 Any explicit \code{params}/arguments you also pass override the preset. One of:
 \describe{
 \item{\code{"baseline_default"} / \code{"observed_practice_continued"}}{the shipped
-realistic default deck (D-45, v6.0.11, \code{notes/41}): \strong{dynamic bison + elk}
-(bison on the IPM schedules) with the \strong{wolf + black-bear predator engine on}
-(\code{ipredmodl=1}; dynamic wolves, fixed rising calf-only bears) and \strong{cull-to-
-target management} (\code{imgmt=1}; bison + elk culled to the observed after-mgmt
-census). Deer + \strong{moose} + beaver pinned (moose can't be reproduced
-dynamically yet -- forage/browse-limited, \code{notes/41} §8.3). No burden --
-predation replaces it. These names change nothing vs the default deck.
+deck, under a name: these change nothing. The two \strong{bison herds are free}
+(born, dying and removed inside the model); elk, deer, moose and beaver are
+\strong{held} at the numbers in the population file. Elk are held because free elk
+did not meet the marks set for them beforehand (known flaw KF-27). Wolves and
+black bears (\code{ipredmodl = 1}), extra mortality (\code{iburden = 1}) and removals
+(\code{imgmt = 1}) are on; none of them acts on a held herd's numbers.
+No preset frees a herd: choose it with
+\code{params = list(simcon.prm = list(ipopfix = ...))}, ten values in the order of
+\code{\link[=sv_herds]{sv_herds()}}, 0 for free and 1 for held.
 ⚠️ D-189 (S83): the forward cull rule (2026-2150) \strong{continues observed
 practice} -- recent history -- and is \strong{not} the approved plan's targets
 (hyperabundant ungulate management plan, 2018, register 2103-038, Table 2). Use \code{plan_targets} for that arm.}
@@ -261,14 +263,6 @@ default deck's. ⚠️ Elk are pinned in the shipped deck (\code{ipopfix}), so t
 actions act only in a run that frees elk. ⚠️ The 30 \% applies to every
 non-\code{observed} action of the bison herds, so in a run from 1983 it also caps
 the history's bison culls in any year it binds (E-11, \code{notes/302}).}
-\item{\code{"dynamic_prey"}}{dynamic bison + elk + moose with the calibrated
-extra-mortality \strong{burden} on, but \strong{no predators} (\code{ipredmodl=0}). Deer +
-beaver pinned. Validated to run clean and self-regulate to ~observed EINP
-levels over 30 yr (\code{notes/41}). Use this when you want dynamic prey without
-the predator engine (the burden proxies the predation/disease instead).}
-\item{\code{"dynamic_elk_moose"}}{elk + moose dynamic (\code{ipopfix} 0 for 3,4,7,8) +
-burden, \strong{no predators}; bison + deer + beaver pinned. A narrower dynamic
-experiment.}
 \item{\code{"pinned"}}{fixes every herd to the population file (\code{ipopfix} all
 1) and turns predators \strong{off} (\code{ipredmodl = 0}). Nothing else: the
 deck's \code{iburden}, \code{iencroach}, \code{isuckmodl} and \code{imgmt} stay as shipped

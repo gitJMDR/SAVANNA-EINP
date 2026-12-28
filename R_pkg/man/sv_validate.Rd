@@ -8,13 +8,14 @@ sv_validate(observed, predicted = NULL)
 }
 \arguments{
 \item{observed}{Numeric observations, or a data frame with \code{observed} and
-\code{predicted} columns.}
+\code{predicted} columns. If it also has the column \code{run_is} of \code{\link[=sv_load]{sv_load()}}, the
+figure and the printed panel say which runs the predictions come from.}
 
 \item{predicted}{Numeric predictions (omit if \code{observed} is a data frame).}
 }
 \value{
-An \code{sv_validation} object: \verb{$metrics} (a one-row tibble) and \verb{$plot}
-(a ggplot).
+An \code{sv_validation} object: \verb{$metrics} (a one-row tibble), \verb{$plot}
+(a ggplot) and \verb{$run_is} (what the runs are, or that it is not recorded).
 }
 \description{
 Computes the standard model-evaluation panel for paired observed/predicted

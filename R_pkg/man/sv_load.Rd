@@ -39,7 +39,12 @@ month/week/year family; if \code{FALSE} return a named list of per-file tibbles
 (\code{group_axis}, \code{file_units}, \code{file_description}).}
 }
 \value{
-A tibble (or, with \code{combine = FALSE}, a named list of tibbles).
+A tibble (or, with \code{combine = FALSE}, a named list of tibbles). Its last
+column, \code{run_is}, says in words what the run is: which herds were free and
+which were held at given numbers, the grid, the years, and the known flaws
+that limit what may be read from it. The plotting functions print it under
+their figures and \code{\link[=sv_summarise]{sv_summarise()}} carries it on; print \code{\link[=sv_posture]{sv_posture()}} of
+the run folder to read the flaws in words.
 }
 \description{
 Reads every standard time-series \code{.out} report in a run's output directory and

@@ -3,6 +3,7 @@
 S3method(print,sv_arms)
 S3method(print,sv_config)
 S3method(print,sv_ecc)
+S3method(print,sv_equilibrium)
 S3method(print,sv_manifest)
 S3method(print,sv_parm)
 S3method(print,sv_posture)

@@ -54,7 +54,12 @@
 #'   (including run/year and date-indexed files).
 #' @param describe If `TRUE` (default) join the file-level dictionary
 #'   (`group_axis`, `file_units`, `file_description`).
-#' @return A tibble (or, with `combine = FALSE`, a named list of tibbles).
+#' @return A tibble (or, with `combine = FALSE`, a named list of tibbles). Its last
+#'   column, `run_is`, says in words what the run is: which herds were free and
+#'   which were held at given numbers, the grid, the years, and the known flaws
+#'   that limit what may be read from it. The plotting functions print it under
+#'   their figures and [sv_summarise()] carries it on; print [sv_posture()] of
+#'   the run folder to read the flaws in words.
 #' @seealso [sv_summarise()], [sv_herds()]
 #' @export
 sv_load <- function(run_dir, scenario = "unnamed", seed = NA_integer_,
@@ -88,13 +93,16 @@ sv_load <- function(run_dir, scenario = "unnamed", seed = NA_integer_,
                  check_overflow = FALSE),
     error = function(e) NULL)
 
+  # I-7: what the run is and what not to read from it, in every table
+  run_is <- .sv_run_is(run_dir)
+
   if (!combine) {
     lst <- purrr::map(outs, tidy_one)
     names(lst) <- basename(outs)
     lst <- purrr::compact(lst)
     lst <- purrr::map(lst, tibble::as_tibble)
     if (describe) lst <- purrr::map(lst, ~ tibble::as_tibble(savanna_describe(.x)))
-    return(lst)
+    return(purrr::map(lst, ~ dplyr::mutate(.x, run_is = run_is)))
   }
 
   long <- purrr::map(outs, function(p) {
@@ -106,6 +114,7 @@ sv_load <- function(run_dir, scenario = "unnamed", seed = NA_integer_,
                        " (try combine = FALSE)", call. = FALSE)
   out <- tibble::as_tibble(out)
   if (describe) out <- tibble::as_tibble(savanna_describe(out))
+  out$run_is <- run_is
   out
 }
 
@@ -195,7 +204,8 @@ sv_load <- function(run_dir, scenario = "unnamed", seed = NA_integer_,
 #' @param stats Statistics of `value` to compute: any of `"mean"`, `"min"`,
 #'   `"max"`, `"sd"`, `"median"`, `"sum"`, `"n"`.
 #' @param na.rm Drop `NA` values (default `TRUE`).
-#' @return A tibble: the grouping columns plus one column per statistic.
+#' @return A tibble: the grouping columns plus one column per statistic, and
+#'   `run_is` (see [sv_load()]) if `data` has it.
 #' @seealso [sv_load()]
 #' @export
 sv_summarise <- function(data,
@@ -214,5 +224,6 @@ sv_summarise <- function(data,
     stop("unknown stat: ", s, call. = FALSE))
   fns <- stats::setNames(lapply(stats, make_fn), stats)
   dplyr::summarise(data, dplyr::across("value", fns, .names = "{.fn}"),
-                   .by = dplyr::all_of(by))
+                   .by = dplyr::all_of(by)) |>
+    .sv_carry_run_is(data, by)
 }

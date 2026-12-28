@@ -600,13 +600,15 @@
 #'   Any explicit `params`/arguments you also pass override the preset. One of:
 #'   \describe{
 #'     \item{`"baseline_default"` / `"observed_practice_continued"`}{the shipped
-#'       realistic default deck (D-45, v6.0.11, `notes/41`): **dynamic bison + elk**
-#'       (bison on the IPM schedules) with the **wolf + black-bear predator engine on**
-#'       (`ipredmodl=1`; dynamic wolves, fixed rising calf-only bears) and **cull-to-
-#'       target management** (`imgmt=1`; bison + elk culled to the observed after-mgmt
-#'       census). Deer + **moose** + beaver pinned (moose can't be reproduced
-#'       dynamically yet -- forage/browse-limited, `notes/41` §8.3). No burden --
-#'       predation replaces it. These names change nothing vs the default deck.
+#'       deck, under a name: these change nothing. The two **bison herds are free**
+#'       (born, dying and removed inside the model); elk, deer, moose and beaver are
+#'       **held** at the numbers in the population file. Elk are held because free elk
+#'       did not meet the marks set for them beforehand (known flaw KF-27). Wolves and
+#'       black bears (`ipredmodl = 1`), extra mortality (`iburden = 1`) and removals
+#'       (`imgmt = 1`) are on; none of them acts on a held herd's numbers.
+#'       No preset frees a herd: choose it with
+#'       `params = list(simcon.prm = list(ipopfix = ...))`, ten values in the order of
+#'       [sv_herds()], 0 for free and 1 for held.
 #'       ⚠️ D-189 (S83): the forward cull rule (2026-2150) **continues observed
 #'       practice** -- recent history -- and is **not** the approved plan's targets
 #'       (hyperabundant ungulate management plan, 2018, register 2103-038, Table 2). Use `plan_targets` for that arm.}
@@ -643,14 +645,6 @@
 #'       actions act only in a run that frees elk. ⚠️ The 30 % applies to every
 #'       non-`observed` action of the bison herds, so in a run from 1983 it also caps
 #'       the history's bison culls in any year it binds (E-11, `notes/302`).}
-#'     \item{`"dynamic_prey"`}{dynamic bison + elk + moose with the calibrated
-#'       extra-mortality **burden** on, but **no predators** (`ipredmodl=0`). Deer +
-#'       beaver pinned. Validated to run clean and self-regulate to ~observed EINP
-#'       levels over 30 yr (`notes/41`). Use this when you want dynamic prey without
-#'       the predator engine (the burden proxies the predation/disease instead).}
-#'     \item{`"dynamic_elk_moose"`}{elk + moose dynamic (`ipopfix` 0 for 3,4,7,8) +
-#'       burden, **no predators**; bison + deer + beaver pinned. A narrower dynamic
-#'       experiment.}
 #'     \item{`"pinned"`}{fixes every herd to the population file (`ipopfix` all
 #'       1) and turns predators **off** (`ipredmodl = 0`). Nothing else: the
 #'       deck's `iburden`, `iencroach`, `isuckmodl` and `imgmt` stay as shipped
@@ -763,7 +757,7 @@ sv_config <- function(scenario = "unnamed", seed = NULL, project_dir = NULL,
   ledger <- .sv_check_ledger_option(ledger)
   # Scenario presets pre-set the engine posture (explicit params/args override).
   if (!is.null(preset)) {
-    preset  <- match.arg(preset, .sv_scenario_presets)
+    preset  <- .sv_check_preset(preset)
     pov     <- .sv_preset_simcon(preset)
     if (length(pov)) {
       cur <- params[["simcon.prm"]] %||% list()
@@ -794,20 +788,6 @@ sv_config <- function(scenario = "unnamed", seed = NULL, project_dir = NULL,
   .sv_require_path(parm_dir, "parameter deck (parm_dir)", dir = TRUE)
   .sv_require_path(gis_dir,  "GIS raster directory (gis_dir)", dir = TRUE)
   .sv_require_path(exe,      "model executable (exe)", dir = FALSE)
-  # The dynamic_elk_moose preset enables the deck's calibrated burden (fluke/bear)
-  # via the proper burden path (iburden is not a deck default, so it must be added,
-  # which only the burden mechanism does). Explicit burden= still wins.
-  if (!is.null(preset) && .sv_preset_burden(preset) && is.null(burden)) {
-    bf <- file.path(parm_dir, "burden.prm")
-    if (file.exists(bf)) {
-      bdf    <- sv_read_burden(bf)
-      burden <- lapply(seq_len(nrow(bdf)), function(i) bdf[i, , drop = FALSE])
-    } else {
-      warning("preset 'dynamic_elk_moose': no burden.prm in the deck -- ",
-              "running dynamic elk/moose WITHOUT the extra-mortality burden.",
-              call. = FALSE)
-    }
-  }
   # resolution must be the NUMBER 100/500. Catch the classic novice mistake of a
   # STRING ("500"), which used to slip past (character coercion in %in%) and then
   # blow up much later with an opaque sprintf("%d", "500") at run time.
@@ -910,8 +890,16 @@ sv_config <- function(scenario = "unnamed", seed = NULL, project_dir = NULL,
 
 # Known scenario presets (see the `preset` argument of sv_config()).
 .sv_scenario_presets <- c("baseline_default", "observed_practice_continued",
-                          "plan_targets", "current_targets",
-                          "dynamic_elk_moose", "dynamic_prey", "pinned")
+                          "plan_targets", "current_targets", "pinned")
+
+# One of them by its whole name, or an error that lists them and says how to free
+# a herd: v7 has no ready-made setting that frees one (I-7, notes/453).
+.sv_check_preset <- function(preset) {
+  if (is.character(preset) && length(preset) == 1L && preset %in% .sv_scenario_presets) return(preset)
+  stop("unknown preset: ", paste(format(preset), collapse = ", "), ". There are: ", paste(.sv_scenario_presets, collapse = ", "),
+       ". To free a herd, choose it: params = list(simcon.prm = list(ipopfix = ...)), ten values in the order of ",
+       "sv_herds(), 0 for a free herd and 1 for one held at the numbers in the population file.", call. = FALSE)
+}
 
 # simcon.prm overrides implied by a preset. Returns a (possibly empty) named list.
 # Herd order (anfiles.prm): 1 PlainsBison, 2 WoodBison, 3 NorthElk, 4 SouthElk,
@@ -922,14 +910,6 @@ sv_config <- function(scenario = "unnamed", seed = NULL, project_dir = NULL,
     observed_practice_continued = list(),  # == the shipped default deck; documentation alias (D-189)
     plan_targets                = list(),  # the switch is mgmtfile, below (D-195)
     current_targets             = list(),  # the switches are mgmtfile and mgmt_max.prm, below (E-11)
-    dynamic_elk_moose          = list(                       # elk (3,4) + moose (7,8) dynamic, no predators
-      ipopfix = c(1L, 1L, 0L, 0L, 1L, 1L, 0L, 0L, 1L, 1L),
-      ipredmodl = 0L
-    ),                                                       # burden is enabled separately (below)
-    dynamic_prey               = list(                       # bison+elk+moose dynamic + burden, no predators
-      ipopfix = c(0L, 0L, 0L, 0L, 1L, 1L, 0L, 0L, 1L, 1L),
-      ipredmodl = 0L
-    ),                                                       # deer+beaver pinned; burden enabled below
     # every herd fixed to the population file + predators off. NOT the legacy
     # (LF95) model: encroachment, suckering, source fixes, maps and warm states
     # are the current deck's (A-4, M-381)
@@ -939,13 +919,6 @@ sv_config <- function(scenario = "unnamed", seed = NULL, project_dir = NULL,
     ),
     stop("unknown preset: ", preset, call. = FALSE)
   )
-}
-
-# Does a preset load the deck's burden.prm (and so turn iburden = 1 on)?
-# sv_config() applies it; sv_presets() reports it.
-.sv_preset_burden <- function(preset) {
-  stopifnot(preset %in% .sv_scenario_presets)
-  preset %in% c("dynamic_elk_moose", "dynamic_prey")
 }
 
 # Per-file (non-simcon) namelist overrides implied by a preset, merged into
@@ -962,8 +935,6 @@ sv_config <- function(scenario = "unnamed", seed = NULL, project_dir = NULL,
     current_targets             = list(
       "CULL.PRM" = list(mgmtfile = "mgmt_actions_b0_current.prm")
     ),
-    dynamic_elk_moose           = list(),
-    dynamic_prey                = list(),
     pinned                      = list(),
     stop("unknown preset: ", preset, call. = FALSE)
   )
@@ -995,6 +966,8 @@ print.sv_config <- function(x, ...) {
               if (is.null(x$mgmt)) .sv_switch_says(x$params$CULL.PRM$imgmt) else paste0(length(x$mgmt), " action(s)"),
               if (is.null(x$fire)) .sv_switch_says(x$params$simcon.prm$ifiremgmt) else paste0(length(x$fire), " action(s)"),
               if (is.null(x$burden)) .sv_switch_says(x$params$simcon.prm$iburden) else paste0(NROW(do.call(rbind, x$burden)), " entr(ies)")))
+  # I-7: which herds are free by the deck and `params` (a function in `writers` can still change it)
+  if (! is.null(x$posture)) cat(sprintf("  %s\n", x$posture$label))
   # A-BLK: block-resampled recorded weather, when asked for
   if (! is.null(x$weather_block)) {
     pool <- if (is.null(x$weather_pool))
@@ -1617,10 +1590,15 @@ print.sv_run_result <- function(x, ...) {
               basename(x$run_dir), x$status, x$elapsed))
   # W0 0.12 (v7): lead with the pinning posture -- a pinned herd's population is
   # a replayed fixed input, and a reader must know that before any number.
-  if (!is.null(x$posture))
-    cat(sprintf("  posture: %s\n", x$posture$label))
+  # Read from the deck that ran: a writer may have changed what the configuration said (I-7)
+  parm <- Filter(dir.exists, file.path(x$run_dir, c("config/parm", "parm")))
+  ran  <- if (length(parm)) tryCatch(.sv_deck_ipopfix(parm[1]), error = function(e) integer())
+  said <- if (length(ran)) .sv_pin_posture(ran)$label else x$posture$label
+  if (!is.null(said)) cat(sprintf("  posture: %s\n", said))
   if (!is.null(x$verdict) && !x$verdict$ok)
     cat(sprintf("  *** RUN FAILED: %s ***\n", x$verdict$reason))
+  # I-7: and what must not be read from it, in words
+  .sv_cat_limits(tryCatch(.sv_app_run_facts(x$run_dir)$limits, error = function(e) NULL))
   cat(sprintf("  out: %s\n", x$out_dir))
   if (!is.null(x$data)) cat(sprintf("  data: %d tidy rows\n", nrow(x$data)))
   invisible(x)

@@ -28,7 +28,9 @@
 #' the `variables` of interest and plot `value` over time, optionally coloured and
 #' facetted by any identifier column (`scenario`, `seed`, `block`, `variable`).
 #' Lines are grouped by run so replicates and scenarios never connect across each
-#' other. Returns a `ggplot` you can theme, export, or extend.
+#' other. Returns a `ggplot` you can theme, export, or extend. Its foot says which
+#' herds were free or held in the runs drawn and which known flaws limit them, from
+#' the `run_is` column of [sv_load()]; a table without that column is said to lack it.
 #'
 #' @param data Tidy frame from [sv_load()].
 #' @param variables Character vector of `variable` labels to plot (default: all
@@ -66,7 +68,8 @@ sv_plot <- function(data, variables = NULL, color = NULL, facet = "variable",
   if (!is.null(facet))
     p <- p + ggplot2::facet_wrap(ggplot2::vars(.data[[facet]]),
                                  scales = if (free_y) "free_y" else "fixed")
-  p + ggplot2::labs(x = "Year", y = "Value", colour = color) + ggplot2::theme_bw()
+  p + ggplot2::labs(x = "Year", y = "Value", colour = color, caption = .sv_run_is_caption(d)) +
+    ggplot2::theme_bw()
 }
 
 #' Compare one variable across scenarios
@@ -119,5 +122,7 @@ sv_plot_xy <- function(data, x_var, y_var, color = "scenario", facet = NULL) {
   p <- p + ggplot2::geom_point(alpha = 0.6)
   if (!is.null(facet))
     p <- p + ggplot2::facet_wrap(ggplot2::vars(.data[[facet]]))
-  p + ggplot2::labs(x = x_var, y = y_var, colour = color) + ggplot2::theme_bw()
+  p + ggplot2::labs(x = x_var, y = y_var, colour = color,
+                    caption = .sv_run_is_caption(data[data$variable %in% c(x_var, y_var), , drop = FALSE])) +
+    ggplot2::theme_bw()
 }
