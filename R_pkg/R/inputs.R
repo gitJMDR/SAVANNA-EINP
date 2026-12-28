@@ -123,9 +123,21 @@ sv_make_weather <- function(base, precip_mult = 1, tmin_delta = 0,
   strsplit(trimws(code), "[[:space:],]+")[[1]]
 }
 
-#' Read a SAVANNA population (`conspops`) file
+#' Read a SAVANNA population file
 #'
-#' @param path Path to a `conspops_*.txt`.
+#' Reads the file that holds the yearly number of every herd. **Which file a run
+#' reads** is named by `hpopfile` in `simcon.prm`: in the deck as shipped that is
+#' `obspops_1983-2150.dat`. The older `conspops_*.txt` files also lie in `parm/`, but
+#' the model does not read them, so a change to one of them changes no run.
+#'
+#' A held herd follows these numbers through the whole run; a free herd takes only
+#' its first number from them.
+#'
+#' **To scale the herds**, set both `hpopmult` (one factor a herd) and
+#' `ipopmult = 1`. With `ipopmult = 0`, as shipped, the model passes the factors
+#' over without a message.
+#'
+#' @param path Path to a population file, such as `parm/obspops_1983-2150.dat`.
 #' @return An `sv_population` object: `nhrd`, `agesex` (nhrd x 5 matrix), `ipopin`,
 #'   `ihdens`, `ipopmult`, `hpopmult` (length nhrd), and `counts` (a data frame of
 #'   `year` plus one column per herd).

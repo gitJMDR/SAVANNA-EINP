@@ -131,11 +131,13 @@ sv_load <- function(run_dir, scenario = "unnamed", seed = NA_integer_,
 #   header labels) until ticket A-16 removed it from the writer (notes/158,
 #   M-299; decomp.out and the per-block decomp_<block>.out). Runs made before
 #   A-16 still carry it, and a future writer drift would reintroduce it.
-# * predator.out's header is only label-correct while the shipped 2-predator /
-#   2-group deck holds, and its 65 label items overflow the 30-slot format onto
-#   a 2nd physical line -- so its header is NOT compared to the data; instead
-#   the fixed data shape (2 date fields + 50 values, trailing comma by design,
-#   fmt 101 in predator.F) is asserted, which catches any writer change.
+# * predator.out: the row is asserted against what the writer gives for the deck
+#   as shipped (predator.F, format 101): month and year, then number, prey and
+#   intake for each predator species (one group each), then the kills of ten
+#   herds for each species: 2 + 3 * 2 + 10 * 2 = 28. The 50 in that format is
+#   room, not a count; the check asked for 52 until I-12 and so warned at every
+#   load. The header has one name per field. sv_read_predator() reads the same
+#   28 places, so a deck with more species or groups is rightly named here.
 .sv_check_out_shapes <- function(run_dir, files = NULL) {
   want <- function(f) is.null(files) || f %in% files
   # --- decomp.out: header labels vs data fields, and no trailing comma
@@ -157,19 +159,22 @@ sv_load <- function(run_dir, scenario = "unnamed", seed = NA_integer_,
                  "parser has changed."), nh, nd), call. = FALSE)
     }
   }
-  # --- predator.out: data-row shape (header spill is documented, not checked)
+  # --- predator.out: data-row shape, and one header name per field
   p <- file.path(run_dir, "predator.out")
   if (want("predator.out") && file.exists(p)) {
     ln <- readLines(p, warn = FALSE)
     ln <- ln[nzchar(trimws(ln))]
     if (length(ln) >= 2L) {
-      nd <- length(strsplit(trimws(ln[2]), ",", fixed = TRUE)[[1]])
-      if (nd != 52L)
-        warning(sprintf(paste0("predator.out: first data row has %d ",
-                 "comma-separated fields, expected 52 (2 date fields + 50 ",
-                 "values; the writer's trailing comma does not survive ",
-                 "parsing). The writer (predator.F fmt 101) or this reader ",
-                 "has drifted."), nd), call. = FALSE)
+      n_field  <- function(l) length(strsplit(trimws(l), ",", fixed = TRUE)[[1]])
+      expected <- 28L
+      nh <- n_field(ln[1]); nd <- n_field(ln[2])
+      if (nd != expected || nh != nd)
+        warning(sprintf(paste0("predator.out: %d header names and %d fields in the ",
+                 "first data row, expected %d of each (month, year, 3 values for ",
+                 "each of 2 predators, kills of 10 herds by each). The writer ",
+                 "(predator.F format 101), the deck's predators or this reader ",
+                 "changed, so do not trust the names of its columns."),
+                 nh, nd, expected), call. = FALSE)
     }
   }
   # --- herdledger.out (A-8L): the header is the writer's, and the data rows

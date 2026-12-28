@@ -5,18 +5,15 @@
 # simcon.prm; default 0 -> never called -> byte-identical legacy) models a
 # territory-limited, prey-biomass-driven predator population with a Type-III
 # functional response.  The Elk Island deck ships it PARAMETERIZED (wolf + black
-# bear, all four ungulate prey; notes/37, notes/38) but OFF.  This file is the
-# `sv_`-prefixed R surface:
+# bear, all four ungulate prey; notes/37, notes/38) and ON, with the numbers of
+# both given by year in predpop.dat.  This file is the `sv_`-prefixed R surface:
 #   sv_predator()        : describe a prescribed/dynamic predator setup
 #   sv_write_predpop()   : write a predpop.dat (prescribed predator numbers)
 #   sv_read_predator()   : tidy predator.out (numbers + kills per prey per year)
 # and `sv_config(predator = ...)` enables the engine for a run (see run.R 7d).
 #
-# ⚠ EINP is fenced; wolves are effectively absent and the herds are culled BECAUSE
-# predation is insufficient.  Enabling predators is a COUNTERFACTUAL / scenario-
-# library capability, not a canonical-deck change.  And predators only remove prey
-# that are DYNAMIC (ipopfix=0); with the all-pinned deck they report kills but
-# remove nothing (a predation-pressure diagnostic).  See notes/37 Part C.
+# Predators only remove prey that are free (ipopfix=0); for held herds they report
+# kills but remove nothing.  See notes/37 Part C.
 # =============================================================================
 
 # canonical labels (consume.prm herd order; pred.prm species order)
@@ -29,9 +26,10 @@
 #'
 #' Builds a small spec passed to `sv_config(predator = ...)` to enable the
 #' wolf + black-bear engine (`ipredmodl = 1`) and prescribe (or free) the two
-#' predator populations.  Meaningful predation requires DYNAMIC prey (`ipopfix =
-#' 0` on the prey herds); with the default all-pinned deck the engine reports
-#' kills but removes nothing (a predation-pressure diagnostic).
+#' predator populations.  A kill changes only a free herd (`ipopfix = 0`): in the
+#' deck as shipped the two bison herds.  For the held herds the engine reports
+#' kills but removes nothing.  Bears take no bison, so in that deck they change
+#' no herd.
 #'
 #' **Keep black bears prescribed (`bear_dynamic = FALSE`, the default).** The
 #' engine's numerical response grows/shrinks a predator population from *ungulate
@@ -41,9 +39,9 @@
 #' is the wrong regulator for them: their numerical-response parameters in
 #' `pred.prm` are inert placeholders, and `bear_dynamic = TRUE` does not error but
 #' models nothing (the bear sits frozen at its starting number) -- it emits a
-#' warning.  To represent a *changing* bear population (e.g. the ~30 -> 50 increase
-#' at Elk Island), prescribe a rising series with [sv_write_predpop()] instead of
-#' making it dynamic.  See guide 5.10 and `notes/37` Part C.
+#' warning.  To represent a *changing* bear population, prescribe a series with
+#' [sv_write_predpop()] instead of making it dynamic; the deck's own series rises
+#' from 1 bear in 1983 to 20 in 2025.  See guide 5.10 and `notes/37` Part C.
 #'
 #' @param wolves,bears Prescribed park-total numbers (used as the fixed series
 #'   when the species is prescribed, and as the starting number when dynamic).

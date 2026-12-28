@@ -12,11 +12,17 @@
 #' by range/force masks, not an engine split.
 #'
 #' @details
-#' `dynamics` marks herds whose population dynamics the model can *simulate*
-#' (`ipopfix = 0`); since the Session-11 moose/beaver parameterization this is all
-#' ten. `calibrated` marks the herds whose vital rates were fit to EINP data
-#' (bison/elk/deer); moose and beaver currently carry literature-default
-#' parameters and are **not** site-calibrated -- simulate them with that caveat.
+#' **The table does not say which herds are free in a run.** In the deck as shipped
+#' the two bison herds are free (the model works out their numbers) and the other
+#' eight, elk included, are held at the numbers in the population file. That is set
+#' by `ipopfix` in `simcon.prm`; [sv_posture()] reads it for any run.
+#'
+#' `dynamics` says only that the model has the birth and death rates it would need
+#' if the herd were set free (`ipopfix = 0`), which is so for all ten.
+#' `calibrated` says that the herd's rates were fitted to Elk Island data at some
+#' time (bison, elk and deer; not moose and beaver). It
+#' does not say that a free herd behaves like the park's: free elk did not meet the
+#' marks set for them (known flaw KF-27 in `docs/registers/known_flaws.csv`).
 #'
 #' @return A tibble with one row per herd: `herd` (1-10), `name` (the
 #'   `consume.prm` hbname), `species`, `block` (`"N"`/`"S"`), `dynamics`,

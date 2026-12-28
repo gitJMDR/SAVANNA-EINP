@@ -2,12 +2,12 @@
 % Please edit documentation in R/inputs.R
 \name{sv_read_population}
 \alias{sv_read_population}
-\title{Read a SAVANNA population (\code{conspops}) file}
+\title{Read a SAVANNA population file}
 \usage{
 sv_read_population(path)
 }
 \arguments{
-\item{path}{Path to a \code{conspops_*.txt}.}
+\item{path}{Path to a population file, such as \verb{parm/obspops_1983-2150.dat}.}
 }
 \value{
 An \code{sv_population} object: \code{nhrd}, \code{agesex} (nhrd x 5 matrix), \code{ipopin},
@@ -15,7 +15,18 @@ An \code{sv_population} object: \code{nhrd}, \code{agesex} (nhrd x 5 matrix), \c
 \code{year} plus one column per herd).
 }
 \description{
-Read a SAVANNA population (\code{conspops}) file
+Reads the file that holds the yearly number of every herd. \strong{Which file a run
+reads} is named by \code{hpopfile} in \code{simcon.prm}: in the deck as shipped that is
+\verb{obspops_1983-2150.dat}. The older \code{conspops_*.txt} files also lie in \verb{parm/}, but
+the model does not read them, so a change to one of them changes no run.
+}
+\details{
+A held herd follows these numbers through the whole run; a free herd takes only
+its first number from them.
+
+\strong{To scale the herds}, set both \code{hpopmult} (one factor a herd) and
+\code{ipopmult = 1}. With \code{ipopmult = 0}, as shipped, the model passes the factors
+over without a message.
 }
 \seealso{
 \code{\link[=sv_write_population]{sv_write_population()}}, \code{\link[=sv_population]{sv_population()}}

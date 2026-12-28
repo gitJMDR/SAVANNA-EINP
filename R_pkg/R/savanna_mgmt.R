@@ -80,6 +80,15 @@
 #' rate as a 0-1 fraction; `1` = 100%, `0.85` = 85% of the attempt actually
 #' removed, drawn with SD `success_sd`).
 #'
+#' @section Using it in a run:
+#' Give a list of actions to one run: `sv_config(mgmt = list(a, b))`. The list is
+#' written into the run's own copy of the deck and **takes the place of the deck's
+#' whole list**: the recorded removals of 1981 to 2025 are not in that run, and a
+#' herd you do not name has none. The deck itself stays as it is. Do not write a
+#' list into the shipped `parm/` with [sv_write_mgmt_actions()]: every later run
+#' would be without the record. Only a free herd can lose animals (see "Fixed
+#' herds"); in the deck as shipped those are the two bison herds.
+#'
 #' @section One month per action:
 #' An action fires in one calendar month only. `months` takes a single month
 #' (1-12); an enabled action listing more than one distinct month is an error
@@ -155,9 +164,13 @@
 #'   model (unless the action is disabled).
 #'
 #' @examples
-#'   # remove 15% of elk each February
-#'   sv_mgmt_action("elk", herds = c(3, 4), months = 2, method = "rate",
-#'                  rate = 0.15)
+#'   # remove 15 % of the wood bison each February
+#'   a <- sv_mgmt_action("wood_bison", herds = 2, months = 2, method = "rate",
+#'                       rate = 0.15)
+#'   \dontrun{
+#'   # one run with this rule in place of the deck's list
+#'   cfg <- sv_config(resolution = 500, horizon = 24, mgmt = list(a))
+#'   }
 #'
 #'   # biennial cull of bison down to 400, 85% operational success
 #'   sv_mgmt_action("bison_cull", herds = 1, months = 2, cadence = 2,

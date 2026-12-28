@@ -20,8 +20,10 @@ An \code{sv_predator} object (a list).
 \description{
 Builds a small spec passed to \code{sv_config(predator = ...)} to enable the
 wolf + black-bear engine (\code{ipredmodl = 1}) and prescribe (or free) the two
-predator populations.  Meaningful predation requires DYNAMIC prey (\code{ipopfix = 0} on the prey herds); with the default all-pinned deck the engine reports
-kills but removes nothing (a predation-pressure diagnostic).
+predator populations.  A kill changes only a free herd (\code{ipopfix = 0}): in the
+deck as shipped the two bison herds.  For the held herds the engine reports
+kills but removes nothing.  Bears take no bison, so in that deck they change
+no herd.
 }
 \details{
 \strong{Keep black bears prescribed (\code{bear_dynamic = FALSE}, the default).} The
@@ -32,9 +34,9 @@ wolf-shaped model.  Black bears are omnivores whose numbers track vegetation
 is the wrong regulator for them: their numerical-response parameters in
 \code{pred.prm} are inert placeholders, and \code{bear_dynamic = TRUE} does not error but
 models nothing (the bear sits frozen at its starting number) -- it emits a
-warning.  To represent a \emph{changing} bear population (e.g. the ~30 -> 50 increase
-at Elk Island), prescribe a rising series with \code{\link[=sv_write_predpop]{sv_write_predpop()}} instead of
-making it dynamic.  See guide 5.10 and \code{notes/37} Part C.
+warning.  To represent a \emph{changing} bear population, prescribe a series with
+\code{\link[=sv_write_predpop]{sv_write_predpop()}} instead of making it dynamic; the deck's own series rises
+from 1 bear in 1983 to 20 in 2025.  See guide 5.10 and \code{notes/37} Part C.
 }
 \examples{
   sv_predator()                                   # 5 wolves, 50 bears, both fixed

@@ -148,7 +148,10 @@ station precipitation is counted twice, M-339). A deck changed by a
 it.}
 
 \item{mgmt}{Optional list of \code{\link[=sv_mgmt_action]{sv_mgmt_action()}}s; enables the management
-engine (\code{imgmt=1}) and writes \code{mgmt_actions.prm}.}
+engine (\code{imgmt=1}) and writes \code{mgmt_actions.prm} in the run's own copy of the
+deck. \strong{Your list takes the place of the deck's whole list}, the recorded
+removals of 1981 to 2025 included: a herd you do not name has no removals in
+that run. The deck itself is not touched. \code{NULL} (default) keeps the deck's list.}
 
 \item{mgmt_floor, mgmt_max}{Optional inputs for \code{\link[=sv_write_mgmt_floor]{sv_write_mgmt_floor()}} /
 \code{\link[=sv_write_mgmt_max]{sv_write_mgmt_max()}}.}
@@ -162,11 +165,15 @@ fire-effects model to computed behaviour (\code{ifiremod=4}, via
 (\code{iburden=1}) and writes \code{burden.prm} -- un-modeled extra-mortality / reduced-
 fecundity (disease/parasite/predation) on dynamic herds. See \code{notes/27} sec 9.}
 
-\item{predator}{Optional; enables the wolf + black-bear predator engine
-(\code{ipredmodl=1}). \code{TRUE} uses the shipped prescribed defaults (5 wolves, 50
-bears); an \code{\link[=sv_predator]{sv_predator()}} spec prescribes numbers / frees a species. A
-COUNTERFACTUAL at fenced EINP, and only removes DYNAMIC prey (\code{ipopfix=0}).
-See \code{notes/37}.}
+\item{predator}{Optional. Predation by wolves and black bears is already on in the
+deck as shipped (\code{ipredmodl = 1}), with the numbers of both given year by year in
+\code{predpop.dat}: no wolves before 2010, and 1 bear in 1983, 0 in 1984 and 20 in
+2025. \code{NULL} (default) leaves that alone. \code{TRUE} only makes sure the switch is on:
+it does not change the numbers, so on the shipped deck the run is the same as
+without it. To give numbers of your own use an \code{\link[=sv_predator]{sv_predator()}} specification,
+which writes them for every year (\code{sv_predator()} with nothing named is 5 wolves
+and 50 bears), or \code{\link[=sv_write_predpop]{sv_write_predpop()}} for a series that changes by year.
+Predators take animals only from free herds (\code{ipopfix = 0}). See \code{notes/37}.}
 
 \item{suckering}{Optional logical toggling the reserve-limited fire-suckering
 engine (\code{isuckmodl}). The shipped deck has it \strong{on}; pass \code{FALSE} to restore

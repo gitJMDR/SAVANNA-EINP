@@ -19,11 +19,17 @@ order -- the order every length-10 per-herd vector in the deck (\code{ipopfix},
 by range/force masks, not an engine split.
 }
 \details{
-\code{dynamics} marks herds whose population dynamics the model can \emph{simulate}
-(\code{ipopfix = 0}); since the Session-11 moose/beaver parameterization this is all
-ten. \code{calibrated} marks the herds whose vital rates were fit to EINP data
-(bison/elk/deer); moose and beaver currently carry literature-default
-parameters and are \strong{not} site-calibrated -- simulate them with that caveat.
+\strong{The table does not say which herds are free in a run.} In the deck as shipped
+the two bison herds are free (the model works out their numbers) and the other
+eight, elk included, are held at the numbers in the population file. That is set
+by \code{ipopfix} in \code{simcon.prm}; \code{\link[=sv_posture]{sv_posture()}} reads it for any run.
+
+\code{dynamics} says only that the model has the birth and death rates it would need
+if the herd were set free (\code{ipopfix = 0}), which is so for all ten.
+\code{calibrated} says that the herd's rates were fitted to Elk Island data at some
+time (bison, elk and deer; not moose and beaver). It
+does not say that a free herd behaves like the park's: free elk did not meet the
+marks set for them (known flaw KF-27 in \code{docs/registers/known_flaws.csv}).
 }
 \examples{
 sv_herds()

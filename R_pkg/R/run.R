@@ -540,7 +540,10 @@
 #'   `writers` function is not checked in R; the model's own check still stops
 #'   it.
 #' @param mgmt Optional list of [sv_mgmt_action()]s; enables the management
-#'   engine (`imgmt=1`) and writes `mgmt_actions.prm`.
+#'   engine (`imgmt=1`) and writes `mgmt_actions.prm` in the run's own copy of the
+#'   deck. **Your list takes the place of the deck's whole list**, the recorded
+#'   removals of 1981 to 2025 included: a herd you do not name has no removals in
+#'   that run. The deck itself is not touched. `NULL` (default) keeps the deck's list.
 #' @param mgmt_floor,mgmt_max Optional inputs for [sv_write_mgmt_floor()] /
 #'   [sv_write_mgmt_max()].
 #' @param fire Optional list of [sv_fire_action()]s; enables the prescribed-fire
@@ -550,11 +553,15 @@
 #' @param burden Optional list of [sv_burden()] entries; enables the burden engine
 #'   (`iburden=1`) and writes `burden.prm` -- un-modeled extra-mortality / reduced-
 #'   fecundity (disease/parasite/predation) on dynamic herds. See `notes/27` sec 9.
-#' @param predator Optional; enables the wolf + black-bear predator engine
-#'   (`ipredmodl=1`). `TRUE` uses the shipped prescribed defaults (5 wolves, 50
-#'   bears); an [sv_predator()] spec prescribes numbers / frees a species. A
-#'   COUNTERFACTUAL at fenced EINP, and only removes DYNAMIC prey (`ipopfix=0`).
-#'   See `notes/37`.
+#' @param predator Optional. Predation by wolves and black bears is already on in the
+#'   deck as shipped (`ipredmodl = 1`), with the numbers of both given year by year in
+#'   `predpop.dat`: no wolves before 2010, and 1 bear in 1983, 0 in 1984 and 20 in
+#'   2025. `NULL` (default) leaves that alone. `TRUE` only makes sure the switch is on:
+#'   it does not change the numbers, so on the shipped deck the run is the same as
+#'   without it. To give numbers of your own use an [sv_predator()] specification,
+#'   which writes them for every year (`sv_predator()` with nothing named is 5 wolves
+#'   and 50 bears), or [sv_write_predpop()] for a series that changes by year.
+#'   Predators take animals only from free herds (`ipopfix = 0`). See `notes/37`.
 #' @param suckering Optional logical toggling the reserve-limited fire-suckering
 #'   engine (`isuckmodl`). The shipped deck has it **on**; pass `FALSE` to restore
 #'   the legacy constant `firesckr` multiplier, which is byte-identical to builds
@@ -1232,8 +1239,8 @@ sv_prepare_run <- function(config, run_id = NULL, overwrite = FALSE) {
   }
 
   # 7d. predator deck: enable the wolf + black-bear engine (ipredmodl=1). The deck
-  # ships pred.prm/predranges.prm/predpop.dat parameterized but OFF. `predator` is
-  # TRUE (use the shipped 5-wolf/50-bear prescribed defaults) or an sv_predator()
+  # ships with the engine ON and yearly numbers in predpop.dat. `predator` is
+  # TRUE (switch on, the deck's own numbers kept) or an sv_predator()
   # spec (prescribe numbers + free wolf/bear via ipredfix). Predation only removes
   # DYNAMIC prey (ipopfix=0); with pinned prey it is a predation-pressure diagnostic.
   if (!is.null(config$predator) && !isFALSE(config$predator)) {
