@@ -61,6 +61,11 @@ per-cell dump, images) are skipped.
 A file it reads that holds an overflowed field (asterisks printed where a
 value was too wide for its format) is an error naming the file, its first
 such line and the count, rather than a silent \code{NA}.
+
+Where the header of a file holds one name for several columns, the first keeps
+the name and each later one says what it is (\code{UPGRASS_eaten} in \code{biocons.out},
+\code{UPGRASS_WoodBison} in \code{diet1.out}, \code{Haze1_plant_weight} in \code{shrubsiz.out}), or,
+in a file the package does not know, ends in \verb{#2}, \verb{#3} with a warning.
 }
 \seealso{
 \code{\link[=sv_summarise]{sv_summarise()}}, \code{\link[=sv_herds]{sv_herds()}}

@@ -40,6 +40,11 @@
 #' value was too wide for its format) is an error naming the file, its first
 #' such line and the count, rather than a silent `NA`.
 #'
+#' Where the header of a file holds one name for several columns, the first keeps
+#' the name and each later one says what it is (`UPGRASS_eaten` in `biocons.out`,
+#' `UPGRASS_WoodBison` in `diet1.out`, `Haze1_plant_weight` in `shrubsiz.out`), or,
+#' in a file the package does not know, ends in `#2`, `#3` with a warning.
+#'
 #' @param run_dir Directory holding the model's `.out` outputs (a run's `out/`,
 #'   or a harvested run's `native/`).
 #' @param scenario Scenario label stamped on every row (default `"unnamed"`).
@@ -74,6 +79,7 @@ sv_load <- function(run_dir, scenario = "unnamed", seed = NA_integer_,
     if (file.exists(cp)) consume_path <- cp
   }
   herds <- savanna_read_herds(consume_path)
+  diet_herds <- savanna_read_diet_herds(simcon_path, herds)
 
   .sv_check_out_shapes(run_dir, files)
 
@@ -90,7 +96,7 @@ sv_load <- function(run_dir, scenario = "unnamed", seed = NA_integer_,
   # (outs were checked above, so savanna_tidy() need not scan them again)
   tidy_one <- function(p) tryCatch(
     savanna_tidy(p, scenario = scenario, seed = seed, herds = herds,
-                 check_overflow = FALSE),
+                 check_overflow = FALSE, diet_herds = diet_herds),
     error = function(e) NULL)
 
   # I-7: what the run is and what not to read from it, in every table

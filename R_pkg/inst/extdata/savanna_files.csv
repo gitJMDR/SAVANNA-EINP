@@ -2,8 +2,8 @@ file,kind,group_axis,units,description
 biom1.out,temporal,none,mean g/m2 over ecosystem,Annual precipitation; above- and below-ground NPP of herbs/shrubs/trees; annual and monthly consumption of herbs/shrubs/trees
 biom2.out,temporal,none,mean g/m2 over ecosystem,Monthly precipitation; monthly biomass of leaf/stem/CAG/root/dead-CAG/total-live+dead for herbs/shrubs/trees
 biom3.out,temporal,none,mean g/m2 over ecosystem,Total aboveground biomass of herbs/shrubs/trees; cumulative annual consumption by each consumer herd
-biocons.out,temporal,pfg,mean g/m2 over ecosystem,Total aboveground biomass and total consumption/offtake of each plant functional group
-nppcons.out,temporal,pfg,mean g/m2 over ecosystem,Total aboveground NPP and consumption/offtake of each plant functional group
+biocons.out,temporal,pfg,g/m2 mean over the cells where the plant grows,Total aboveground biomass and total consumption/offtake of each plant functional group (columns <plant> and <plant>_eaten)
+nppcons.out,temporal,pfg,g/m2 mean over the cells where the plant grows,Total aboveground NPP and consumption/offtake of each plant functional group (columns <plant> and <plant>_eaten)
 bio1-4.out,temporal,pfg_ambiguous,mean g/m2 where species occurs,"Biomass of leaf/stem/dead-shoot/root/crown/coarse-wood/coarse-root/reproductive/seed/fruit/N (per author: plant groups 1-4 drygrass,wetgrass,forb,hazel). NOTE: column labels in this deck are generic (UPGR-*); confirm the per-column species mapping before relying on it."
 bio5-8.out,temporal,pfg_ambiguous,mean g/m2 where species occurs,"Biomass components (per author: plant groups 5-8 willow,other-shrub,dogwood,labrador-tea). NOTE: column labels are generic; confirm per-column species mapping."
 bio9-12.out,temporal,pfg_ambiguous,mean g/m2 where species occurs,"Biomass components (per author: plant groups 9-12 aspen/poplar,spruce,shadegrass,shadeforb). NOTE: column labels are generic; confirm per-column species mapping."
@@ -25,13 +25,13 @@ diag6.out,temporal,none,g/m2,Above- and below-ground biomass of each and all pla
 diag7.out,temporal,none,mm/yr stem; cm/yr crown,Diameter increments of the woody plants on the diagnostic location
 wdycvr.out,temporal,woody,cover fraction of grid-cell,Canopy and root-zone cover fraction (ecosystem mean) of trees/shrubs/total-woody/overstory/understory shrubs and of each and all woody species
 woodypop.out,temporal,woody,#/km2 (ecosystem mean),Population densities of all woody species: total and for each woody species
-treesiz.out,temporal,treesize,#/ha and g/plant,Tree densities and mean sizes in each age/size class
-shrubsiz.out,temporal,shrubsize,#/ha and g/plant,Shrub densities and mean sizes in each age/size class
+treesiz.out,temporal,treesize,#/ha and g/plant,Tree densities and mean sizes in each age/size class (columns <tree><class> and <tree><class>_plant_weight)
+shrubsiz.out,temporal,shrubsize,#/ha and g/plant,Shrub densities and mean sizes in each age/size class (columns <shrub><class> and <shrub><class>_plant_weight)
 enbudgt.out,temporal,herd,index/ratio,For each and all consumer herds: body condition index; gestation-period condition; energy balance (Ebalr: month-to-date ratio of metabolizable energy intake to requirement; the last line of each month is the value the population routine uses for energy-balance deaths); metabolic energy intake; metabolic energy use
 intake.out,temporal,herd,% body wt/day; g/m2,Per consumer herd: intake rate; diet digestibility; forage biomass; snow effect on intake; functional response for green-herb/woody-CAG/dead-herb/fine-woody
 forage.out,temporal,herd,g/m2,Forage biomass of herbaceous/woody-CAG/woody-leaf/woody-stem available to each consumer herd
-diet1.out,temporal,plant_by_herd,proportion,Proportions of plant-species groups in the diets of each diagnostic consumer herd; season 1 (winter Oct-Apr per mondietout/maccumcon)
-diet2.out,temporal,plant_by_herd,proportion,Proportions of plant-species groups in the diets of each diagnostic consumer herd; season 2 (summer May-Sep per mondietout/maccumcon)
+diet1.out,temporal,plant_by_herd,proportion,Proportions of plant-species groups in the diets of each diagnostic consumer herd; season 1 (winter Oct-Apr per mondietout/maccumcon); columns <plant> for the first herd of nscdia in simcon.prm and <plant>_<herd> for the other three
+diet2.out,temporal,plant_by_herd,proportion,Proportions of plant-species groups in the diets of each diagnostic consumer herd; season 2 (summer May-Sep per mondietout/maccumcon); columns <plant> for the first herd of nscdia in simcon.prm and <plant>_<herd> for the other three
 pop.out,temporal,herd,number and #/km2,Total population size; number culled; density; number held off the system; for each and all consumer herds
 diagpop.out,temporal,none,number; index; cm; deg C,Population-dynamics detail for diagnostic consumer herd 1: age/sex breakdown; births; deaths by age/sex; culls; condition; gestation condition; newborn:adult-female ratio; snow; temperatures
 ratios.out,temporal,herd,ratio to adult females,Ratios to adult females of newborns/yearling-males/adult-males for each consumer herd

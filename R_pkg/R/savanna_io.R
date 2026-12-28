@@ -47,6 +47,66 @@ SAVANNA_OWN_READER <- c("ledger_c.out", "ledger_n.out", "ledger_w.out")
 SAVANNA_HERD_FILES <- c("pop.out", "ratios.out", "enbudgt.out",
                         "intake.out", "forage.out", "herdledger.out")
 
+# I-12: files whose header holds the same name more than once. The writer puts
+# several blocks of columns side by side and labels each with the same names, so
+# a name alone does not say which quantity a column holds. This table does, by
+# file and position, taken from the WRITE statements in src/ver5c (`written_by`).
+#   block    position of the block from the left, of `n_blocks` equal ones
+#   name     what the column is called: {label} is the header's own name, {herd}
+#            the herd of that block (simcon.prm, nscdia). The first block keeps
+#            the header's name.
+#   pattern  recognises the finished names (for column_catalog.csv)
+# multirun2.out is laid out otherwise: runs of columns named <stem><digit>, where
+# the digit starts again after 9, 0. There n_blocks is NA and {number} is the
+# column's place in its run, so the 11th "PkB1" is "PkB11". In diag5.out one
+# single column repeats a name; there `block` is that column's position.
+SAVANNA_COLUMN_BLOCKS <- local({
+  row <- function(file, block, n_blocks, name, pattern, units, description, written_by)
+    data.frame(file, block, n_blocks, name, pattern, units, description, written_by,
+               stringsAsFactors = FALSE)
+  plain <- "^[^_#]+$"
+  eaten <- "eaten by all herds since the start of the reporting year, what they wasted included"
+  grows <- "g/m2, mean over the cells where the plant grows"
+  diet  <- function(file, k) {
+    row(file, k, 4L, if (k == 1L) "{label}" else "{label}_{herd}",
+        if (k == 1L) plain else "_[^_#]+$", "proportion",
+        if (k == 1L) "share of the diet of the first herd named by nscdia in simcon.prm"
+        else         "share of the diet of the herd in the name (second to fourth herd of nscdia in simcon.prm)",
+        "Consrep.f, diett/herb/brws(nscdia(1..4))")
+  }
+  do.call(rbind, c(
+    list(
+      row("biocons.out", 1L, 2L, "{label}", plain, grows,
+          "standing plant mass above ground; of shrubs and trees only this year's stem and leaf, not the old wood (icagout = 2 in simcon.prm)", "Svland.f, spptbio"),
+      row("biocons.out", 2L, 2L, "{label}_eaten", "_eaten$", grows, eaten, "Svland.f, yrspoffw"),
+      row("nppcons.out", 1L, 2L, "{label}", plain, grows,
+          "plant growth above ground since the start of the reporting year", "Svland.f, yrspanpp"),
+      row("nppcons.out", 2L, 2L, "{label}_eaten", "_eaten$", grows, eaten, "Svland.f, yrspoffw")),
+    lapply(1:4, function(k) diet("diet1.out", k)),
+    lapply(1:4, function(k) diet("diet2.out", k)),
+    list(
+      row("shrubsiz.out", 1L, 2L, "{label}", plain, "#/ha",
+          "number of shrubs in the size class", "Trsysout.f, shrbdis"),
+      row("shrubsiz.out", 2L, 2L, "{label}_plant_weight", "_plant_weight$", "g/plant",
+          "mean weight of one shrub in the size class", "Trsysout.f, shrubsiz"),
+      row("treesiz.out", 1L, 2L, "{label}", plain, "#/ha",
+          "number of trees in the size class", "Trsysout.f, treedis"),
+      row("treesiz.out", 2L, 2L, "{label}_plant_weight", "_plant_weight$", "g/plant",
+          "mean weight of one tree in the size class", "Trsysout.f, treesiz"),
+      row("multirun2.out", 1L, NA, "PkB{number}", "^PkB[0-9]+$", "g/m2",
+          "peak plant mass in the year of the plant slot with this number (0 is the tenth), on the diagnostic facet; of shrubs and trees green leaf only", "Svland.f, fpkbio"),
+      row("multirun2.out", 2L, NA, "ANP{number}", "^ANP[0-9]+$", "g/m2",
+          "plant growth above ground in the year of the plant slot with this number (0 is the tenth), on the diagnostic facet", "Svland.f, fsnpp"),
+      row("multirun2.out", 3L, NA, "Con{number}", "^Con[0-9]+$", "g/m2",
+          "eaten in the year of the plant slot with this number (0 is the tenth), on the diagnostic facet", "Svland.f, fcons"),
+      # the header has kg3 twice, over six cover values: from kg1 on it is not
+      # in step with the data
+      row("diag5.out", 22L, NA, "cover_class4", "^cover_class4$", "m2/m2",
+          "crown cover of size class 4 (the header says kg3 a second time; its names from kg1 on do not match the data: kg3 holds the cover of class 3, kg4 that of class 5)",
+          "Diagnout.f, cvrsz(4)"))
+  ))
+})
+
 
 # ---- overflowed fields ------------------------------------------------------
 # A-5: when a value is too wide for its Fortran format the model prints the
@@ -169,6 +229,101 @@ savanna_read_herds <- function(consume_path) {
   gsub("'", "", nm)
 }
 
+# The names of the four herds whose diets go to diet1.out and diet2.out: nscdia
+# of simcon.prm, looked up in `herds` (savanna_read_herds()). As in the model
+# (Init.f), an index above the number of herds means the last herd. Returns
+# character(0) if either is not known.
+savanna_read_diet_herds <- function(simcon_path, herds) {
+  if (is.null(simcon_path) || !file.exists(simcon_path) || !length(herds))
+    return(character(0))
+  ln <- readLines(simcon_path, warn = FALSE)
+  ints <- function(key) {
+    l <- grep(paste0("^\\s*", key, "\\s*="), ln, ignore.case = TRUE, value = TRUE)
+    if (!length(l)) return(integer(0))
+    v <- sub("!.*$", "", sub("^[^=]*=", "", l[1]))
+    v <- strsplit(trimws(v), "[,[:space:]]+")[[1]]
+    suppressWarnings(as.integer(v[nzchar(v)]))
+  }
+  idx <- ints("nscdia")
+  if (length(idx) != 4L || anyNA(idx) || any(idx < 1L)) return(character(0))
+  n <- ints("nspcon")
+  n <- if (length(n) && !is.na(n[1])) min(n[1], length(herds)) else length(herds)
+  herds[pmin(idx, n)]
+}
+
+# Give the columns of one table names that say which is which (I-12).
+# `labels` are the header's names of the value columns, in the order of the file.
+# A name that stands once, and the first of a repeated name, stay as they are; a
+# later one gets the name SAVANNA_COLUMN_BLOCKS holds for its file and position.
+# What the table does not know, or a header that is not laid out as the table
+# says, gets "#2", "#3", ... and one warning that names `shown`, the file.
+.savanna_name_columns <- function(labels, file, diet_herds = character(0),
+                                  shown = file, warn = TRUE) {
+  bare <- function(x) gsub("[[:space:]]+", "", x)
+  if (!anyDuplicated(bare(labels))) return(labels)
+  out <- labels
+  nv  <- length(labels)
+  herd_again <- logical(nv)              # columns of a herd nscdia has named before
+  known <- SAVANNA_COLUMN_BLOCKS[SAVANNA_COLUMN_BLOCKS$file == file, , drop = FALSE]
+
+  if (nrow(known) && !anyNA(known$n_blocks)) {
+    # blocks of equal width, each with the names of the first
+    nb <- known$n_blocks[1]; width <- nv %/% nb
+    if (nv %% nb == 0L && all(bare(labels) == rep(bare(labels[seq_len(width)]), nb))) {
+      seen <- character(0)
+      for (b in seq_len(nb)[-1]) {
+        at   <- (b - 1L) * width + seq_len(width)
+        herd <- if (length(diet_herds) >= b) diet_herds[b] else paste0("diet_herd_", b)
+        nm   <- sub("{herd}", herd, known$name[known$block == b], fixed = TRUE)
+        if (grepl("{herd}", known$name[known$block == b], fixed = TRUE)) {
+          herd_again[at] <- herd %in% seen
+          seen <- c(seen, herd)
+        }
+        out[at] <- vapply(bare(labels[at]), function(l) sub("{label}", l, nm, fixed = TRUE), "")
+      }
+    }
+  } else if (nrow(known) && !any(grepl("{number}", known$name, fixed = TRUE))) {
+    # single columns, by position
+    at <- known$block
+    if (all(at <= nv) && all(duplicated(bare(labels))[at])) out[at] <- known$name
+  } else if (nrow(known)) {
+    # runs of <stem><digit>, the digit starting again after 9, 0
+    stem <- sub("[0-9]$", "", bare(labels))
+    for (st in sub("{number}", "", known$name, fixed = TRUE)) {
+      at <- which(stem == st)
+      if (length(at) && all(diff(at) == 1L) &&
+          identical(bare(labels[at]), paste0(st, seq_along(at) %% 10L))) {
+        later <- at[-seq_len(min(10L, length(at)))]
+        out[later] <- paste0(st, match(later, at))
+      }
+    }
+  }
+
+  # whatever still stands twice: number it, and say so
+  key <- bare(out)
+  rep_at <- which(duplicated(key))
+  if (length(rep_at)) {
+    unknown     <- rep_at[!herd_again[rep_at]]
+    names_twice <- unique(key[unknown])
+    for (j in rep_at) {
+      k <- sum(key[seq_len(j)] == key[j])
+      while (paste0(key[j], "#", k) %in% bare(out)) k <- k + 1L
+      out[j] <- paste0(key[j], "#", k)
+    }
+    if (warn && any(herd_again[rep_at]))
+      warning(shown, ": nscdia in simcon.prm names a herd more than once (an index above the ",
+              "number of herds means the last herd), so its diet stands there more than once. ",
+              "The later columns are named with #2, #3 and so on.", call. = FALSE)
+    if (warn && length(unknown))
+      warning(shown, ": the header holds the same name for more than one column (",
+              paste(utils::head(names_twice, 5L), collapse = ", "),
+              if (length(names_twice) > 5L) sprintf(" and %d more", length(names_twice) - 5L),
+              "), and the package does not know what the later ones are. Each column has ",
+              "its own values; the later ones are named with #2, #3 and so on.", call. = FALSE)
+  }
+  out
+}
+
 # For herd-indexed files, replace the trailing herd index in each
 # (whitespace-stripped) variable label with the herd name, e.g.
 # "Popsz-1" -> "Popsz-PlainsBison", "Dens-2" -> "Dens-WoodBison",
@@ -201,8 +356,10 @@ savanna_read_herds <- function(consume_path) {
 
 # Read one standard SAVANNA .out table into a wide data.frame.
 # Prefix columns (month/week/year or run/year) become integers; value columns
-# become numeric. Attributes "prefix" and "value_cols" record the column roles.
-read_savanna_table <- function(path) {
+# become numeric. Attributes "prefix" and "value_cols" record the column roles,
+# "labels" the header's own names of the value columns. No two columns carry one
+# name (I-12): see .savanna_name_columns(), which also says what `diet_herds` is.
+read_savanna_table <- function(path, diet_herds = character(0), warn = TRUE) {
   # A-8L: herdledger.out is long by herd (year, month, herd, ...), not a wide
   # month table, so its own reader lays it out wide ("<column>-<herd>")
   if (basename(path) == "herdledger.out") return(.sv_ledger_wide(path))
@@ -262,14 +419,17 @@ read_savanna_table <- function(path) {
   np <- length(prefix)
   if (ncols <= np) stop("no value columns in ", basename(path))
 
-  names(m) <- hdr
-  names(m)[seq_len(np)] <- prefix
+  labels <- hdr[(np + 1L):ncols]
+  names(m) <- c(prefix, .savanna_name_columns(
+    labels, .savanna_blockify(basename(path))$file, diet_herds,
+    shown = basename(path), warn = warn))
 
   for (j in seq_len(np)) m[[j]] <- suppressWarnings(as.integer(m[[j]]))
   for (j in (np + 1L):ncols) m[[j]] <- suppressWarnings(as.numeric(m[[j]]))
 
   attr(m, "prefix") <- prefix
   attr(m, "value_cols") <- names(m)[(np + 1L):ncols]
+  attr(m, "labels") <- labels
   m
 }
 
@@ -306,16 +466,20 @@ SAVANNA_BLOCK_STEMS <- c("biocons", "nppcons", "biom1", "biom2", "biom3",
 # pass `herds` from savanna_read_herds(). For per-block sibling files
 # (biocons_North.out etc.) `file` is set to the base name and `block` to the
 # area label; all other files get block="all".
+# I-12: values are taken by position, and no two columns of a file share a name
+# (.savanna_name_columns()). `diet_herds`: from savanna_read_diet_herds().
 # A-5: an overflowed (asterisk) field in the file is an error. sv_load() and
 # savanna_run_to_tidy() check their whole set of files first and pass
 # check_overflow = FALSE, so a file is not scanned twice.
 savanna_tidy <- function(path, scenario = "unnamed", seed = NA_integer_,
                          file = basename(path), herds = character(0),
-                         check_overflow = TRUE) {
+                         check_overflow = TRUE, diet_herds = character(0)) {
   if (check_overflow) .sv_stop_on_overflow(path)
-  w <- read_savanna_table(path)
+  # (warn = FALSE: the names are given below, after the herds' names are in)
+  w <- read_savanna_table(path, warn = FALSE)
   prefix <- attr(w, "prefix")
-  vcols  <- attr(w, "value_cols")
+  vcols  <- attr(w, "labels")
+  if (is.null(vcols)) vcols <- attr(w, "value_cols")
   nr <- nrow(w); nv <- length(vcols)
   if (nr == 0L || nv == 0L) return(NULL)
 
@@ -333,6 +497,7 @@ savanna_tidy <- function(path, scenario = "unnamed", seed = NA_integer_,
   rownames(idx) <- NULL
   vlab <- gsub("[[:space:]]+", "", vcols)        # "Popsz- 1" -> "Popsz-1"
   vlab <- .savanna_herdify(vlab, file, herds)    # -> "Popsz-PlainsBison" (herd files)
+  vlab <- .savanna_name_columns(vlab, file, diet_herds, shown = basename(path))
 
   out <- data.frame(
     scenario = scenario,
@@ -341,7 +506,7 @@ savanna_tidy <- function(path, scenario = "unnamed", seed = NA_integer_,
     block    = block,
     idx,
     variable = rep(vlab, each = nr),
-    value    = unlist(w[vcols], use.names = FALSE),
+    value    = unlist(w[length(prefix) + seq_len(nv)], use.names = FALSE),
     stringsAsFactors = FALSE,
     row.names = NULL
   )
@@ -369,7 +534,8 @@ savanna_tidy <- function(path, scenario = "unnamed", seed = NA_integer_,
 # of the column dictionary. `group_index_hint` and `variable_stem` are parsing
 # hints to make hand-filling `group`/`units`/`description` easier (those
 # human-readable fields are filled against the author's output documentation;
-# see R/README.md).
+# see R/README.md). `units` and `description` are filled for the files of
+# SAVANNA_COLUMN_BLOCKS, where a name needs them most (I-12).
 savanna_column_catalog <- function(tidy_list) {
   rows <- lapply(names(tidy_list), function(f) {
     vars <- unique(tidy_list[[f]]$variable)
@@ -381,6 +547,13 @@ savanna_column_catalog <- function(tidy_list) {
   cat_df$group <- ""         # to fill: herd/species/pool/facet name
   cat_df$units <- ""         # to fill
   cat_df$description <- ""    # to fill (aligned to author's Report Part 2)
+  base_file <- vapply(cat_df$file, function(f) .savanna_blockify(f)$file, "")
+  for (i in seq_len(nrow(SAVANNA_COLUMN_BLOCKS))) {
+    b   <- SAVANNA_COLUMN_BLOCKS[i, ]
+    hit <- base_file == b$file & grepl(b$pattern, cat_df$variable)
+    cat_df$units[hit]       <- b$units
+    cat_df$description[hit] <- b$description
+  }
   rownames(cat_df) <- NULL
   cat_df
 }
@@ -433,6 +606,7 @@ savanna_run_to_tidy <- function(run_dir,
     if (file.exists(cp)) consume_path <- cp
   }
   herds <- savanna_read_herds(consume_path)
+  diet_herds <- savanna_read_diet_herds(simcon_path, herds)
 
   outs <- list.files(run_dir, pattern = "\\.out$", full.names = TRUE)
   # A-5: an overflowed (asterisk) field in a table it reads would be written
@@ -449,7 +623,8 @@ savanna_run_to_tidy <- function(run_dir,
     if (f %in% SAVANNA_OWN_READER) {
       skipped <- c(skipped, paste0(f, "  [read with sv_read_ledger()]")); next
     }
-    t <- tryCatch(savanna_tidy(p, scenario, seed, herds = herds, check_overflow = FALSE),
+    t <- tryCatch(savanna_tidy(p, scenario, seed, herds = herds, check_overflow = FALSE,
+                               diet_herds = diet_herds),
                   error = function(e) { attr(e, "msg") <- conditionMessage(e); e })
     if (inherits(t, "error")) {
       skipped <- c(skipped, paste0(f, "  [", conditionMessage(t), "]")); next
