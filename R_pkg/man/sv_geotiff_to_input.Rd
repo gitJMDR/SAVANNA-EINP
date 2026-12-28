@@ -55,3 +55,18 @@ the reference and its value fields substituted, so the header keeps the exact
 line layout \code{Headerin.f} parses. \strong{Validate a new map with a real-run
 round-trip before relying on it.}
 }
+\section{Reference system of the deck's maps}{
+
+The headers of the Elk Island maps name their reference system \code{us83tm12} or
+\code{plane}, which GDAL does not know. A \code{reference} with one of these two names, in
+metres and with its corners at Elk Island (x 360000 to 393000, y 5920000 to
+5964000), is read as EPSG:26912 (NAD83 / UTM zone 12N), so that a map in any real
+reference system can be brought onto it. Any other \code{reference} is taken as its file
+says; if GDAL does not know its system, a map in a real one is refused.
+
+GDAL makes no difference between names it does not know. A map (or outline) whose own
+system it does not know is laid onto such a \code{reference} by its coordinates,
+unchecked: also an Idrisi map named \code{us83tm11} or \code{latlong} onto one named
+\code{us83tm12}. Give such a map its real system first (\code{terra::crs(x) <- "EPSG:..."}).
+}
+

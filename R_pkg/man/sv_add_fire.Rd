@@ -35,8 +35,9 @@ of the grid reference).}
 Keep the resulting \verb{<name>.rst} filename under ~40 characters (the model's
 \code{firefl} field is \code{character*45}).}
 
-\item{reference}{Grid reference \code{.rst}; default = an existing footprint (or any
-raster) found in \code{gis_dir}.}
+\item{reference}{Grid reference \code{.rst}; default = a map in \code{gis_dir} on the grid of
+the deck's own vegetation map (\code{vegmap} in \code{mapprm.prm}). It stops if that map is
+not in \code{gis_dir}.}
 
 \item{severity}{Optional non-spatial severity to record (\code{nonspatlfire});
 normally left \code{NULL} (footprint = binary mask, severity computed).}
@@ -54,6 +55,21 @@ The headline convenience: given a burn-unit outline and a year/month, this
 rasterizes the outline into a footprint \code{.rst} in the deck's \verb{gis/} folder and
 inserts the matching entry into \code{mapprm.prm}'s fire schedule -- so the next run
 burns that unit at that time. Zero model change (decision D-9).
+}
+\details{
+It writes into the two folders you name. To leave the project as it is, give it a
+copy of \verb{gis/} and call it from a writer, which gets the run's own deck (example).
+}
+\examples{
+\dontrun{
+dir.create("gis_burn")
+file.copy(list.files("gis", full.names = TRUE), "gis_burn")
+add_burn <- function(parm_dir)
+  sv_add_fire("my_burn.shp", year = 1984, month = 5, parm_dir = parm_dir,
+              gis_dir = "gis_burn", overwrite = TRUE)
+res <- sv_run(sv_config(resolution = 500, horizon = 24, gis_dir = "gis_burn",
+                        writers = list(add_burn)))
+}
 }
 \seealso{
 \code{\link[=sv_rasterize_burn]{sv_rasterize_burn()}}, \code{\link[=sv_write_fire_schedule]{sv_write_fire_schedule()}}

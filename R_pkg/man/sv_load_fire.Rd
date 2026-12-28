@@ -29,8 +29,9 @@ burn/fire metric), with the usual \code{scenario/seed/block/year/month/variable/
 }
 \description{
 Tidies the fire metrics a run writes to \code{pptsnfire.out} (and any per-block
-\verb{pptsnfire_<block>.out}): area burned, number of fires, and mean fire size,
-per timestep. A thin fire-focused wrapper over \code{\link[=sv_load]{sv_load()}}.
+\verb{pptsnfire_<block>.out}): area burned (\code{BurnArea}, square kilometres), number of
+fires, and mean fire size (\code{FireSize}, square kilometres), per timestep. A thin
+fire-focused wrapper over \code{\link[=sv_load]{sv_load()}}.
 }
 \details{
 For a flame-height map, run with \code{imgfire = 1} and build the GeoTIFF from

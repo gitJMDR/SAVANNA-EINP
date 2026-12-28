@@ -27,8 +27,34 @@
   else sub("\\.rst$", ".rdc", ref, ignore.case = TRUE)
 }
 
+# The grid `ref` with EPSG:26912 as its reference system, if `reference` is a map of
+# the deck. The headers of the deck's maps call that system "us83tm12" or "plane",
+# names GDAL does not know, so terra can project nothing onto them. Only these two
+# names, only in metres, and only with the corners at Elk Island (within about 10 km of
+# the deck's own maps); every other grid comes back as it is.
+.sv_deck_crs <- function(ref, reference) {
+  rdc <- .sv_rdc_path(if (is.character(reference)) reference else terra::sources(ref)[1L])
+  if (!grepl("\\.rdc$", rdc, ignore.case = TRUE) || !file.exists(rdc)) return(ref)
+  lines <- readLines(rdc, warn = FALSE)
+  field <- function(key) {
+    i <- grep(paste0("^\\s*", key), lines, ignore.case = TRUE)
+    if (length(i)) tolower(trimws(sub("^[^:]*:", "", lines[i[1L]]))) else ""
+  }
+  e <- as.vector(terra::ext(ref))
+  if (field("ref\\. system") %in% c("us83tm12", "plane") &&
+      field("ref\\. units") %in% c("m", "metre", "metres", "meter", "meters") &&
+      isTRUE(suppressWarnings(as.numeric(field("unit dist"))) == 1) &&
+      e[["xmin"]] >= 360000  && e[["xmax"]] <= 393000 &&
+      e[["ymin"]] >= 5920000 && e[["ymax"]] <= 5964000)
+    terra::crs(ref) <- "EPSG:26912"
+  ref
+}
+
 # Clone a reference .rdc and substitute the value fields (keeps the exact
-# line layout Headerin.f reads by position).
+# line layout Headerin.f reads by position). Headerin.f reads each field list-directed
+# from columns 15 to 49: the corners, the cell size and "max. value" into reals, which
+# take 1 and 1.0000000 alike ("min. value" is skipped); "flag value" into a real for a
+# real map but into an INTEGER for a byte or integer map, where 255.0000000 stops the model.
 .sv_write_rdc <- function(ref_rdc, out, type, ncol, nrow, ext, res,
                           vmin, vmax, nodata) {
   lines <- readLines(ref_rdc, warn = FALSE)
@@ -49,7 +75,8 @@
   lines <- set(lines, "resolution", num(res))
   lines <- set(lines, "min\\. value", num(vmin))
   lines <- set(lines, "max\\. value", num(vmax))
-  lines <- set(lines, "flag value", if (is.null(nodata)) "none" else num(nodata))
+  lines <- set(lines, "flag value", if (is.null(nodata)) "none" else
+    if (type == "real") num(nodata) else sprintf("%.0f", nodata))
   writeLines(lines, out)
   invisible(out)
 }
@@ -68,6 +95,19 @@
 #' the reference and its value fields substituted, so the header keeps the exact
 #' line layout `Headerin.f` parses. **Validate a new map with a real-run
 #' round-trip before relying on it.**
+#'
+#' @section Reference system of the deck's maps:
+#' The headers of the Elk Island maps name their reference system `us83tm12` or
+#' `plane`, which GDAL does not know. A `reference` with one of these two names, in
+#' metres and with its corners at Elk Island (x 360000 to 393000, y 5920000 to
+#' 5964000), is read as EPSG:26912 (NAD83 / UTM zone 12N), so that a map in any real
+#' reference system can be brought onto it. Any other `reference` is taken as its file
+#' says; if GDAL does not know its system, a map in a real one is refused.
+#'
+#' GDAL makes no difference between names it does not know. A map (or outline) whose own
+#' system it does not know is laid onto such a `reference` by its coordinates,
+#' unchecked: also an Idrisi map named `us83tm11` or `latlong` onto one named
+#' `us83tm12`. Give such a map its real system first (`terra::crs(x) <- "EPSG:..."`).
 #'
 #' @param x A GeoTIFF path or `SpatRaster` (first band used).
 #' @param out Output `.rst` path (the `.rdc` is written beside it).
@@ -103,16 +143,22 @@ sv_geotiff_to_input <- function(x, out, reference,
   }
   if (is.null(method)) method <- if (type == "real") "bilinear" else "near"
 
-  aligned <- if (isTRUE(terra::same.crs(r, ref))) {
-    terra::resample(r, ref, method = method)
+  # the grid that `y` can be brought onto: as the file says if that is y's own system
+  # too, else with the system the deck's names stand for
+  grid_for <- function(y) if (isTRUE(terra::same.crs(y, ref))) ref else .sv_deck_crs(ref, reference)
+  grid <- grid_for(r)
+  aligned <- if (isTRUE(terra::same.crs(r, grid))) {
+    terra::resample(r, grid, method = method)
   } else {
-    terra::project(r, ref, method = method)
+    terra::project(r, grid, method = method)
   }
 
   if (!is.null(mask)) {
     m <- .sv_rast(mask)
-    if (!isTRUE(terra::same.crs(m, ref))) m <- terra::project(m, ref, method = "near")
-    else if (!.sv_compat(m, ref)) m <- terra::resample(m, ref, method = "near")
+    grid <- grid_for(m)
+    if (!isTRUE(terra::same.crs(m, grid))) m <- terra::project(m, grid, method = "near")
+    else if (!.sv_compat(m, grid)) m <- terra::resample(m, grid, method = "near")
+    terra::crs(m) <- terra::crs(aligned)                # one grid, perhaps under two names
     aligned <- terra::mask(aligned, m, maskvalue = 0)
     aligned <- terra::mask(aligned, m)                  # also NA where mask is NA
   }

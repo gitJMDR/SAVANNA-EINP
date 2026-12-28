@@ -15,7 +15,7 @@ sv_rasterize_burn(
 }
 \arguments{
 \item{outline}{A polygon \code{SpatVector}/\code{sf}, or a path readable by
-\code{terra::vect()} (shapefile, GeoPackage, ...). A raster path also works.}
+\code{terra::vect()} (shapefile, GeoPackage, ...); not a raster.}
 
 \item{out}{Output \code{.rst} path (the \code{.rdc} is written beside it).}
 
@@ -29,14 +29,15 @@ advanced use); default \code{NULL} = binary 0/1 mask.}
 touches (good for small/thin burns), not only cell-centre hits.}
 
 \item{crs}{CRS to assume if \code{outline} lacks one (default \code{"EPSG:26912"},
-Elk Island).}
+Elk Island); a message says so. An outline that marks no cell of the map is
+refused, and the message gives both extents.}
 }
 \value{
 The output \code{.rst} path, invisibly.
 }
 \description{
 Converts a burn-unit outline (a polygon: an \code{sf}/\code{SpatVector} object, or a
-path to a shapefile/GeoPackage/GeoTIFF) into the Idrisi byte \code{.rst} (+ \code{.rdc})
+path to a shapefile/GeoPackage) into the Idrisi byte \code{.rst} (+ \code{.rdc})
 burn-mask the SAVANNA model reads as a fire footprint -- \code{1} inside the
 outline, \code{0} outside -- on the model grid defined by \code{reference}. No model
 change (decision D-9; built on \code{\link[=sv_geotiff_to_input]{sv_geotiff_to_input()}}).
@@ -45,6 +46,21 @@ change (decision D-9; built on \code{\link[=sv_geotiff_to_input]{sv_geotiff_to_i
 Severity is \strong{not} prescribed here: the footprint is a binary burn mask and
 \code{ifiremod=4} computes per-cell severity from fuel/weather (decision D-24).
 }
+\section{Reference system of the deck's maps}{
+
+The headers of the Elk Island maps name their reference system \code{us83tm12} or
+\code{plane}, which GDAL does not know. A \code{reference} with one of these two names, in
+metres and with its corners at Elk Island (x 360000 to 393000, y 5920000 to
+5964000), is read as EPSG:26912 (NAD83 / UTM zone 12N), so that a map in any real
+reference system can be brought onto it. Any other \code{reference} is taken as its file
+says; if GDAL does not know its system, a map in a real one is refused.
+
+GDAL makes no difference between names it does not know. A map (or outline) whose own
+system it does not know is laid onto such a \code{reference} by its coordinates,
+unchecked: also an Idrisi map named \code{us83tm11} or \code{latlong} onto one named
+\code{us83tm12}. Give such a map its real system first (\code{terra::crs(x) <- "EPSG:..."}).
+}
+
 \seealso{
 \code{\link[=sv_add_fire]{sv_add_fire()}}, \code{\link[=sv_geotiff_to_input]{sv_geotiff_to_input()}}
 }

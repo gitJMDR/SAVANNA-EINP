@@ -18,6 +18,8 @@ A tibble: the grouping columns plus \code{area_burned_ha} and \code{n_fires}.
 \description{
 Collapses a tidy fire frame from \code{\link[=sv_load_fire]{sv_load_fire()}} to total area burned (ha)
 and number of fires per grouping (by default per scenario/seed/block/year).
+The model writes \code{BurnArea} in square kilometres with one decimal, so each fire is
+known to the nearest 10 ha.
 }
 \seealso{
 \code{\link[=sv_load_fire]{sv_load_fire()}}

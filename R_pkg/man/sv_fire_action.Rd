@@ -20,7 +20,7 @@ Returns a named list holding only the fields you set (plus the action name).
 Unset fields fall to the engine defaults (firemgmt.f).  An action describes a
 candidate prescribed burn and the conditions under which the model carries it
 out: a burn \strong{unit} (\code{area_id}, or an R-generated \code{area_mask} raster that
-overrides it; \code{0}/unset = whole landscape), an allowed \strong{season}
+overrides it; \code{0}/unset = whole landscape; see "The burn unit"), an allowed \strong{season}
 (\code{months} = month numbers, \code{weeks} = week-of-month numbers), a calendar window
 (\code{year_start}/\code{year_end}), a re-burn \code{cadence} (years), and a \strong{prescription}
 on the model's native weekly fuel state evaluated over the unit's grass facet:
@@ -44,13 +44,22 @@ and the program-wide caps \code{max_per_week}, \code{annual_area_cap}, \code{pro
 DRIEST cells up to \code{target_ha}) are all enforced.  Only \code{wind_max} is accepted
 but not yet used.
 }
+\section{The burn unit}{
+
+Give the unit as \code{area_mask}: the name of a map in \verb{gis/} that is 1 inside the unit,
+on the grid of the run. \code{area_id} is a number on the deck's own map of areas (\code{cullmap}
+in \code{mapprm.prm}), and the Elk Island deck names none. On such a deck an action with
+an \code{area_id} would never burn and log nothing, so it is refused when the actions are
+written into the run's deck (\code{\link[=sv_write_fire_actions]{sv_write_fire_actions()}}).
+}
+
 \examples{
   # ignite the North unit in spring (Apr-May) whenever the grass carries,
   # at a 15 km/h burn-day wind
-  sv_fire_action("north_spring", area_id = 1, months = c(4, 5),
+  sv_fire_action("north_spring", area_mask = "northmask_500.rst", months = c(4, 5),
                  fmdead_max = 0.22, pburnwind = 4.17)
 
   # a drier prescription: only burn when dead fine fuel <= 16\%
-  sv_fire_action("dry_only", area_mask = "unit_north.rst", months = 5,
+  sv_fire_action("dry_only", area_mask = "northmask_500.rst", months = 5,
                  fmdead_max = 0.16, fueltot_min = 50)
 }

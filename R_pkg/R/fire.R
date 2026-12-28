@@ -203,21 +203,26 @@ sv_write_fire_schedule <- function(schedule, path, out = NULL, comment = TRUE) {
 
 # ---- footprint rasterizer (terra; reuses inputs_raster.R) -------------------
 
-# Pick a model-grid reference `.rst` from a gis/ folder (prefer an existing fire
-# footprint, else any raster) when the caller doesn't supply one.
-.sv_fire_reference <- function(gis_dir) {
-  f <- list.files(gis_dir, pattern = "(?i)^fire_.*\\.rst$", full.names = TRUE)
-  if (!length(f)) f <- list.files(gis_dir, pattern = "(?i)\\.rst$", full.names = TRUE)
-  if (!length(f))
-    stop("no .rst reference grid found in ", gis_dir,
-         " (pass reference=)", call. = FALSE)
-  f[1]
+# The model-grid reference `.rst` when the caller doesn't supply one: the grid is that
+# of the deck's own vegetation map (`vegmap` in mapprm.prm), because gis/ holds maps of
+# 100 m and of 500 m side by side. A fire map on that grid is taken before the
+# vegetation map itself: the new header is cloned from it, title and legend included.
+.sv_fire_reference <- function(gis_dir, mapprm) {
+  map <- trimws(as.character(sv_get_parm(sv_read_parm(mapprm), "vegmap") %||% ""))[1L]
+  veg <- file.path(gis_dir, map)
+  if (!nzchar(map) || !file.exists(veg))
+    stop("the grid of the deck is not known: its vegetation map (vegmap = '", map,
+         "' in ", mapprm, ") is not in ", gis_dir,
+         "; pass reference = a map on the grid of the run", call. = FALSE)
+  grid  <- .sv_rast(veg)
+  fires <- list.files(gis_dir, pattern = "(?i)^fire_.*\\.rst$", full.names = TRUE)
+  Find(function(f) .sv_compat(.sv_rast(f), grid), fires) %||% veg
 }
 
 #' Rasterize a burn outline to a model-readable footprint
 #'
 #' Converts a burn-unit outline (a polygon: an `sf`/`SpatVector` object, or a
-#' path to a shapefile/GeoPackage/GeoTIFF) into the Idrisi byte `.rst` (+ `.rdc`)
+#' path to a shapefile/GeoPackage) into the Idrisi byte `.rst` (+ `.rdc`)
 #' burn-mask the SAVANNA model reads as a fire footprint -- `1` inside the
 #' outline, `0` outside -- on the model grid defined by `reference`. No model
 #' change (decision D-9; built on [sv_geotiff_to_input()]).
@@ -226,7 +231,7 @@ sv_write_fire_schedule <- function(schedule, path, out = NULL, comment = TRUE) {
 #' `ifiremod=4` computes per-cell severity from fuel/weather (decision D-24).
 #'
 #' @param outline A polygon `SpatVector`/`sf`, or a path readable by
-#'   `terra::vect()` (shapefile, GeoPackage, ...). A raster path also works.
+#'   `terra::vect()` (shapefile, GeoPackage, ...); not a raster.
 #' @param out Output `.rst` path (the `.rdc` is written beside it).
 #' @param reference A GIS `.rst`/`.rdc` (from the deck's `gis/`) defining the
 #'   output grid at the model resolution.
@@ -235,7 +240,9 @@ sv_write_fire_schedule <- function(schedule, path, out = NULL, comment = TRUE) {
 #' @param touches If `TRUE` (default) include every grid cell the outline
 #'   touches (good for small/thin burns), not only cell-centre hits.
 #' @param crs CRS to assume if `outline` lacks one (default `"EPSG:26912"`,
-#'   Elk Island).
+#'   Elk Island); a message says so. An outline that marks no cell of the map is
+#'   refused, and the message gives both extents.
+#' @inheritSection sv_geotiff_to_input Reference system of the deck's maps
 #' @return The output `.rst` path, invisibly.
 #' @seealso [sv_add_fire()], [sv_geotiff_to_input()]
 #' @export
@@ -245,13 +252,33 @@ sv_rasterize_burn <- function(outline, out, reference, field = NULL,
     stop("sv_rasterize_burn() needs the 'terra' package; ",
          "install.packages('terra')", call. = FALSE)
   v <- if (inherits(outline, "SpatVector")) outline else terra::vect(outline)
-  if (is.na(terra::crs(v, describe = TRUE)$code) && !nzchar(terra::crs(v)))
+  if (is.na(terra::crs(v, describe = TRUE)$code) && !nzchar(terra::crs(v))) {
+    message("the outline names no reference system: its coordinates are taken as ", crs,
+            " (another one: crs =)")
     terra::crs(v) <- crs
+  }
   ref <- .sv_rast(reference)
-  if (!isTRUE(terra::same.crs(v, ref))) v <- terra::project(v, ref)
+  if (!isTRUE(terra::same.crs(v, ref))) {
+    ref <- .sv_deck_crs(ref, reference)
+    if (!isTRUE(terra::same.crs(v, ref))) v <- terra::project(v, ref)
+  }
 
   r <- if (is.null(field)) terra::rasterize(v, ref, background = 0, touches = touches)
        else terra::rasterize(v, ref, field = field, background = 0, touches = touches)
+
+  # an empty map would be a fire that burns nothing and says nothing
+  if (!any(terra::values(r) != 0, na.rm = TRUE)) {
+    ov <- as.vector(terra::ext(v)); og <- as.vector(terra::ext(ref))
+    apart <- !isTRUE(ov[["xmin"]] < og[["xmax"]] && ov[["xmax"]] > og[["xmin"]] &&
+                       ov[["ymin"]] < og[["ymax"]] && ov[["ymax"]] > og[["ymin"]])
+    says <- function(e) sprintf("x %.0f to %.0f, y %.0f to %.0f",
+                                e[["xmin"]], e[["xmax"]], e[["ymin"]], e[["ymax"]])
+    stop("no cell would burn: the outline ",
+         if (apart) "misses the map" else "marks no cell of the map",
+         ". Outline: ", says(ov), "; map: ", says(og), " (both in the map's system). ",
+         if (apart) "Is the outline's reference system right (crs =)?"
+         else "Is it smaller than a cell (touches = TRUE), or its `field` 0?", call. = FALSE)
+  }
 
   # Byte mask; nodata=255 (an unused value) so the valid 0 = unburned cells are
   # NOT treated as missing by the model.
@@ -270,6 +297,9 @@ sv_rasterize_burn <- function(outline, out, reference, field = NULL,
 #' inserts the matching entry into `mapprm.prm`'s fire schedule -- so the next run
 #' burns that unit at that time. Zero model change (decision D-9).
 #'
+#' It writes into the two folders you name. To leave the project as it is, give it a
+#' copy of `gis/` and call it from a writer, which gets the run's own deck (example).
+#'
 #' @param outline Burn-unit polygon (`sf`/`SpatVector` or a path), as for
 #'   [sv_rasterize_burn()].
 #' @param year,month Calendar year and month (1-12) of the burn.
@@ -280,8 +310,9 @@ sv_rasterize_burn <- function(outline, out, reference, field = NULL,
 #' @param name Footprint base name (no extension); default `fire_<year>_<month>`.
 #'   Keep the resulting `<name>.rst` filename under ~40 characters (the model's
 #'   `firefl` field is `character*45`).
-#' @param reference Grid reference `.rst`; default = an existing footprint (or any
-#'   raster) found in `gis_dir`.
+#' @param reference Grid reference `.rst`; default = a map in `gis_dir` on the grid of
+#'   the deck's own vegetation map (`vegmap` in `mapprm.prm`). It stops if that map is
+#'   not in `gis_dir`.
 #' @param severity Optional non-spatial severity to record (`nonspatlfire`);
 #'   normally left `NULL` (footprint = binary mask, severity computed).
 #' @param overwrite Overwrite an existing footprint of the same name
@@ -289,6 +320,16 @@ sv_rasterize_burn <- function(outline, out, reference, field = NULL,
 #' @param ... Passed to [sv_rasterize_burn()] (e.g. `touches`, `crs`).
 #' @return The updated schedule tibble, invisibly.
 #' @seealso [sv_rasterize_burn()], [sv_write_fire_schedule()]
+#' @examples
+#' \dontrun{
+#' dir.create("gis_burn")
+#' file.copy(list.files("gis", full.names = TRUE), "gis_burn")
+#' add_burn <- function(parm_dir)
+#'   sv_add_fire("my_burn.shp", year = 1984, month = 5, parm_dir = parm_dir,
+#'               gis_dir = "gis_burn", overwrite = TRUE)
+#' res <- sv_run(sv_config(resolution = 500, horizon = 24, gis_dir = "gis_burn",
+#'                         writers = list(add_burn)))
+#' }
 #' @export
 sv_add_fire <- function(outline, year, month, parm_dir, gis_dir,
                         week = 2L, name = NULL, reference = NULL,
@@ -296,7 +337,7 @@ sv_add_fire <- function(outline, year, month, parm_dir, gis_dir,
   stopifnot(dir.exists(parm_dir), dir.exists(gis_dir))
   mapprm <- file.path(parm_dir, "mapprm.prm")
   if (!file.exists(mapprm)) stop("no mapprm.prm in ", parm_dir, call. = FALSE)
-  if (is.null(reference)) reference <- .sv_fire_reference(gis_dir)
+  if (is.null(reference)) reference <- .sv_fire_reference(gis_dir, mapprm)
   if (is.null(name)) name <- sprintf("fire_%d_%02d", year, month)
 
   out_rst <- file.path(gis_dir, paste0(name, ".rst"))
@@ -304,12 +345,17 @@ sv_add_fire <- function(outline, year, month, parm_dir, gis_dir,
     stop(basename(out_rst), " already exists in gis/; use overwrite = TRUE or a ",
          "different name=", call. = FALSE)
 
-  sv_rasterize_burn(outline, out = out_rst, reference = reference, ...)
-
+  # the schedule first: if it cannot take the fire, no map is written
   sched <- sv_read_fire_schedule(mapprm)
   if (isTRUE(attr(sched, "annual")))
     stop("mapprm.prm is in annual-fire mode (nfires < 0); ",
          "edit the schedule explicitly instead", call. = FALSE)
+
+  # and if a later step fails, no new map stays behind
+  was_there <- file.exists(out_rst); added <- FALSE
+  on.exit(if (!added && !was_there) unlink(c(out_rst, .sv_rdc_path(out_rst))), add = TRUE)
+  sv_rasterize_burn(outline, out = out_rst, reference = reference, ...)
+
   cols <- c("index", "year", "month", "week", "map", "severity")
   new <- data.frame(index = nrow(sched) + 1L, year = as.integer(year),
                     month = as.integer(month), week = as.integer(week),
@@ -331,6 +377,7 @@ sv_add_fire <- function(outline, year, month, parm_dir, gis_dir,
   sched2$index <- seq_len(nrow(sched2))
   rownames(sched2) <- NULL
   sv_write_fire_schedule(sched2, mapprm)
+  added <- TRUE
 
   message(sprintf("Added fire '%s' (%d-%02d, week %d) -> gis/%s; schedule now has %d fires.%s",
                   name, year, month, week, basename(out_rst), nrow(sched2),
@@ -348,8 +395,9 @@ sv_add_fire <- function(outline, year, month, parm_dir, gis_dir,
 #' Load a run's fire time-series
 #'
 #' Tidies the fire metrics a run writes to `pptsnfire.out` (and any per-block
-#' `pptsnfire_<block>.out`): area burned, number of fires, and mean fire size,
-#' per timestep. A thin fire-focused wrapper over [sv_load()].
+#' `pptsnfire_<block>.out`): area burned (`BurnArea`, square kilometres), number of
+#' fires, and mean fire size (`FireSize`, square kilometres), per timestep. A thin
+#' fire-focused wrapper over [sv_load()].
 #'
 #' For a flame-height map, run with `imgfire = 1` and build the GeoTIFF from
 #' `image4.img` with [sv_extract_geotiffs()].
@@ -380,6 +428,8 @@ sv_load_fire <- function(run_dir, scenario = "unnamed", seed = NA_integer_,
 #'
 #' Collapses a tidy fire frame from [sv_load_fire()] to total area burned (ha)
 #' and number of fires per grouping (by default per scenario/seed/block/year).
+#' The model writes `BurnArea` in square kilometres with one decimal, so each fire is
+#' known to the nearest 10 ha.
 #'
 #' @param data A tidy fire frame from [sv_load_fire()].
 #' @param by Grouping columns (those present are used). Default
@@ -392,8 +442,9 @@ sv_fire_summary <- function(data, by = c("scenario", "seed", "block", "year")) {
   by <- intersect(by, names(data))
   burn  <- data[grepl("burn",    data$variable, ignore.case = TRUE), , drop = FALSE]
   fires <- data[grepl("firenum", data$variable, ignore.case = TRUE), , drop = FALSE]
+  # BurnArea is in km2 (Svland.f: cells burned times cellsz, the cell in km2)
   area <- dplyr::summarise(
-    burn, area_burned_ha = sum(.data[["value"]], na.rm = TRUE) / 1e4,
+    burn, area_burned_ha = sum(.data[["value"]], na.rm = TRUE) * 100,
     .by = dplyr::all_of(by))
   nfr <- dplyr::summarise(
     fires, n_fires = sum(.data[["value"]], na.rm = TRUE),
@@ -543,7 +594,7 @@ sv_load_firediag <- function(run_dir, scenario = "unnamed", seed = NA_integer_,
 #' Unset fields fall to the engine defaults (firemgmt.f).  An action describes a
 #' candidate prescribed burn and the conditions under which the model carries it
 #' out: a burn **unit** (`area_id`, or an R-generated `area_mask` raster that
-#' overrides it; `0`/unset = whole landscape), an allowed **season**
+#' overrides it; `0`/unset = whole landscape; see "The burn unit"), an allowed **season**
 #' (`months` = month numbers, `weeks` = week-of-month numbers), a calendar window
 #' (`year_start`/`year_end`), a re-burn `cadence` (years), and a **prescription**
 #' on the model's native weekly fuel state evaluated over the unit's grass facet:
@@ -566,14 +617,21 @@ sv_load_firediag <- function(run_dir, scenario = "unnamed", seed = NA_integer_,
 #' DRIEST cells up to `target_ha`) are all enforced.  Only `wind_max` is accepted
 #' but not yet used.
 #'
+#' @section The burn unit:
+#' Give the unit as `area_mask`: the name of a map in `gis/` that is 1 inside the unit,
+#' on the grid of the run. `area_id` is a number on the deck's own map of areas (`cullmap`
+#' in `mapprm.prm`), and the Elk Island deck names none. On such a deck an action with
+#' an `area_id` would never burn and log nothing, so it is refused when the actions are
+#' written into the run's deck ([sv_write_fire_actions()]).
+#'
 #' @examples
 #'   # ignite the North unit in spring (Apr-May) whenever the grass carries,
 #'   # at a 15 km/h burn-day wind
-#'   sv_fire_action("north_spring", area_id = 1, months = c(4, 5),
+#'   sv_fire_action("north_spring", area_mask = "northmask_500.rst", months = c(4, 5),
 #'                  fmdead_max = 0.22, pburnwind = 4.17)
 #'
 #'   # a drier prescription: only burn when dead fine fuel <= 16%
-#'   sv_fire_action("dry_only", area_mask = "unit_north.rst", months = 5,
+#'   sv_fire_action("dry_only", area_mask = "northmask_500.rst", months = 5,
 #'                  fmdead_max = 0.16, fueltot_min = 50)
 #' @param name Action label.
 #' @param ... `&fire_action` fields to set (see Details); unset fields take the
@@ -613,7 +671,29 @@ sv_format_fire_action <- function(action) {
   paste0("&fire_action ", paste(fields, collapse = ", "), " /")
 }
 
+# Stop at an action that names an `area_id` on a deck without a map of areas: the model
+# compares the number with cullarea, which is then 0 in every cell (firemgmt.f, Mapdata.f),
+# so the action finds no cell, never burns and writes no line in the log.
+.sv_check_fire_area <- function(actions, parm_dir) {
+  mapprm <- file.path(parm_dir, "mapprm.prm")
+  if (!file.exists(mapprm)) return(invisible())          # not a deck folder
+  by_id <- Filter(function(a) !nzchar(trimws(a$area_mask %||% "")) &&
+                    as.integer(a$area_id %||% 0L) != 0L, actions)
+  if (!length(by_id)) return(invisible())
+  map <- trimws(as.character(sv_get_parm(sv_read_parm(mapprm), "cullmap") %||% ""))[1L]
+  if (!tolower(map) %in% c("", "none")) return(invisible())
+  stop("fire action '", by_id[[1L]]$fname, "' has area_id = ", by_id[[1L]]$area_id,
+       ", but this deck has no map of areas (cullmap in mapprm.prm is empty), so it would ",
+       "never burn. Name the unit with area_mask instead: a map in gis/ that is 1 inside ",
+       "it, e.g. area_mask = \"northmask_500.rst\".", call. = FALSE)
+}
+
 #' Write a list of fire actions to a fire_actions.prm file.
+#'
+#' If `file` lies in a parameter deck (a folder with a `mapprm.prm`), an action with an
+#' `area_id` is refused when that deck names no map of areas (`cullmap`): it would never
+#' burn. Use `area_mask` (see [sv_fire_action()]). A `cullmap` that a function in
+#' `writers` sets later is not seen here; set it through `params` of [sv_config()].
 #' @param actions A list of [sv_fire_action()] results (or one action).
 #' @param file Output path.
 #' @param header Optional comment line(s) written at the top.
@@ -621,6 +701,7 @@ sv_format_fire_action <- function(action) {
 #' @export
 sv_write_fire_actions <- function(actions, file, header = NULL) {
   if (!is.null(actions$fname)) actions <- list(actions)  # single action
+  .sv_check_fire_area(actions, dirname(file))
   lines <- c(
     if (!is.null(header)) paste("!", header),
     vapply(actions, sv_format_fire_action, character(1)))

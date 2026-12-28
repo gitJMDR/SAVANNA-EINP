@@ -17,5 +17,8 @@ sv_write_fire_actions(actions, file, header = NULL)
 \code{file}, invisibly.
 }
 \description{
-Write a list of fire actions to a fire_actions.prm file.
+If \code{file} lies in a parameter deck (a folder with a \code{mapprm.prm}), an action with an
+\code{area_id} is refused when that deck names no map of areas (\code{cullmap}): it would never
+burn. Use \code{area_mask} (see \code{\link[=sv_fire_action]{sv_fire_action()}}). A \code{cullmap} that a function in
+\code{writers} sets later is not seen here; set it through \code{params} of \code{\link[=sv_config]{sv_config()}}.
 }
