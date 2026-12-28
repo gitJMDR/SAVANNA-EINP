@@ -742,6 +742,13 @@ c do for whole area, unless want to determine what is in the ranges of all speci
           if(nscn.eq.1.and.ihdwc.eq.1.and.ntim.le.1.
      -    and.idistrd.ne.1)then
             if(nstp(1,narea).ne.0)then            
+c MBC2026 F-80 (R-377, notes/445 and 446): npsize (the size class of each
+c woody age class) has no cell index, and at this point holds, for each kind
+c of plant, the classes of the last cell passed that has it, so the thicket
+c and tree cover of every cell was formed with a few other cells' classes.
+c Work out this cell's own size classes from its wdsize and tnum before its
+c cover is summed (as in Fireresp.f and fuelmoistall.f, C-23, notes/250).
+              call wdszcl(narea)
               thcv=1.e-6
               trcv=1.e-6
               do nsub=1,nsubar
