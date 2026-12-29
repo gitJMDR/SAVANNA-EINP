@@ -15,7 +15,19 @@ C     Last change:  MBC  20 May 2003   12:52 pm
 
       common /dthrand/dthrndyr(nsphx)
       common /preymort/preydeath(nsphx)
+c MBC2026 F-86 (notes/465): for delwtdth, the month's lean deaths (dlean) and animals
+c left after this routine's deaths, before births, culls, burden, predators (ansurv).
+c A lean death is the part of a class's deaths above its ordinary (age) rate, the
+c part that the tables of condition and energy balance add.
+      common /leandth/dlean(nsphx,5),ansurv(nsphx,5)
+c the lean share of the applied rate, kept from where the rates are formed until
+c the deaths, drawn as whole numbers or not, are subtracted
+      real shlean(nagex,2,nsphx)
 
+
+c MBC2026 F-86 (notes/465): zero at every call, before the early return below
+      dlean=0.
+      ansurv=0.
 
 c sex/age class population model, equivalent to Leslie Matrix
 c zero accumulator arrays at start of month of births
@@ -118,6 +130,11 @@ c nominal rate, then to condition.
 c MBC2026 A-6 (notes/140, M-056): clamp the capped value; this line read dthrx,
 c which discarded the cap above, so a table rate >1 drove a class negative.
                dthrt=amax1(dthrt,0.)
+c MBC2026 F-86 (notes/465): the part of the applied rate above the ordinary rate,
+c as a share of the applied rate; 0 where the ordinary rate sets the deaths
+               shlean(nage,nsex,nscn)=0.
+               if(dthrt.gt.0.)shlean(nage,nsex,nscn)=
+     -          amax1(0.,dthrt-dthnom)/dthrt
                deathtot(nage,nsex,nscn)=dthrt*popage(nage,nsex,nscn)
              end do
 
@@ -249,6 +266,15 @@ c MBC2026 A-8L (notes/143): herd ledger, output only
               hl_death(hl_cause(nage,nsex,nscn),nscn)=
      -         hl_death(hl_cause(nage,nsex,nscn),nscn)+
      -         deathtot(nage,nsex,nscn)
+c MBC2026 F-86 (notes/465): lean deaths, and the animals left, on and off the
+c system, before births are added, by simple class
+              iage=1
+              if(nage.eq.2)iage=1+nsex
+              if(nage.ge.3)iage=3+nsex
+              dlean(nscn,iage)=dlean(nscn,iage)+
+     -         shlean(nage,nsex,nscn)*deathtot(nage,nsex,nscn)
+              ansurv(nscn,iage)=ansurv(nscn,iage)+
+     -         popage(nage,nsex,nscn)
             end do
 c subtract death of newborns from births, to reduce number lactating females
 c this will not handle twins, assumes one newborn/adult female
