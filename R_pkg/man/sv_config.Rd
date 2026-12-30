@@ -34,7 +34,8 @@ sv_config(
   preset = NULL,
   weather_block = NULL,
   weather_pool = NULL,
-  ledger = NULL
+  ledger = NULL,
+  start_from = NULL
 )
 }
 \arguments{
@@ -72,7 +73,9 @@ it is staged (see \code{\link[=sv_prepare_run]{sv_prepare_run()}}).}
 
 \item{horizon}{Run length in months (\code{nmnths}).}
 
-\item{start_year}{First year (\code{nystrt}).}
+\item{start_year}{First year (\code{nystrt}). A run that begins in 2025 or later is
+staged only from a saved state of the month before it begins, made on the
+vegetation map the run uses: see \code{start_from}.}
 
 \item{random_weather}{If \code{FALSE} (default) the run uses the recorded weather
 sequence: random weather is pushed beyond the horizon (\code{nyranwth} = a year
@@ -364,6 +367,21 @@ and the run's \code{MANIFEST.dcf} a \code{Ledger} line. R checks the form of the
 setting; whether a named cell is inside the simulated window, not masked
 and not the diagnostic cell is checked by the model, which stops with a
 message naming the line.}
+
+\item{start_from}{\code{2025}, or \code{NULL} (default) for the start the deck and the other
+arguments give. \code{2025} is the ready-made start for a run into the future. It sets
+three things that belong together: the first year 2025; the saved state of
+December 2024 (\verb{<statesv_dir>/start_2025}); and the vegetation maps of 2023, on
+which that state was made (\code{\link[=sv_map_era_writer]{sv_map_era_writer()}}, before your own \code{params} and \code{writers}).
+It stops beside another \code{start_year} or \code{spinup_from}, \code{spinup = FALSE}, or a grid
+other than 100 m: there is no state of December 2024 at 500 m.
+
+\strong{What it still takes without asking.} These are the deck's own and not a
+forecast. Weather: the recorded years are used again from 1901 on, unless you choose
+\code{weather_block}, \code{random_weather} or \code{\link[=sv_climate_scenarios]{sv_climate_scenarios()}}. The held herds: they
+follow the population file, whose numbers after the last count are an assumed path.
+Fires: the deck's own schedule, which has none after 2024. Removals: the deck's own
+list, unless you give \code{mgmt} or a \code{preset}. A message says so once a run.}
 }
 \value{
 An \code{sv_config} object (a list).

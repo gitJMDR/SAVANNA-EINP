@@ -39,6 +39,11 @@ model on, the start state only if the run reads one. A map the run would not use
 such as that of a later fire, counts too. If they differ, the run is refused, its
 folder is removed, and the message says which file is of which grid (\code{notes/362}).
 
+A run whose first month is January 2025 or later is refused in the same way unless it
+reads a saved state of the month before, made on the vegetation map the run uses. The
+map is compared by its content, not its name, and a state or map that cannot be read
+is refused too. \code{sv_config(start_from = 2025)} gives such a start.
+
 Last, the deck is checked as the model will read it (\code{notes/397}). A free herd
 that would start with no animals, because \code{ipopstatesv} 1 or 2 takes it from a
 saved state that holds no ages for it, stops the staging; free elk give a warning

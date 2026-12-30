@@ -469,7 +469,9 @@
 #'   a run whose maps, window and start state are not of one grid is refused when
 #'   it is staged (see [sv_prepare_run()]).
 #' @param horizon Run length in months (`nmnths`).
-#' @param start_year First year (`nystrt`).
+#' @param start_year First year (`nystrt`). A run that begins in 2025 or later is
+#'   staged only from a saved state of the month before it begins, made on the
+#'   vegetation map the run uses: see `start_from`.
 #' @param random_weather If `FALSE` (default) the run uses the recorded weather
 #'   sequence: random weather is pushed beyond the horizon (`nyranwth` = a year
 #'   past the end). If `TRUE` the model's random weather generator runs from the
@@ -743,6 +745,20 @@
 #'   setting; whether a named cell is inside the simulated window, not masked
 #'   and not the diagnostic cell is checked by the model, which stops with a
 #'   message naming the line.
+#' @param start_from `2025`, or `NULL` (default) for the start the deck and the other
+#'   arguments give. `2025` is the ready-made start for a run into the future. It sets
+#'   three things that belong together: the first year 2025; the saved state of
+#'   December 2024 (`<statesv_dir>/start_2025`); and the vegetation maps of 2023, on
+#'   which that state was made ([sv_map_era_writer()], before your own `params` and `writers`).
+#'   It stops beside another `start_year` or `spinup_from`, `spinup = FALSE`, or a grid
+#'   other than 100 m: there is no state of December 2024 at 500 m.
+#'
+#'   \strong{What it still takes without asking.} These are the deck's own and not a
+#'   forecast. Weather: the recorded years are used again from 1901 on, unless you choose
+#'   `weather_block`, `random_weather` or [sv_climate_scenarios()]. The held herds: they
+#'   follow the population file, whose numbers after the last count are an assumed path.
+#'   Fires: the deck's own schedule, which has none after 2024. Removals: the deck's own
+#'   list, unless you give `mgmt` or a `preset`. A message says so once a run.
 #' @return An `sv_config` object (a list).
 #' @seealso [sv_run()], [sv_run_ensemble()], [sv_spinup()], [sv_posture()],
 #'   [sv_weather_trajectory()] (the block resampler behind `weather_block`)
@@ -757,7 +773,8 @@ sv_config <- function(scenario = "unnamed", seed = NULL, project_dir = NULL,
                       suckering = NULL, encroach = NULL, dispfac = NULL,
                       dispfacsh = NULL,
                       writers = list(), preset = NULL,
-                      weather_block = NULL, weather_pool = NULL, ledger = NULL) {
+                      weather_block = NULL, weather_pool = NULL, ledger = NULL,
+                      start_from = NULL) {
   # A-BLK: block-resampled recorded weather (checked before any deck is read)
   wb <- .sv_check_weather_block(weather_block, weather_pool, random_weather)
   # A-14: the audit ledgers' ledger.prm (checked here, written at staging)
@@ -813,6 +830,14 @@ sv_config <- function(scenario = "unnamed", seed = NULL, project_dir = NULL,
          "or NULL for the deck default. Got: ", horizon, call. = FALSE)
   .sv_check_seed(seed)
 
+  # I-20: the ready-made start of 2025; the map of 2023 is written at staging
+  from <- .sv_start_from(start_from, start_year, spinup, spinup_from, statesv_dir, parm_dir, resolution)
+  if (!is.null(from)) {
+    start_from  <- 2025L
+    start_year  <- from$start_year
+    spinup_from <- from$spinup_from
+  }
+
   # A-9 (notes/144): refuse the four options the model refuses at start-up,
   # judged on the values this run will stage (params, else the source deck)
   .sv_check_fenced_options(parm_dir, params, resolution)
@@ -864,7 +889,7 @@ sv_config <- function(scenario = "unnamed", seed = NULL, project_dir = NULL,
     encroach = encroach, dispfac = dispfac, dispfacsh = dispfacsh,
     writers = writers, preset = preset,
     weather_block = wb$weather_block, weather_pool = wb$weather_pool,
-    posture = posture, ledger = ledger
+    posture = posture, ledger = ledger, start_from = start_from
   ), class = "sv_config")
 }
 
@@ -1063,6 +1088,11 @@ print.sv_config <- function(x, ...) {
 #' such as that of a later fire, counts too. If they differ, the run is refused, its
 #' folder is removed, and the message says which file is of which grid (`notes/362`).
 #'
+#' A run whose first month is January 2025 or later is refused in the same way unless it
+#' reads a saved state of the month before, made on the vegetation map the run uses. The
+#' map is compared by its content, not its name, and a state or map that cannot be read
+#' is refused too. `sv_config(start_from = 2025)` gives such a start.
+#'
 #' Last, the deck is checked as the model will read it (`notes/397`). A free herd
 #' that would start with no animals, because `ipopstatesv` 1 or 2 takes it from a
 #' saved state that holds no ages for it, stops the staging; free elk give a warning
@@ -1089,6 +1119,11 @@ sv_prepare_run <- function(config, run_id = NULL, overwrite = FALSE) {
            paste(lost, collapse = ", "), ". The run was not started.\n  What to do: point sv_config() at a deck that has them ",
            "(`project_dir` or `parm_dir`), or leave `resolution` out to run the deck on the grid it stands at.", call. = FALSE)
   }
+  # I-20: said before any folder is made; a cold start is no way out here
+  if (!is.null(config$start_from) && !is.null(config$spinup_from) &&
+      !all(file.exists(file.path(config$spinup_from, c("statesvout.bin", "statesvout.hdr")))))
+    stop("start_from = ", config$start_from, " needs the state of December ", config$start_from - 1L, ", and ", config$spinup_from,
+         " does not hold it (statesvout.bin and statesvout.hdr). The run was not started.", call. = FALSE)
   run_id <- run_id %||% .sv_runid(config$scenario, config$seed)
   run_dir <- file.path(config$runs_dir, run_id)
   if (dir.exists(run_dir) && !overwrite) {
@@ -1181,6 +1216,11 @@ sv_prepare_run <- function(config, run_id = NULL, overwrite = FALSE) {
     rw_moved <- sprintf("%d-%d to %d-%d", rw_nyw, rw_nmw, rw_ny, rw_ms)
   }
   sv_write_parm(sc)
+
+  # 5b. I-20: start_from = 2025 runs on the map its state was made on. Before the
+  # user's params and writers, so that another map named there is met by the check
+  # of step 9b; not one of the writers, so that reproduce.R replays it from start_from.
+  if (! is.null(config$start_from)) sv_map_era_writer("2023", 100)(run_parm)
 
   # 6. other per-file param overrides
   for (fn in setdiff(names(config$params), "simcon.prm")) {
@@ -1290,12 +1330,11 @@ sv_prepare_run <- function(config, run_id = NULL, overwrite = FALSE) {
   # 9. I-15: deck, maps and start state must be of one grid. After the writers,
   # so that what is judged is what the model will read. A refused run leaves no
   # folder behind (its state alone is 234 MB at 100 m), unless it was there before.
-  grid <- tryCatch(
-    .sv_check_grid(run_parm, config$gis_dir, resolution = config$resolution),
-    error = function(e) {
-      if (made_here) unlink(run_dir, recursive = TRUE)
-      stop(e)
-    })
+  refuse <- function(e) {
+    if (made_here) unlink(run_dir, recursive = TRUE)
+    stop(e)
+  }
+  grid <- tryCatch(.sv_check_grid(run_parm, config$gis_dir, resolution = config$resolution), error = refuse)
   message("grid of this run: ", if (is.na(grid$resolution)) "resolution not known" else paste(grid$resolution, "m"),
           if (is.null(config$resolution)) " (as the deck has it)",
           if (! is.null(grid$part)) sprintf(", only rows %d to %d and columns %d to %d of the maps", grid$part[["nfrow"]],
@@ -1304,6 +1343,11 @@ sv_prepare_run <- function(config, run_id = NULL, overwrite = FALSE) {
   # I-6: which executable, in full: it may be found in one of four places
   # (.sv_resolve_paths); the manifest keeps the same path as ExePath
   message("model of this run: ", normalizePath(config$exe, winslash = "/", mustWork = FALSE))
+
+  # 9b. I-20: a run from 2025 on must read a state of the month before it begins,
+  # made on its own vegetation map; an earlier one is not touched
+  tryCatch(.sv_check_future_start(run_parm, config$gis_dir, config$start_from), error = refuse)
+  if (! is.null(config$start_from)) message(.SV_START_FROM_SAYS)
 
   # 10. I-19 (notes/397): on the deck as the model will read it, stop if a free
   # herd would start with no animals; warn if elk are free (known flaw KF-27)
@@ -1397,7 +1441,8 @@ sv_prepare_run <- function(config, run_id = NULL, overwrite = FALSE) {
     arg("spinup_from", config$spinup_from),
     if (length(config$burden)) sprintf("  burden = %s", lit(config$burden)),
     if (!is.null(config$predator)) sprintf("  predator = %s", lit(config$predator)),
-    arg("ledger", config$ledger))
+    arg("ledger", config$ledger),
+    arg("start_from", config$start_from))
   args <- args[!vapply(args, is.null, logical(1))]
   note <- if (length(config$writers))
     c("# NOTE: this run also applied writers() (e.g. a climate/weather/population",

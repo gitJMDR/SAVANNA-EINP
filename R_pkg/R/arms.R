@@ -63,7 +63,11 @@
   suckering      = list(type  = "logical", keys = "simcon.prm isuckmodl", files = character()),
   encroach       = list(type  = "logical", keys = "simcon.prm iencroach", files = character()),
   # A-LGH: the audit ledgers (sv_config(ledger = )), written as ledger.prm
-  ledger         = list(type  = "ledger",  keys = character(), files = "ledger.prm"))
+  ledger         = list(type  = "ledger",  keys = character(), files = "ledger.prm"),
+  # I-20: the ready-made start of 2025; the arm's own column gives the year
+  start_from     = list(type  = "start",
+                        keys  = paste("mapprm.prm", c("vegmap", "treehtmap", "trcancvmap", "shcancvmap")),
+                        files = character()))
 
 # the files sv_prepare_run() swaps by resolution (run.R, step 2): staged name
 # -> the shipped variant it is a copy of
@@ -140,11 +144,20 @@
   file.path(parm_dir, if (file %in% names(sw)) sw[[file]] else file)
 }
 
+# the start state an arm's staging copies: the two files, and their names under statesv/
+.sv_arm_state <- function(x, arm, edits) {
+  ready <- any(edits$arm == arm$arm & edits$op == "option" & edits$key == "start_from")
+  names <- if (ready) c("start_2025/statesvout.bin", "start_2025/statesvout.hdr")
+           else sprintf("statesvout%d.%s", as.integer(arm$resolution), c("bin", "hdr"))
+  list(files = file.path(x$root, "statesv", names), names = names)
+}
+
 # an option's value from its text (validated already by .sv_arm_validate())
 .sv_arm_option_value <- function(key, value) {
   switch(.SV_ARM_OPTIONS[[key]]$type,
          logical = as.logical(toupper(value)),
          count   = .sv_arm_whole(value),
+         start   = .sv_arm_whole(value),
          preset  = value,
          ledger  = .sv_arm_ledger_value(value))
 }
@@ -280,7 +293,8 @@
 #            resolution variants included), plus each file a replace_file
 #            edit copies in
 #   StateMd5 the start-up state the staging copies (statesvout<res>.bin and
-#            .hdr), or "none (cold start)" when the arm sets spinup = FALSE
+#            .hdr; with the option start_from those of statesv/start_2025), or
+#            "none (cold start)" when the arm sets spinup = FALSE
 .SV_ARM_PRINT <- c(Request = "request (its row or edits in the arms tables)",
                    ExeMd5 = "executable", DeckMd5 = "deck (parm/ or a replacement file)",
                    StateMd5 = "state file (statesv/)")
@@ -293,12 +307,12 @@
   deck <- .sv_arm_md5_files(c(f, file.path(x$root, rep)),
                             c(paste0("parm/", basename(f)), rep))
   cold <- any(ed$op == "option" & ed$key == "spinup" & toupper(ed$value) == "FALSE")
-  st   <- file.path(x$root, "statesv", sprintf("statesvout%d.%s", as.integer(arm$resolution), c("bin", "hdr")))
+  st   <- .sv_arm_state(x, arm, edits)
   exe  <- .sv_arm_exe(x$root, as.character(arm$exe))
   c(Request  = .sv_arm_request_id(arm, edits),
     ExeMd5   = if (file.exists(exe)) unname(tools::md5sum(exe)) else "missing",
     DeckMd5  = deck,
-    StateMd5 = if (cold) "none (cold start)" else .sv_arm_md5_files(st))
+    StateMd5 = if (cold) "none (cold start)" else .sv_arm_md5_files(st$files, st$names))
 }
 
 # Check both tables; stop listing every problem (each naming its row), or
@@ -413,12 +427,21 @@
       ok <- switch(spec$type,
                    logical = toupper(e$value) %in% c("TRUE", "FALSE"),
                    count   = isTRUE(.sv_arm_whole(e$value) >= 1L),
+                   start   = isTRUE(.sv_arm_whole(e$value) == 2025L),
                    preset  = e$value %in% .sv_scenario_presets)
       if (! ok)
         bad <- c(bad, sprintf("%s: option %s cannot take the value '%s' (%s)", ate(i), e$key, e$value,
                               switch(spec$type, logical = "TRUE or FALSE",
                                      count = "a whole number, 1 or more",
+                                     start = "2025",
                                      preset = paste(.sv_scenario_presets, collapse = ", "))))
+      else if (spec$type == "start" && e$arm %in% arms$arm) {
+        a <- arms[match(e$arm, arms$arm), ]
+        if (nzchar(a$start_year) && ! isTRUE(.sv_arm_whole(a$start_year) == 2025L))
+          bad <- c(bad, sprintf("%s: option start_from = 2025 needs start_year 2025 in arms.csv (got '%s')", ate(i), a$start_year))
+        if (nzchar(a$resolution) && ! isTRUE(.sv_arm_whole(a$resolution) == 100L))
+          bad <- c(bad, sprintf("%s: option start_from = 2025 needs resolution 100 in arms.csv (got '%s'); there is no state of December 2024 at 500 m", ate(i), a$resolution))
+      }
       next
     }
     # the deck-file ops: a plain file name in the deck
@@ -557,7 +580,7 @@
 #'         file `value` (`key` empty).
 #'       \item `option`: an [sv_config()] argument, `key` one of
 #'         `random_weather`, `weather_block`, `preset`, `spinup`, `suckering`,
-#'         `encroach`, `ledger` (`file` empty).
+#'         `encroach`, `ledger`, `start_from` (`file` empty).
 #'     }
 #'     The `ledger` option switches on the audit ledgers ([sv_read_ledger()])
 #'     as `sv_config(ledger = )` does, and writes the same `ledger.prm`. Its
@@ -570,6 +593,11 @@
 #'     could disagree. The run's `MANIFEST.dcf` then says
 #'     `Ledger: on: ... (written by sv_config(ledger))`, and `STATUS.dcf`
 #'     records the setting in its `Ledger` field.
+#'     The `start_from` option (value `2025`) gives an arm the ready-made start of
+#'     2025 of [sv_config()]: the state of December 2024 in `statesv/start_2025` and
+#'     the vegetation maps of 2023. Its row in `arms.csv` must then have
+#'     `start_year` 2025 and `resolution` 100. An arm that begins in 2025 or later
+#'     without a state that fits fails at staging.
 #'     The keys the staging writes (`iseed`, `nmnths`, `nystrt`, `nyranwth`,
 #'     `nmranwth`, `istatesv`, `statesvpath`) are set through the arm's
 #'     columns or an option, not by `set`.}
@@ -845,6 +873,8 @@ print.sv_arms <- function(x, ...) {
 
   ## the no-edit staging: its differences are the standard ones ------------
 
+  # the map lines of the option start_from, which the no-edit staging has too
+  start_maps <- if (any(edits$op == "option" & edits$key == "start_from")) .SV_ARM_OPTIONS$start_from$keys
   std_sig <- character(); std_recs <- list()
   for (f in ref_files) {
     src <- file.path(shipped, src_name(f))
@@ -856,6 +886,7 @@ print.sv_arms <- function(x, ...) {
     recs <- .sv_arm_records(f, rd(src), rd(file.path(ref$parm, f)), run_dirs)
     for (r in recs) {
       keys <- paste(tolower(f), .sv_arm_line_key(c(r$old, r$new)))
+      if (! r$eol_only && length(keys) && all(keys %in% start_maps)) next
       if (r$eol_only || ! length(keys) || ! all(keys %in% .SV_ARM_STANDARD))
         problems <- c(problems, sprintf("the no-edit staging changed %s line(s) %s, which is not a standard staging difference: %s",
                                         f, paste(r$new_at, collapse = ","),
@@ -960,18 +991,19 @@ print.sv_arms <- function(x, ...) {
 
   # both halves of the state: the .bin and its .hdr
   spinup  <- config$spinup %||% TRUE
+  st_src  <- .sv_arm_state(x, arm, edits)
   st_line <- if (! spinup) "none: cold start (option spinup = FALSE)" else {
-    parts <- vapply(c("bin", "hdr"), function(ext) {
-      st_src <- file.path(x$root, "statesv", sprintf("statesvout%d.%s", arm$resolution, ext))
+    parts <- vapply(1:2, function(k) {
+      ext    <- c("bin", "hdr")[k]
       st_arm <- file.path(work$statesv, sprintf("statesvout.%s", ext))
       if (! file.exists(st_arm)) {
         problems <<- c(problems, sprintf("the staged deck has no state file (statesv/statesvout.%s)", ext))
-        return(sprintf("statesv/%s MISSING from the staged deck", basename(st_src)))
+        return(sprintf("statesv/%s MISSING from the staged deck", st_src$names[k]))
       }
-      same <- file.exists(st_src) && md5(st_src) == md5(st_arm)
+      same <- file.exists(st_src$files[k]) && md5(st_src$files[k]) == md5(st_arm)
       if (! same) problems <<- c(problems, sprintf("the staged state file is not a copy of statesv/%s",
-                                                   basename(st_src)))
-      sprintf("statesv/%s (md5 %s); staged copy %s", basename(st_src), md5(st_arm),
+                                                   st_src$names[k]))
+      sprintf("statesv/%s (md5 %s); staged copy %s", st_src$names[k], md5(st_arm),
               if (same) "byte-identical" else "DIFFERS")
     }, character(1))
     paste(parts, collapse = "; ")
@@ -1098,7 +1130,10 @@ print.sv_arms <- function(x, ...) {
     ref_id  <- .sv_work_id(runs_dir)
     ref_dir <- file.path(runs_dir, ref_id)
     # the same columns without the edits (warnings already given for the arm)
-    ref_cfg <- suppressWarnings(.sv_arm_config(x, arm, edits[0, , drop = FALSE], runs_dir))
+    # I-20: start_from stays, since a run from 2025 is staged from no other start;
+    # .sv_arm_changes() counts its map lines as the arm's, not as standard ones
+    kept    <- edits$op == "option" & edits$key == "start_from"
+    ref_cfg <- suppressWarnings(.sv_arm_config(x, arm, edits[kept, , drop = FALSE], runs_dir))
     ref     <- .sv_flaw_warnings(sv_prepare_run(ref_cfg, run_id = ref_id, overwrite = TRUE), keep = 0L)
     ch      <- .sv_arm_changes(x, arm, edits, work, ref, config = cfg)
     list(config = cfg, work = work, md = ch$md, problems = ch$problems)
@@ -1233,7 +1268,8 @@ print.sv_arms <- function(x, ...) {
 #'     arm's fingerprint in four fields: `Request` (its columns, seed and
 #'     edits), `ExeMd5` (the executable), `DeckMd5` (every file of `parm/`,
 #'     resolution variants included, and any `replace_file` source) and
-#'     `StateMd5` (`statesvout<res>.bin` and `.hdr`). `Ledger` says how the
+#'     `StateMd5` (`statesvout<res>.bin` and `.hdr`, or those of
+#'     `statesv/start_2025` with the option `start_from`). `Ledger` says how the
 #'     arm asked for the audit ledgers (the `ledger` option and its value, an
 #'     edit of `ledger.prm`, or neither); being part of the request, it is
 #'     covered by `Request`, so a folder made without the ledgers is never

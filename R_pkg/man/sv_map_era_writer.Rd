@@ -28,8 +28,9 @@ For \code{"2023"} the class map is \code{vegtype_avi2023_shores_*.rst} (F-70, no
 drawn before. That the marsh is cattail is the park's site knowledge. At 100 m
 the three cover layers follow (\verb{*_avi2023_shores_100.rst}: no trees and no shrubs on
 the 759 changed cells); at 500 m they stay as they were. The maps used before F-70
-are still in \verb{gis/}, without \code{shores} in their names. No start state in \code{statesv/}
-was made on the 2023 maps.
+are still in \verb{gis/}, without \code{shores} in their names. The saved state of December 2024
+(\code{statesv/start_2025}, 100 m) was made on the 2023 maps; \code{sv_config(start_from = 2025)}
+takes the two together.
 }
 \details{
 The shipped deck names the \strong{1983} maps, which belong to its start states. This

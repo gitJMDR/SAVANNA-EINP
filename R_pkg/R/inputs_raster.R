@@ -213,8 +213,9 @@ sv_geotiff_to_input <- function(x, out, reference,
 #' drawn before. That the marsh is cattail is the park's site knowledge. At 100 m
 #' the three cover layers follow (`*_avi2023_shores_100.rst`: no trees and no shrubs on
 #' the 759 changed cells); at 500 m they stay as they were. The maps used before F-70
-#' are still in `gis/`, without `shores` in their names. No start state in `statesv/`
-#' was made on the 2023 maps.
+#' are still in `gis/`, without `shores` in their names. The saved state of December 2024
+#' (`statesv/start_2025`, 100 m) was made on the 2023 maps; `sv_config(start_from = 2025)`
+#' takes the two together.
 #'
 #' The shipped deck names the **1983** maps, which belong to its start states. This
 #' function names the 2023 maps in a run's own deck, for the present day and after.

@@ -50,7 +50,7 @@ match exactly one line.
 file \code{value} (\code{key} empty).
 \item \code{option}: an \code{\link[=sv_config]{sv_config()}} argument, \code{key} one of
 \code{random_weather}, \code{weather_block}, \code{preset}, \code{spinup}, \code{suckering},
-\code{encroach}, \code{ledger} (\code{file} empty).
+\code{encroach}, \code{ledger}, \code{start_from} (\code{file} empty).
 }
 The \code{ledger} option switches on the audit ledgers (\code{\link[=sv_read_ledger]{sv_read_ledger()}})
 as \code{sv_config(ledger = )} does, and writes the same \code{ledger.prm}. Its
@@ -63,6 +63,11 @@ deck's numbering). An arm that sets the option and also edits
 could disagree. The run's \code{MANIFEST.dcf} then says
 \verb{Ledger: on: ... (written by sv_config(ledger))}, and \code{STATUS.dcf}
 records the setting in its \code{Ledger} field.
+The \code{start_from} option (value \code{2025}) gives an arm the ready-made start of
+2025 of \code{\link[=sv_config]{sv_config()}}: the state of December 2024 in \code{statesv/start_2025} and
+the vegetation maps of 2023. Its row in \code{arms.csv} must then have
+\code{start_year} 2025 and \code{resolution} 100. An arm that begins in 2025 or later
+without a state that fits fails at staging.
 The keys the staging writes (\code{iseed}, \code{nmnths}, \code{nystrt}, \code{nyranwth},
 \code{nmranwth}, \code{istatesv}, \code{statesvpath}) are set through the arm's
 columns or an option, not by \code{set}.}

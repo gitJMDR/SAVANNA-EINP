@@ -418,7 +418,9 @@ sv_set_imgmt <- function(cull_prm, value = 1L) {
 #' Thin by design -- Phase 4 replaces this with the isolated run-directory engine.
 #'
 #' As in [sv_run()], free elk give a warning (known flaw KF-27), kept in
-#' `parm_dir/KNOWN_FLAWS.txt`. Nothing is run if a free herd would start with no animals.
+#' `parm_dir/KNOWN_FLAWS.txt`. Nothing is run if a free herd would start with no animals,
+#' or if the deck begins in January 2025 or later without a saved state of the month before,
+#' made on its own vegetation map (see [sv_prepare_run()]).
 #'
 #' @inheritSection sv_mgmt_action One month per action
 #' @inheritSection sv_mgmt_action When and how removals are applied
@@ -446,6 +448,8 @@ sv_run_mgmt <- function(actions, parm_dir, exe,
   sv_set_imgmt(file.path(parm_dir, "CULL.PRM"), 1L)
   # I-19 (notes/397): this launch does not pass through sv_prepare_run()
   .sv_check_start(parm_dir, record_dir = parm_dir)
+  # I-20: a deck from 2025 on needs a state of the month before, on its own map
+  .sv_check_future_start(parm_dir, parm_dir)
 
   if (.Platform$OS.type == "windows") {
     cmd <- sprintf('cd /d "%s" && "%s" > run.log 2>&1', parm_dir, exe)

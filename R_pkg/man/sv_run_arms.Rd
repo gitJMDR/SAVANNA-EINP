@@ -62,7 +62,8 @@ the run's \code{run.log}, the seconds, \code{Complete: true} or \code{false}, an
 arm's fingerprint in four fields: \code{Request} (its columns, seed and
 edits), \code{ExeMd5} (the executable), \code{DeckMd5} (every file of \verb{parm/},
 resolution variants included, and any \code{replace_file} source) and
-\code{StateMd5} (\verb{statesvout<res>.bin} and \code{.hdr}). \code{Ledger} says how the
+\code{StateMd5} (\verb{statesvout<res>.bin} and \code{.hdr}, or those of
+\code{statesv/start_2025} with the option \code{start_from}). \code{Ledger} says how the
 arm asked for the audit ledgers (the \code{ledger} option and its value, an
 edit of \code{ledger.prm}, or neither); being part of the request, it is
 covered by \code{Request}, so a folder made without the ledgers is never

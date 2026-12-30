@@ -95,14 +95,20 @@
 # istatesv 2, 3 and 5 read one, 4 takes its answer from statesv.prm (Mainprog.f).
 # Read from the staged files, so that a changed istatesv or path counts.
 .sv_state_read <- function(parm_dir) {
+  if (! isTRUE(.sv_state_mode(parm_dir) %in% c(2L, 3L, 5L))) return(NULL)
+  sc <- sv_read_parm(file.path(parm_dir, "simcon.prm"))
+  file.path(.sv_deck_path(parm_dir, sv_get_parm(sc, "statesvpath") %||% ""), "statesvout.hdr")
+}
+
+# the istatesv a staged run works with; NULL without a simcon.prm
+.sv_state_mode <- function(parm_dir) {
   sc <- tryCatch(sv_read_parm(file.path(parm_dir, "simcon.prm")), error = function(e) NULL)
   if (is.null(sc)) return(NULL)
   ist <- as.integer(sv_get_parm(sc, "istatesv") %||% 0L)[1]
   mid <- file.path(parm_dir, "statesv.prm")
   if (isTRUE(ist == 4L) && file.exists(mid))
     ist <- suppressWarnings(as.integer(sub("^\\s*([0-9]+).*$", "\\1", readLines(mid, n = 1L, warn = FALSE), useBytes = TRUE)))
-  if (! isTRUE(ist %in% c(2L, 3L, 5L))) return(NULL)
-  file.path(.sv_deck_path(parm_dir, sv_get_parm(sc, "statesvpath") %||% ""), "statesvout.hdr")
+  ist
 }
 
 # a path as the staged deck gives it: relative ones start at the deck's folder,
