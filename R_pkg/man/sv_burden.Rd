@@ -11,13 +11,14 @@ sv_burden(herd, year_start, year_end, month = 6L, mort_rate = 0, fec_mult = 1)
 
 \item{year_start, year_end}{Active calendar-year window (inclusive).}
 
-\item{month}{Month the mortality fires (1-12; default 6).}
+\item{month}{Month in which the entry acts (1-12; default 6): the extra deaths fall in
+it, and \code{fec_mult} acts only if it is the herd's birth month.}
 
 \item{mort_rate}{Fraction of every age/sex class removed at \code{month} each active
 year (0-1; e.g. 0.12 = 12 \%/yr excess mortality). Default 0.}
 
-\item{fec_mult}{Newborn-cohort multiplier applied in the birth month (1 = no
-effect; 0.7 = 30 \% fewer calves). Default 1.}
+\item{fec_mult}{Multiplier of the newborn animals (1 = no effect; 0.7 = 30 \% fewer
+calves). Default 1. Acts only if \code{month} is the herd's birth month (see below).}
 }
 \value{
 A one-row data.frame (class \code{sv_burden}).
@@ -26,12 +27,23 @@ A one-row data.frame (class \code{sv_burden}).
 Returns a one-row data.frame describing un-modeled mortality and/or fecundity
 loss applied to one herd over a calendar-year window.  Compose a list of these
 and pass to \code{\link[=sv_write_burden]{sv_write_burden()}} or \code{sv_config(burden = ...)}.  The mortality is
-an \strong{annual pulse} at \code{month}; the fecundity multiplier acts in the herd's
-birth month.  Acts only when the herd is dynamic (\code{ipopfix = 0}).
+an \strong{annual pulse} at \code{month}.  Acts only when the herd is dynamic (\code{ipopfix = 0}).
 }
+\section{The births factor needs the birth month}{
+
+An entry acts in its own \code{month} and in no other. So \code{fec_mult} lowers births only
+if \code{month} is the month in which the herd gives birth: 5 (May) for every herd of the
+deck as shipped, the first number in the herd's \code{pop*.prm} file. In any other month,
+\strong{the default 6 included}, it does nothing, and the model does not say so (known flaw
+KF-79). \code{\link[=sv_config]{sv_config()}} warns of it. With \code{month = 5} the extra deaths of that entry
+fall in May too; to keep them in another month, write two entries.
+}
+
 \examples{
   # North moose giant-liver-fluke decline, 12 \%/yr from 2004
   sv_burden(7, 2004, 2025, month = 6, mort_rate = 0.12)
   # South moose forage-artifact stand-in, 5 \%/yr, all years
   sv_burden(8, 1980, 2025, mort_rate = 0.05)
+  # 30 \% fewer calves of the plains bison: the month is the birth month
+  sv_burden(1, 1990, 1995, month = 5, fec_mult = 0.7)
 }

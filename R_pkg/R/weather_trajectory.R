@@ -379,3 +379,24 @@ sv_weather_trajectory <- function(observed, deltas, years, seed, ...,
        sim_years  = ints("SimYears"),
        drawn_years = ints("DrawnYears"))
 }
+
+# Random weather draws whole years from the start year to the end of the weather
+# file (RANWEATH.F, lines 27 to 40), so a late start has few or one. Warn, as
+# weather_block does for a small pool; the staged deck is not touched.
+.sv_warn_few_weather_years <- function(run_parm, enough = 10L) {
+  sc    <- sv_read_parm(file.path(run_parm, "simcon.prm"))
+  start <- as.integer(sv_get_parm(sc, "nystrt") %||% NA_integer_)
+  file  <- gsub("^['\"]|['\"]$", "", trimws(as.character(sv_get_parm(sc, "wthfile") %||% "")))
+  years <- tryCatch(sort(unique(sv_read_weather(file.path(run_parm, file))$year)), error = function(e) NULL)
+  if (is.na(start) || is.null(years)) {
+    message("random_weather = TRUE: the years there are to draw from could not be counted (weather file '", file, "')")
+    return(invisible())
+  }
+  pool <- years[years >= start]
+  if (length(pool) == 0 || length(pool) >= enough) return(invisible(pool))   # with none the model itself stops
+  warning(sprintf("random_weather = TRUE: from the start year %d on, %s holds only %s to draw from, so %s. For other weather use sv_climate_scenarios(), or weather_block together with weather_pool (the years to draw from) in place of random_weather.",
+                  start, file, if (length(pool) == 1) sprintf("one year (%d)", pool) else sprintf("%d years (%d-%d)", length(pool), min(pool), max(pool)),
+                  if (length(pool) == 1) "every year of the run has the weather of that year, each month changed by a small random amount" else "the same few years recur throughout the run"),
+          call. = FALSE)
+  invisible(pool)
+}

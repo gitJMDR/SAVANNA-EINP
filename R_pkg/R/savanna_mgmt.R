@@ -97,6 +97,32 @@
 #' written twice, or a disabled action (`enabled = 0`), is accepted, as the
 #' model accepts it.
 #'
+#' @section Every removal needs its value:
+#' An action without the value that sets its size is an error here, when the list is
+#' written, when it is given to [sv_config()], and when a run is laid out (then also for a
+#' list written by hand into the deck). The model itself would take a missing number as 0
+#' and say nothing: `to_size` without a target removes the whole herd, as far as a cap or a
+#' floor lets it.
+#'
+#' | `method` | value |
+#' |---|---|
+#' | `"to_size"`, `"to_composition"` | `target_size`, the animals to leave |
+#' | `"rate"` | `rate`, the share of the herd to remove (0.2 is 20 %) |
+#' | `"fixed_number"`, `"selective"` | `number`, the animals to remove |
+#' | `"observed"` | `series_ref`, the file of recorded removals |
+#' | any, with `trigger = "state_above"` or `"state_below"` | `trig_thresh`; the trigger sets the rate |
+#' | any, with `trigger = "pop_above"` | the method's own value, and `trig_size`, the herd size above which the action removes animals |
+#'
+#' * A 0 written on purpose is accepted: `target_size = 0` removes the whole herd, and
+#'   `trig_size = 0` holds the action back at no herd size. A target, rate or number below
+#'   0 is an error.
+#' * A rate is a share of the herd, from 0 to 1. A rate above 1, such as 20 written for
+#'   20 %, is an error: the model would remove up to the whole herd.
+#' * `year_end` before `year_start` is an error: the action would never act. The same year in
+#'   both is one year.
+#' * `cap = 0` is accepted, and the model reads it as no cap.
+#' * A disabled action (`enabled = 0`) is not checked.
+#'
 #' @section Trigger scope:
 #' `trig_scope` applies to the state triggers (`trigger = "state_above"` or
 #' `"state_below"`). Its default, and the only value supported, is
@@ -240,6 +266,63 @@ sv_mgmt_action <- function(name, ...) {
     stop(sprintf(paste0("management action '%s' has yfrac = %s: the share of calves and yearlings is a ",
                         "number from 0 to 1, read by method 'to_size' or 'observed' without a state ",
                         "trigger; leave it out otherwise."), name, format(action$yfrac[1])), call. = FALSE)
+
+  .sv_check_mgmt_value(action)
+  invisible(action)
+}
+
+# I-23 (notes/481): the field that sets the size of a removal, by method, with what to write and what the
+# model makes of a missing one (mgmtaction.f gives each a default of 0 and says nothing)
+.sv_mgmt_values <- list(
+  to_size        = list(field = "target_size", write = "target_size = the number of animals to leave (0 removes the whole herd)", missing = "take it as 0, without a word, and remove the whole herd, as far as a cap or a floor lets it"),
+  to_composition = list(field = "target_size", write = "target_size = the number of animals to leave (0 removes the whole herd)", missing = "take it as 0, without a word, and remove the whole herd, as far as a cap or a floor lets it"),
+  rate           = list(field = "rate",        write = "rate = the share of the herd to remove, such as 0.2 for 20 %",            missing = "take it as 0, without a word, and remove nothing"),
+  fixed_number   = list(field = "number",      write = "number = the number of animals to remove",                                missing = "take it as 0, without a word, and remove nothing"),
+  selective      = list(field = "number",      write = "number = the number of animals to remove",                                missing = "take it as 0, without a word, and remove nothing"),
+  observed       = list(field = "series_ref",  write = "series_ref = the name of the file of recorded removals in the deck's folder", missing = "have no file to read"),
+  state          = list(field = "trig_thresh", write = "trig_thresh = the level at which removals begin",                         missing = "take it as 0, without a word")
+)
+
+# I-23: a removal without its value, or with its last year before its first, is refused; so is a value below 0, as in the
+# app. I-24 (notes/485): so is a rate above 1, as in the app, and the trigger pop_above without its size, which the app does
+# not offer. A state trigger takes the method's place, so it needs its threshold and no rate. An action without a method, or with
+# one the model does not know, is left to the model, which stops. `from`: the file it was read from, for the message.
+.sv_check_mgmt_value <- function(action, from = NULL) {
+  enabled <- suppressWarnings(as.numeric(action[["enabled"]] %||% 1))
+  if (isTRUE(enabled[1] == 0)) return(invisible(action))
+  first_of <- function(key) trimws(as.character(action[[key]] %||% ""))[1]
+  number   <- function(key) suppressWarnings(as.numeric(action[[key]] %||% NA))[1]
+
+  herds <- suppressWarnings(as.integer(action[["herds"]]))
+  herds <- herds[herds %in% sv_herds()$herd]
+  who   <- sprintf("%smanagement action '%s'%s", if (is.null(from)) "" else paste0(from, ": "), action[["name"]] %||% "(unnamed)",
+                   if (length(herds)) sprintf(" (%s)", paste(sv_herds()$name[herds], collapse = ", ")) else "")
+
+  state <- first_of("trigger") %in% c("state_above", "state_below")
+  need  <- .sv_mgmt_values[[if (state) "state" else if (first_of("method") %in% setdiff(names(.sv_mgmt_values), "state")) first_of("method") else "none"]]
+  if (! is.null(need)) {
+    asks <- if (state) sprintf("trigger '%s'", first_of("trigger")) else sprintf("method '%s'", first_of("method"))
+    none <- if (need$field == "series_ref") first_of("series_ref") %in% c("", NA) else ! is.finite(number(need$field))
+    if (none)
+      stop(sprintf("%s has no %s, which %s needs. The model would %s. Write %s.",
+                   who, need$field, asks, need$missing, need$write), call. = FALSE)
+    if (need$field %in% c("target_size", "rate", "number") && number(need$field) < 0)
+      stop(sprintf("%s has %s = %s, which is below 0. Write %s.", who, need$field, format(number(need$field)), need$write), call. = FALSE)
+    # as the package writes it, with 12 digits: a share worked out in R can be 1 but for rounding
+    if (need$field == "rate" && signif(number("rate"), 12) > 1)
+      stop(sprintf("%s has rate = %s, which is above 1. A rate is a share of the herd: the model would remove up to the whole herd. Write %s.",
+                   who, format(number("rate"), digits = 15), need$write), call. = FALSE)
+  }
+
+  # this trigger comes before the method, whichever it is
+  if (first_of("trigger") %in% "pop_above" && ! is.finite(number("trig_size")))
+    stop(sprintf("%s has no trig_size, which trigger 'pop_above' needs. The model would take it as 0, without a word, and hold the action back at no herd size. Write trig_size = the herd size above which the action removes animals.",
+                 who), call. = FALSE)
+
+  years <- c(number("year_start"), number("year_end"))
+  if (isTRUE(years[2] < years[1]))
+    stop(sprintf("%s would never act: its last year (year_end = %s) lies before its first (year_start = %s). Write the earlier year as year_start; for one year only, write it in both.",
+                 who, format(years[2]), format(years[1])), call. = FALSE)
   invisible(action)
 }
 
@@ -286,8 +369,8 @@ sv_mgmt_action <- function(name, ...) {
 
 #' Render one action to a single `&mgmt_action ... /` namelist group.
 #'
-#' Checks the same contracts as [sv_mgmt_action()] (one month per action;
-#' `yfrac` from 0 to 1 and only where the model reads it; a
+#' Checks the same contracts as [sv_mgmt_action()] (the value that sets the size of the
+#' removal; years in order; one month per action; `yfrac` from 0 to 1 and only where the model reads it; a
 #' state trigger's `trig_scope` is `"park_wide"`), so a hand-built action list
 #' that the model would refuse fails here instead.
 #' @param action An action spec from [sv_mgmt_action()].
@@ -305,6 +388,7 @@ sv_format_mgmt_action <- function(action) {
 #' Each action is checked as in [sv_format_mgmt_action()]; if any breaks a
 #' contract nothing is written.
 #'
+#' @inheritSection sv_mgmt_action Every removal needs its value
 #' @inheritSection sv_mgmt_action One month per action
 #' @inheritSection sv_mgmt_action Trigger scope
 #' @inheritSection sv_mgmt_action When and how removals are applied
@@ -320,6 +404,63 @@ sv_write_mgmt_actions <- function(actions, file, header = NULL) {
   )
   writeLines(lines, file)
   invisible(file)
+}
+
+
+# I-23: the actions of a file as the model reads them: each group from &mgmt_action to the first / (or
+# &end) outside quotes; what follows an ! or that / is not read. Only an ! makes a comment: a group with other text
+# before it on its line is live. Returns a list of actions, every value as text; a value left empty (`rate= ,`) is
+# not given. A last group that is not closed is not returned: the model drops it without a word.
+.sv_read_mgmt_groups <- function(path) {
+  quote <- "'[^']*'|\"[^\"]*\""
+  start <- "^[^!&$]*[&$]mgmt_action\\b"
+  out   <- list(); open <- FALSE
+  for (line in iconv(readLines(path, warn = FALSE), "UTF-8", "UTF-8", sub = "?")) {
+    if (! open) {
+      if (! grepl(start, line, ignore.case = TRUE)) next
+      line <- sub(start, "", line, ignore.case = TRUE)
+      open <- TRUE; code <- character(); texts <- character()
+    }
+    # quoted texts are set aside first, so that a / , ! or = in one is no sign
+    found <- regmatches(line, gregexpr(quote, line))
+    regmatches(line, gregexpr(quote, line)) <- list(sprintf("<%d>", length(texts) + seq_along(found[[1]])))
+    texts <- c(texts, substr(found[[1]], 2L, nchar(found[[1]]) - 1L))
+    end   <- regexpr("[/!]|[&$]end\\b", line, ignore.case = TRUE)
+    code  <- c(code, if (end > 0L) substr(line, 1L, end - 1L) else line)
+    if (end > 0L && substr(line, end, end) != "!") {
+      out  <- c(out, list(.sv_mgmt_group_fields(paste(code, collapse = " "), texts)))
+      open <- FALSE
+    }
+  }
+  out
+}
+
+# the fields of one group, with the quoted texts put back; of a repeated field the last one given counts
+.sv_mgmt_group_fields <- function(code, texts) {
+  at    <- gregexpr("[A-Za-z_]\\w*\\s*(\\([^)]*\\))?\\s*=", code)
+  keys  <- tolower(sub("[(=[:space:]].*$", "", regmatches(code, at)[[1]]))
+  given <- regmatches(code, at, invert = TRUE)[[1]][-1]
+  out   <- list()
+  for (i in seq_along(keys)) {
+    x <- strsplit(trimws(sub(",\\s*$", "", given[i])), "\\s*,\\s*|\\s+")[[1]]
+    # r*c is c, r times; 1.5D2 is 1.5E2
+    x <- unlist(lapply(x, function(v) if (grepl("^[0-9]+[*]", v)) rep(sub("^[0-9]+[*]", "", v), min(as.numeric(sub("[*].*$", "", v)), 100)) else v))
+    x <- ifelse(grepl("^<[0-9]+>$", x), texts[suppressWarnings(as.integer(gsub("[<>]", "", x)))], sub("^([-+0-9.]+)[dD]([-+0-9]+)$", "\\1e\\2", x))
+    if (length(x) && nzchar(x[1])) out[[keys[i]]] <- if (keys[i] %in% "herds") c(out[["herds"]], x) else x
+  }
+  out
+}
+
+# I-23: the list of actions that the model will read from this deck (CULL.PRM's mgmtfile, with imgmt = 1) is judged as
+# one written in R is. So a file written by hand, or by a `writers` function, is refused too.
+.sv_check_mgmt_deck <- function(parm_dir) {
+  cull <- tryCatch(sv_read_parm(file.path(parm_dir, "CULL.PRM")), error = function(e) NULL)
+  if (is.null(cull) || ! isTRUE(as.integer(sv_get_parm(cull, "imgmt"))[1] == 1L)) return(invisible(0L))
+  file    <- (sv_get_parm(cull, "mgmtfile") %||% "mgmt_actions.prm")[1]
+  path    <- file.path(parm_dir, file)
+  actions <- if (file.exists(path)) .sv_read_mgmt_groups(path)
+  for (a in actions) .sv_check_mgmt_value(a, from = file)
+  invisible(length(actions))
 }
 
 

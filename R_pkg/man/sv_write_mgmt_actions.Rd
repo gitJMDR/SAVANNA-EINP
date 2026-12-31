@@ -17,6 +17,35 @@ sv_write_mgmt_actions(actions, file, header = NULL)
 Each action is checked as in \code{\link[=sv_format_mgmt_action]{sv_format_mgmt_action()}}; if any breaks a
 contract nothing is written.
 }
+\section{Every removal needs its value}{
+
+An action without the value that sets its size is an error here, when the list is
+written, when it is given to \code{\link[=sv_config]{sv_config()}}, and when a run is laid out (then also for a
+list written by hand into the deck). The model itself would take a missing number as 0
+and say nothing: \code{to_size} without a target removes the whole herd, as far as a cap or a
+floor lets it.\tabular{ll}{
+   \code{method} \tab value \cr
+   \code{"to_size"}, \code{"to_composition"} \tab \code{target_size}, the animals to leave \cr
+   \code{"rate"} \tab \code{rate}, the share of the herd to remove (0.2 is 20 \%) \cr
+   \code{"fixed_number"}, \code{"selective"} \tab \code{number}, the animals to remove \cr
+   \code{"observed"} \tab \code{series_ref}, the file of recorded removals \cr
+   any, with \code{trigger = "state_above"} or \code{"state_below"} \tab \code{trig_thresh}; the trigger sets the rate \cr
+   any, with \code{trigger = "pop_above"} \tab the method's own value, and \code{trig_size}, the herd size above which the action removes animals \cr
+}
+
+\itemize{
+\item A 0 written on purpose is accepted: \code{target_size = 0} removes the whole herd, and
+\code{trig_size = 0} holds the action back at no herd size. A target, rate or number below
+0 is an error.
+\item A rate is a share of the herd, from 0 to 1. A rate above 1, such as 20 written for
+20 \%, is an error: the model would remove up to the whole herd.
+\item \code{year_end} before \code{year_start} is an error: the action would never act. The same year in
+both is one year.
+\item \code{cap = 0} is accepted, and the model reads it as no cap.
+\item A disabled action (\code{enabled = 0}) is not checked.
+}
+}
+
 \section{One month per action}{
 
 An action fires in one calendar month only. \code{months} takes a single month

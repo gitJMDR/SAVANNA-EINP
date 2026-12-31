@@ -48,6 +48,14 @@ Last, the deck is checked as the model will read it (\code{notes/397}). A free h
 that would start with no animals, because \code{ipopstatesv} 1 or 2 takes it from a
 saved state that holds no ages for it, stops the staging; free elk give a warning
 (known flaw KF-27), which is also kept with the run.
+
+The lines of the parameter files are counted too: each must hold as many values as the
+model reads from it. A shorter line gives a warning that names the file, the line and
+what the model will do; the run goes on and no file is changed. The short lines the
+shipped deck is known to have are told in the one message each run gives, with how much
+was checked; \code{\link[=sv_validate_deck]{sv_validate_deck()}} lists them. Warning and message are kept in the run's
+\code{MANIFEST.dcf} (\code{ParameterLines}). Files read by name (such as
+\code{simcon.prm}), lists of management actions and yearly data (\verb{*.dat}) are not counted.
 }
 \seealso{
 \code{\link[=sv_run]{sv_run()}}

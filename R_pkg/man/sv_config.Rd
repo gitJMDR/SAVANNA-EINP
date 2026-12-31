@@ -91,8 +91,10 @@ nudged by a small random amount. The seed decides the draws, so different
 seeds give different sequences, and for a seed above 1 the same seed gives
 the same run (seed 0 asks the model for a new seed each run; seed 1 stops
 it). The pool is only the years on the file from the start year on: on the
-shipped 1901-2025 file that is 43 years for a 1983 start, 26 for 2000 and
-11 for 2015. It resamples recorded years; it is not a climate projection.
+shipped 1901-2025 file that is 43 years for a 1983 start, 26 for 2000,
+11 for 2015 and 1 for 2025: every year of the run then has the weather of
+2025. With fewer than 10 years staging warns, and carries on. It resamples
+recorded years; it is not a climate projection.
 
 \strong{Cautions.} The pool is the recent record: for a 1983 start it is
 about 0.7 °C warmer than the 1901-2025 mean (3.08 against 2.34 °C) and has
@@ -154,7 +156,10 @@ it.}
 engine (\code{imgmt=1}) and writes \code{mgmt_actions.prm} in the run's own copy of the
 deck. \strong{Your list takes the place of the deck's whole list}, the recorded
 removals of 1981 to 2025 included: a herd you do not name has no removals in
-that run. The deck itself is not touched. \code{NULL} (default) keeps the deck's list.}
+that run. The deck itself is not touched. \code{NULL} (default) keeps the deck's list.
+An action without its value (\code{to_size} without \code{target_size}, for example), with a
+rate above 1, with the trigger \code{pop_above} but no \code{trig_size}, or with its last year
+before its first is refused, here and in a list written by hand.}
 
 \item{mgmt_floor, mgmt_max}{Optional inputs for \code{\link[=sv_write_mgmt_floor]{sv_write_mgmt_floor()}} /
 \code{\link[=sv_write_mgmt_max]{sv_write_mgmt_max()}}.}
@@ -166,7 +171,9 @@ fire-effects model to computed behaviour (\code{ifiremod=4}, via
 
 \item{burden}{Optional list of \code{\link[=sv_burden]{sv_burden()}} entries; enables the burden engine
 (\code{iburden=1}) and writes \code{burden.prm} -- un-modeled extra-mortality / reduced-
-fecundity (disease/parasite/predation) on dynamic herds. See \code{notes/27} sec 9.}
+fecundity (disease/parasite/predation) on dynamic herds. See \code{notes/27} sec 9.
+A births factor acts only if the entry's month is the herd's birth month; a
+warning says so if it is not.}
 
 \item{predator}{Optional. Predation by wolves and black bears is already on in the
 deck as shipped (\code{ipredmodl = 1}), with the numbers of both given year by year in
@@ -179,27 +186,29 @@ and 50 bears), or \code{\link[=sv_write_predpop]{sv_write_predpop()}} for a seri
 Predators take animals only from free herds (\code{ipopfix = 0}). See \code{notes/37}.}
 
 \item{suckering}{Optional logical toggling the reserve-limited fire-suckering
-engine (\code{isuckmodl}). The shipped deck has it \strong{on}; pass \code{FALSE} to restore
-the legacy constant \code{firesckr} multiplier, which is byte-identical to builds
-before v6.0.10 but makes aspen run away under repeated fire (D-62). \code{NULL}
-(default) leaves the deck's own setting alone. See \code{notes/39}.
+engine (\code{isuckmodl}). The shipped deck has it \strong{on}; \code{FALSE} takes the older
+rule in its place, a constant number of suckers for each stem killed
+(\code{firesckr}), under which aspen runs away under repeated fire (D-62). \code{NULL}
+(default) leaves the deck's own setting alone. See \code{notes/39}. \code{FALSE} does not
+bring the original model back: the rest of the program has changed since
+(\code{docs/release/LINEAGE.md}).
 
 \strong{Warning --- \code{FALSE} also disables the D-161 leaf-age guard.} The
 v6.2.4 repair for a fire-triggered \code{NaN} cascade in the leaf-age pools is
-applied only when \code{isuckmodl = 1}, so that the \code{isuckmodl = 0} off-state
-stays byte-identical to the original Lahey LF95 build (\code{notes/13}). Passing
-\code{FALSE} therefore restores the legacy suckering behaviour \emph{and} the
-legacy numerical hazard. It has never been observed to produce \code{NaN} in that
-configuration, but the mechanism is unguarded there: \strong{if you combine
-\code{suckering = FALSE} with fire, check the run's \code{NaN} count before using the
-output.} \code{sv_run()} reports it, and guide 4 section 4.13 item 9 explains what
-to look for. See \code{notes/109}.}
+applied only when \code{isuckmodl = 1}. Passing \code{FALSE} therefore takes the older
+suckering rule \emph{and} its
+numerical hazard. It did not produce \code{NaN} in two tests made with it
+off, on older versions, but the mechanism is unguarded there: \strong{if you
+combine \code{suckering = FALSE} with fire, count \code{NaN} and infinite values
+before using the output}: \code{v <- sv_load(res$out_dir)$value}, then
+\code{sum(is.nan(v) | is.infinite(v))}. \code{sv_run()} does not look for them. See
+guide 4 section 4.13 and \code{notes/109}.}
 
 \item{encroach}{Optional logical toggling the aspen clonal-spread
 (encroachment) engine (\code{iencroach}). The shipped deck has it \strong{on}; pass
-\code{FALSE} to restore the legacy no-dispersal behaviour (byte-identical to
-builds before v6.0.7). \code{NULL} (default) leaves the deck's own setting alone.
-Parity with \code{suckering}; see \code{notes/36} (D-53).}
+\code{FALSE} for a run without this spread, which does not
+bring the original model back (\code{docs/release/LINEAGE.md}). \code{NULL} (default)
+leaves the deck's own setting alone. See \code{notes/36} (D-53).}
 
 \item{dispfac}{Optional numeric clonal-spread RATE (\code{dispfac}, plants/km2 per
 unit summed-neighbour tree-cover per suitability). The shipped deck is
@@ -210,8 +219,8 @@ tune the encroachment rate; \code{NULL} (default) leaves the deck's value alone.
 D-157), the shrub analogue of \code{dispfac}: it adds neighbour propagule
 pressure from surrounding shrub-facet canopy cover, giving encroachment the
 shrub phase that \code{dispfac} alone cannot represent (D-156). It also gates
-shrub species-slot persistence, so \code{dispfacsh = 0} makes the whole shrub
-pathway a byte-exact no-op. \code{NULL} (default) leaves the deck's value alone.
+shrub species-slot persistence, so \code{dispfacsh = 0} switches the whole shrub
+pathway off. \code{NULL} (default) leaves the deck's value alone.
 See \code{notes/105} Layer B.}
 
 \item{writers}{Optional list of \verb{function(parm_dir)} callbacks run during

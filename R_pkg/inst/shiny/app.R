@@ -36,11 +36,159 @@ ns <- asNamespace("SAVANNA")
 .free_herds <- function(deck) as.character(which(deck$ipopfix == 0L))
 .deck_years <- function(deck) if (is.null(deck$horizon)) NA else round(deck$horizon / 12, 2)
 .on_off     <- function(x) if (isTRUE(x)) "on" else "off"
+# I-22 (notes/477): where a run begins. "2025" is the package's start_from = 2025
+.start_choices <- function(deck)
+  stats::setNames(c("deck", "2025"), c(sprintf("As in the deck (%s)", deck$start_year %||% "year not known"),
+                                       "From 2025: plants and soil of December 2024, maps of 2023 (100 m only)"))
+# What stands beside a run that begins in 2025 or later, on top of the limits of
+# every run: rows of docs/registers/known_flaws.csv in plain words, and notes/461.
+# Whoever lifts or rewrites one of these rows changes this text in the same commit.
+.limits_2025 <- c(
+  start = paste0("The start state of December 2024 missed two of the marks set for it beforehand: soil nitrogen moved by more than 2 % in 44 of 12,373 cells, ",
+         "where none was allowed, and tree crowns stand 82 hectares above the maps, where 38 were allowed. Do not read forest area, or the growth and nitrogen of marsh, ",
+         "bog and fen, as the park's (known flaws KF-02 and KF-60)."),
+  paste0("A run into the future is a projection, not a forecast. In its one test the model missed the bison counts five years ahead, for both herds, ",
+         "and the cause is not known. One year ahead, told which animals were removed, it met the test: typically 9 % off for plains and 10 % for wood bison (for wood bison: ",
+         "the two readings differ, so no claim rests on this row without this sentence). Do not give a number of bison for a named year (known flaw KF-66)."),
+  "The model charges no animal for making milk or for growing. That errs toward more animals (known flaw KF-54).",
+  paste0("Dry years: the model's upland grass falls far too little in one (known flaw KF-59), while a crowded free herd of bison loses about three animals ",
+         "in ten after one dry summer, which nothing on file can test (known flaw KF-63). Claim nothing about forage in dry years, nor about what a dry year ",
+         "or a drier climate costs a herd."))
+# in place of the first, for a stored run that did not start on that state
+.other_start <- paste0("This run did not begin on the saved state of December 2024 that comes with version 7, or which state it began on is not recorded. Look in its folder ",
+                       "before you read its plants and soil as those of the year it begins in.")
+# Where an action may burn: the maps of North and South on the grid of the run. The Elk
+# Island deck has no list of burn units (cullmap in mapprm.prm is empty)
+.fire_places <- function(gis_dir, grid, units = NULL) {
+  half <- c("the North of the park" = "northmask_%d.rst", "the South of the park" = "southmask_%d.rst")
+  half <- if (isTRUE(is.finite(grid))) stats::setNames(sprintf(half, as.integer(grid)), names(half))
+  half <- half[file.exists(file.path(gis_dir %||% "", half))]
+  c("(choose where to burn)" = "", if (length(half)) stats::setNames(half, sprintf("%s (%s)", names(half), half)),
+    if (length(units)) stats::setNames(as.character(units), paste("burn unit", units)), "whole landscape: every cell the model simulates" = "0")
+}
 # the choice for an engine whose list on the tab is empty
 .empty_choice <- function(id, what, engine)
   radioButtons(id, "With nothing set here",
                stats::setNames(c("deck", "off"), c(sprintf("leave the deck's own %s (%s)", what, .on_off(.first_deck$on[[engine]])),
                                                    sprintf("run without %s", what))))
+
+# S144 (a first user's round through the app): what the page says beside a run that
+# is being set up, and what is kept with it.
+# the package's words for herds, as the guides say them
+.plain <- function(x) {
+  for (w in list(c("herds dynamic:", "free herds:"), c("pinned (replay):", "held at the counts:"), c("pinned herd", "held herd"), c("Unpin ", "Free ")))
+    x <- gsub(w[1], w[2], x, fixed = TRUE)
+  x
+}
+.plain_error <- function(x) {
+  if (length(x) && grepl("horizon must be a positive number of MONTHS", x, fixed = TRUE)) "Horizon (years) must be at least one month: write a number above 0, such as 10." else x
+}
+.empty <- function(x) is.null(x) || ! length(x) || is.na(x[1])
+# notices of this computer's clock are nothing to the user
+.notable <- function(x) x[! grepl("unknown timezone", x, fixed = TRUE)]
+# why an action can do nothing in a run (`span`: first year, first month, months), or
+# NULL. Its cadence counts its own years, and it first acts when the count is full
+# (mgmtaction.f): with 2, in its second year
+.why_never <- function(span, months, from = NULL, to = NULL, cadence = 1L) {
+  if (is.null(span)) return(NULL)
+  i <- span$month - 1L + seq_len(span$months) - 1L
+  year <- span$first + i %/% 12L; inside <- year >= (from %||% -Inf) & year <= (to %||% Inf)
+  if (! any(inside)) return(sprintf("its years (%s to %s) lie outside the run (%d to %d)", from %||% "the start", to %||% "the end", min(year), max(year)))
+  n <- length(unique(year[inside & (i %% 12L + 1L) %in% months]))
+  if (! n) "its month does not come up in the run within its years"
+  else if (n < cadence) sprintf("with a cadence of %d it first acts in the %s of its years, and the run has only %d of them", as.integer(cadence),
+                                if (cadence == 2) "second" else if (cadence == 3) "third" else paste0(cadence, "th"), n)
+}
+# a list of seeds, and which of its entries are seeds: 0 (a fresh one) or a whole number
+# from 2 on; 1 is a degenerate seed
+.seed_words <- function(txt) { x <- strsplit(trimws(txt %||% ""), "[,[:space:]]+")[[1]]; x[nzchar(x)] }
+.is_seed    <- function(x) grepl("^(0|[1-9][0-9]{0,8})$", x) & x != "1"
+.bad_seeds  <- function(txt) { x <- .seed_words(txt); x[! .is_seed(x)] }
+# the herds a deck has, as choices
+.deck_herds <- function(parm_dir) {
+  n <- tryCatch(as.integer(ns$sv_get_parm(ns$sv_read_parm(file.path(parm_dir, "simcon.prm")), "nspcon")[1]), error = function(e) NA)
+  i <- seq_len(if (isTRUE(n >= 1L)) min(n, length(.herd_names)) else length(.herd_names))
+  stats::setNames(as.character(i), .herd_names[i])
+}
+# the month in which each herd gives birth, from its own file (anfiles.prm names it:
+# a line with the number of herds, then two files for each); NA where it cannot be read
+.birth_months <- function(parm_dir) {
+  first <- function(f, n) tryCatch(readLines(file.path(parm_dir, f), n = n, warn = FALSE), error = function(e) character(), warning = function(w) character())
+  files <- sub("^\\s*'([^']*)'.*", "\\1", first("anfiles.prm", 21L)[2L * seq_along(.herd_names)])
+  vapply(files, function(f) { m <- if (is.na(f)) character() else first(trimws(f), 1L)
+    m <- suppressWarnings(as.integer(sub("^\\s*([0-9]+).*", "\\1", m))); if (length(m) && m %in% 1:12) m else NA_integer_ }, 0L, USE.NAMES = FALSE)
+}
+# how long a run takes, from the times in guide 0, section 1
+.run_time <- function(grid, months) {
+  if (! isTRUE(grid %in% c(100, 500)) || ! isTRUE(months > 0)) return(NULL)
+  say <- function(s) if (s < 90) sprintf("%.0f seconds", s) else if (s < 5400) sprintf("%.0f minutes", s / 60) else sprintf("%.0f hours", s / 3600)
+  sprintf("about %s to %s", say(months / 12 * if (grid == 100) 360 else 6), say(months / 12 * if (grid == 100) 720 else 15))
+}
+
+.running <- paste("Growth (Anpp, Bnpp), rain (Ppt in biom1.out; in biom2.out it is the rain of each week) and what was eaten (Offtk, names ending in _eaten) run up from zero each January:",
+                  "the year's total is the value at the end of December, not the mean.")
+.no_december <- "End of year needs December: pick it under Months."
+
+# How a run differs from the deck, kept with it as config/app_changes.txt: a file of
+# the app's own, which nothing else reads. In the working folder it stands at the top
+.changes_file <- "app_changes.txt"
+.write_changes <- function(dir, lines, id) {
+  if (! length(dir) || ! dir.exists(dir)) return(invisible())
+  if (dir.exists(file.path(dir, "config"))) dir <- file.path(dir, "config")
+  writeLines(c("# How this run differs from the deck it was set up on, as the app said at its launch.", paste("# run:", id),
+               if (length(lines)) lines else "nothing: the deck as it stands"), file.path(dir, .changes_file), useBytes = TRUE)
+}
+.read_changes <- function(run_dir) {                    # NULL where there is no record
+  f <- Filter(file.exists, file.path(run_dir, c("config", "."), .changes_file))
+  if (length(f)) grep("^#", readLines(f[1], warn = FALSE, encoding = "UTF-8"), invert = TRUE, value = TRUE)
+}
+# ... in short, for a figure and the library: without grid and length, which stand there
+# already, the single actions, and the deck's own values
+.short_changes <- function(x) {
+  if (is.null(x)) return("not recorded")
+  x <- x[! grepl("^(grid: |length: |removal '|burn '|burden of |predators: )", x)]
+  if (length(x)) paste(sub(" \\(the deck: [^)]*\\)$", "", x), collapse = "; ") else "only the grid or the length"
+}
+# a run's working folder (.w...): what a run is made in, and what is left of one whose page was closed
+.is_work <- function(run_dir) grepl("^\\.w", basename(run_dir))
+.left_behind <- paste("Not stored: still running, or the page was closed before it ended. If the page is closed, the run is not stored, and the model may be stopped at any moment,",
+                       "for instance when the page is opened again. What it wrote lies in this folder, in out/.")
+
+# The maps: name and unit as stored beside them. The model writes animals and grazing
+# pressure per km2 times ten (IMAGES.F, distrib.f), and leaves out the name of a plant
+# that spacedat.prm lists only behind its comment sign
+.plant_names <- function(run_dir) {
+  f <- Filter(file.exists, file.path(run_dir, c("config/parm", "parm"), "spacedat.prm"))
+  x <- if (length(f)) grep("^\\s*binname\\s*=", readLines(f[1], warn = FALSE), value = TRUE)
+  if (length(x)) gsub("'", "", regmatches(x[1], gregexpr("'[^']*'", x[1]))[[1]])
+}
+.map_info <- function(run_dir, file) {
+  v <- do.call(rbind, lapply(list.files(file.path(run_dir, "geotiff"), "^image[0-9]+_variables\\.csv$", full.names = TRUE),
+                             function(f) { x <- utils::read.csv(f, stringsAsFactors = FALSE); if (is.null(x$descaled)) x$descaled <- FALSE
+                               x[c("prefix", "var_index", "variable", "units", "file", "descaled")] }))
+  v <- v[v$file %in% file, ]
+  if (! NROW(v)) return(list(name = file, unit = "unit not recorded", times = 1, herd = FALSE))
+  name <- trimws(v$variable[1]); unit <- trimws(v$units[1] %||% ""); times <- 1; herd <- grepl("^#/", unit)
+  if (is.na(unit) || ! nzchar(unit)) unit <- "unit not recorded"
+  if (grepl("-$", name)) {                              # image2: growth and offtake of each plant in turn
+    slot <- (v$var_index[1] + 1L) %/% 2L; plant <- .plant_names(run_dir)[slot]
+    name <- paste(name, if (is.na(plant %||% NA)) sprintf("plant %d, not named by the model", slot) else plant)
+    unit <- "kg/ha"
+  }
+  if (unit == "#/km2*10") { unit <- "animals per km2"; if (! isTRUE(v$descaled[1])) times <- 10 }
+  if (unit == "#/cell") unit <- "animals per cell"
+  if (grepl("^AUM?/km2\\*1", unit)) { unit <- sub("/km2.*", " per km2", unit); if (! (isTRUE(v$descaled[1]) && grepl("*10", v$units[1], fixed = TRUE))) times <- 10 }     # the header may cut off the last 0; then `descaled` left it alone
+  list(name = name, unit = unit, times = times, herd = herd)
+}
+
+# the last value of each year that has a December, of what runs up through the year
+.year_end <- function(d) {
+  if ("month" %in% names(d)) d <- d[is.na(d$month) | d$month == 12, , drop = FALSE]
+  if (! nrow(d) || ! "year" %in% names(d)) return(d)
+  when <- (if ("month" %in% names(d)) d$month else 0) * 10 + (if ("week" %in% names(d)) ifelse(is.na(d$week), 0, d$week) else 0)
+  key  <- do.call(paste, c(unname(as.list(d[intersect(c("run", "scenario", "seed", "block", "file", "variable", "year"), names(d))])), sep = "|"))
+  d[when == stats::ave(when, key, FUN = max), , drop = FALSE]
+}
 
 # ---- UI ---------------------------------------------------------------------
 ui <- bslib::page_navbar(
@@ -95,20 +243,22 @@ ui <- bslib::page_navbar(
         radioButtons("resolution", "Resolution",
                      choices = .grid_choices(.first_deck),
                      selected = ns$.sv_app_opens_on(.first_deck)),
-        checkboxInput("spinup", "Warm start from spin-up state", TRUE),
+        radioButtons("start_from", "Start of the run", choices = .start_choices(.first_deck), selected = "deck"),
+        uiOutput("start_from_note"),
+        checkboxInput("spinup", "Warm start: begin with the saved plants, soil and snow (spin-up state)", TRUE),
         uiOutput("start_year_ui"),
         numericInput("horizon", "Horizon (years)", value = .deck_years(.first_deck), min = 1, step = 1),
-        checkboxGroupInput("simulate", "Simulate population dynamics for",
-                           choiceNames = .herd_names,
-                           choiceValues = seq_along(.herd_names),
+        uiOutput("horizon_note"),
+        checkboxGroupInput("simulate", "Free herds (numbers worked out by the model)",
+                           choices = .deck_herds(.app_settings$parm_dir),
                            selected = .free_herds(.first_deck)),
         div(class = "mb-2",
             actionLink("sim_all", "Select all"), " / ",
             actionLink("sim_none", "Clear")),
-        helpText("The boxes open as the deck has them. An unchecked herd is held at the ",
-                 "counts in the population file (ipopfix = 1). ",
-                 tags$strong("Simulate (check) any herd you apply a management ",
-                 "action to"), " — removals are ignored on a pinned herd."),
+        helpText("The boxes open as the deck has them. A checked herd is free: the model works ",
+                 "out its numbers. An unchecked herd is held at the ",
+                 "counts in the population file (ipopfix = 1), and removals of it do nothing. ",
+                 "Leave the elk held (known flaw KF-27)."),
         radioButtons("ipopstatesv", "Start herds from",
                      choices = c("Population input files" = "0",
                                  "Warm-start state: numbers + age/sex" = "1",
@@ -121,11 +271,11 @@ ui <- bslib::page_navbar(
         checkboxInput("block_out", "Per-block (North/South) outputs", .first_deck$blocks),
         helpText("Adds a 'block' column (North/South/all) to the veg/system ",
                  "outputs, using the deck's N/S masks at the run resolution."),
-        checkboxInput("encroach_on", "Aspen spreads into open ground (iencroach)", .first_deck$encroach),
-        numericInput("dispfac", "Rate of that spread (dispfac)", value = .first_deck$dispfac,
+        checkboxInput("encroach_on", "Trees and shrubs spread into open ground (iencroach)", .first_deck$encroach),
+        numericInput("dispfac", "Rate of that spread for trees (dispfac)", value = .first_deck$dispfac,
                      min = 0, step = 1000),
-        helpText("New aspen stems from the roots of stands next to open ground. ",
-                 "It is part of the park's setup: leave it on, unless the run is meant to ",
+        helpText("Trees (aspen, a little spruce) and shrubs move from their stands into the open ground ",
+                 "next to them; shrubs have a rate of their own (dispfacsh). It is part of the park's setup: leave it on, unless the run is meant to ",
                  "show what the spread does. The deck's 18000 was set to add about 3.4 ",
                  "percentage points of woody cover a decade; a higher rate spreads faster."),
         actionButton("build", "Build / update config", class = "btn-primary"),
@@ -146,13 +296,12 @@ ui <- bslib::page_navbar(
         width = 360, title = "Add a management action",
         textInput("act_name", "Action label", value = "cull"),
         selectizeInput("act_herds", "Herds",
-                       choices = stats::setNames(as.character(seq_along(.herd_names)),
-                                                 .herd_names),
+                       choices = .deck_herds(.app_settings$parm_dir),
                        multiple = TRUE),
         # A-7: an action fires in one month only (the model refuses more)
         numericInput("act_months", "Month (1-12; one month per action)", value = 2,
                      min = 1, max = 12, step = 1),
-        numericInput("act_cadence", "Cadence (years; 1 = annual)", value = 1,
+        numericInput("act_cadence", "Cadence (every how many years; 1 = each year)", value = 1,
                      min = 1, step = 1),
         selectInput("act_method", "Method",
                     c("to_size (remove to a target)" = "to_size",
@@ -169,7 +318,7 @@ ui <- bslib::page_navbar(
                        value = NA, step = 1)),
         numericInput("act_success", "Success rate (%)", value = 100,
                      min = 0, max = 100, step = 5),
-        numericInput("act_floor", "Conservation floor (optional)", value = NA,
+        numericInput("act_floor", "Floor: leave at least this many animals (optional)", value = NA,
                      min = 0),
         numericInput("act_cap", "Per-action cap, head (optional)", value = NA,
                      min = 0),
@@ -177,11 +326,11 @@ ui <- bslib::page_navbar(
         actionButton("act_clear", "Clear all", class = "btn-outline-danger"),
         hr(),
         tags$strong("Annual removal ceiling (per herd)"),
-        helpText("A hard cap on total removals per year across all actions on a ",
-                 "herd; overrides targets."),
+        helpText("Works only on the actions you list on this tab: together they take no more ",
+                 "than this from the herd in a year, whatever their targets. The deck's own ",
+                 "removals are not held to it, so without an action it does nothing."),
         selectizeInput("max_herds", "Herd(s)",
-                       choices = stats::setNames(as.character(seq_along(.herd_names)),
-                                                 .herd_names),
+                       choices = .deck_herds(.app_settings$parm_dir),
                        multiple = TRUE),
         radioButtons("max_mode", NULL,
                      c("% of year-start herd" = "1", "absolute head / yr" = "0"),
@@ -192,6 +341,7 @@ ui <- bslib::page_navbar(
         hr(),
         .empty_choice("mgmt_empty", "management removals", "mgmt"),
         actionButton("mgmt_apply", "Apply to config", class = "btn-success")),
+      uiOutput("mgmt_idle"),
       bslib::card(
         bslib::card_header("Actions"),
         tableOutput("mgmt_table")),
@@ -220,9 +370,9 @@ ui <- bslib::page_navbar(
       sidebar = bslib::sidebar(
         width = 360, title = "Add a prescribed-fire action",
         textInput("fire_name", "Action label", value = "spring_burn"),
-        numericInput("fire_area", "Burn unit (area id; 0 = whole landscape)",
-                     value = 0, min = 0, step = 1),
-        textInput("fire_mask", "Area-mask raster (optional; overrides unit id)",
+        selectInput("fire_area", "Where to burn", choices = .fire_places(NULL, NA)),
+        uiOutput("fire_area_note"),
+        textInput("fire_mask", "Or another map in gis/ that is 1 inside the unit (goes before the choice above)",
                   value = ""),
         textInput("fire_months", "Season month(s) (e.g. 4,5 spring or 9,10 fall)",
                   value = "4,5"),
@@ -230,9 +380,9 @@ ui <- bslib::page_navbar(
         tags$strong("Prescription"),
         helpText("Burn only when the unit's fuel is in range (the physical ",
                  "fuel-moisture gate still decides which cells actually carry)."),
-        numericInput("fire_fmdead", "Max dead-fuel moisture (%)", value = 22,
+        numericInput("fire_fmdead", "Dead grass and litter no wetter than (dead-fuel moisture, %)", value = 22,
                      min = 0, max = 100, step = 1),
-        numericInput("fire_cure", "Min herbaceous curing (%)", value = 50,
+        numericInput("fire_cure", "Grass at least this dry and yellow (curing, %)", value = 50,
                      min = 0, max = 100, step = 5),
         numericInput("fire_fuel", "Min fuel load (g/m2; optional)", value = NA,
                      min = 0),
@@ -248,13 +398,13 @@ ui <- bslib::page_navbar(
         helpText("Match a real burn day; blank = the model's monthly-mean / ",
                  "computed values."),
         numericInput("fire_wind", "Wind (km/h)", value = 15, min = 0),
-        numericInput("fire_ffmc", "FFMC (85-92 = EINP window)", value = NA,
+        numericInput("fire_ffmc", "FFMC, the fire-weather index of how dry fine fuel is (85-92 = EINP window)", value = NA,
                      min = 0, max = 101),
-        numericInput("fire_fbbulk", "Woody fuel-bed density (g/m3)", value = NA,
+        numericInput("fire_fbbulk", "Weight of all fuel on the ground under trees and shrubs, in a m3 of its layer (fuel-bed density, g/m3)", value = NA,
                      min = 0),
         hr(),
         tags$strong("Logistics (optional)"),
-        numericInput("fire_cadence", "Cadence (years; 1 = annual)", value = 1,
+        numericInput("fire_cadence", "Cadence (every how many years; 1 = each year)", value = 1,
                      min = 1, step = 1),
         numericInput("fire_anncap", "Annual area cap (ha)", value = NA, min = 0),
         numericInput("fire_maxwk", "Max ignitions per week", value = NA,
@@ -275,7 +425,7 @@ ui <- bslib::page_navbar(
         verbatimTextOutput("fire_preview")),
       bslib::card(
         class = "text-muted",
-        "Applying turns on the prescribed-fire action engine (ifiremgmt = 1) and ",
+        "An action in the list turns on the prescribed-fire action engine (ifiremgmt = 1) and ",
         "switches the fire-effects model to computed behaviour (ifiremod = 4, ",
         "Rothermel/Byram/Van Wagner). Leave the ",
         "burn-day weather and the caps blank to use none.")
@@ -289,23 +439,24 @@ ui <- bslib::page_navbar(
         width = 360, title = "Add an un-modeled burden",
         helpText("Extra mortality and/or reduced fecundity for losses the model ",
                  "doesn't simulate — disease/parasite (e.g. giant liver fluke), ",
-                 "predation, or a forage-artifact stand-in. Acts on DYNAMIC herds ",
+                 "predation, or a forage-artifact stand-in. Acts on free herds only ",
                  "(ipopfix = 0). Add MULTIPLE entries on one herd for different ",
                  "periods (e.g. fluke from 2000 + bear predation from 2020 — they ",
-                 "compound)."),
+                 "compound). An entry acts in its own month only, so it lowers births only if that ",
+                 "is the month in which the herd gives birth."),
         selectInput("bd_herd", "Herd",
-                    choices = stats::setNames(as.character(seq_along(.herd_names)),
-                                              .herd_names)),
+                    choices = .deck_herds(.app_settings$parm_dir)),
         bslib::layout_columns(
           col_widths = c(6, 6),
           numericInput("bd_y0", "Start year", value = 2000, step = 1),
           numericInput("bd_y1", "End year", value = 2025, step = 1)),
-        numericInput("bd_month", "Month the mortality fires (1-12)", value = 6,
+        numericInput("bd_month", "Month in which the entry acts (1-12)", value = 6,
                      min = 1, max = 12, step = 1),
         numericInput("bd_mort", "Extra mortality (%/yr)", value = 10,
                      min = 0, max = 100, step = 1),
-        numericInput("bd_fec", "Fecundity multiplier (1 = no effect)", value = 1,
+        numericInput("bd_fec", "Births times (fecundity multiplier; 1 = no effect)", value = 1,
                      min = 0, max = 1, step = 0.05),
+        uiOutput("bd_birth_note"),
         actionButton("bd_add", "Add burden", class = "btn-primary"),
         actionButton("bd_clear", "Clear all", class = "btn-outline-danger"),
         actionButton("bd_defaults", "Load from deck (burden.prm)",
@@ -313,6 +464,7 @@ ui <- bslib::page_navbar(
         hr(),
         .empty_choice("bd_empty", "burden", "burden"),
         actionButton("bd_apply", "Apply to config", class = "btn-success")),
+      uiOutput("bd_idle"),
       bslib::card(
         bslib::card_header("Burden entries"),
         tableOutput("bd_table")),
@@ -345,7 +497,7 @@ ui <- bslib::page_navbar(
           col_widths = c(6, 6),
           numericInput("pd_wolves", "Wolves", value = 5, min = 0, step = 1),
           numericInput("pd_bears", "Black bears", value = 50, min = 0, step = 1)),
-        checkboxInput("pd_wolf_dyn", "Simulate wolf numbers (dynamic)", value = FALSE),
+        checkboxInput("pd_wolf_dyn", "Let the model work out the wolf numbers from their prey", value = FALSE),
         helpText(tags$em("Keep black bears prescribed: their numbers track vegetation/",
                  "mast, not ungulate biomass, so the engine's numerical response is the ",
                  "wrong regulator. To represent the increasing EINP bear population, use ",
@@ -359,8 +511,8 @@ ui <- bslib::page_navbar(
         class = "text-muted",
         "Numbers set here run the engine (ipredmodl = 1) with the shipped ",
         "parameterization (pred.prm: wolf + black bear; prey bison/elk/deer/moose). ",
-        "Wolf can be prescribed (fixed count) or dynamic (numerical response). Bears ",
-        "are always prescribed. After a run, sv_read_predator() tidies predator.out ",
+        "Wolves stand at the number given, or are worked out from their prey. Bears ",
+        "always stand at the number given. After a run, sv_read_predator() tidies predator.out ",
         "(numbers + per-prey kills)."),
       bslib::card(
         bslib::card_header("The deck's own numbers (predpop.dat)"),
@@ -381,10 +533,10 @@ ui <- bslib::page_navbar(
         numericInput("cna_elev", "Elevation (m)", value = 715, min = 0),
         hr(),
         checkboxInput("cna_climate_change",
-                      "Include climate-change (SSP) weather trends", FALSE),
+                      "Include climate-change weather trends (SSP: scenarios of future emissions)", FALSE),
         # Observed-weather source -- shared by both modes (no duplicate input id).
         checkboxInput("cna_use_historic",
-                      "Observed weather: use ClimateNA historic (instead of the deck file)",
+                      "Observed weather of the SSP climate ensemble: use ClimateNA historic (instead of the deck file); a single run keeps the deck's own",
                       FALSE),
 
         # ---- No climate change: observed / random weather ----
@@ -420,9 +572,9 @@ ui <- bslib::page_navbar(
                              selected = c("ssp245", "ssp585")),
           bslib::layout_columns(
             col_widths = c(6, 6),
-            numericInput("cna_ktemp", "k_temp (variability)", value = 1, min = 0,
+            numericInput("cna_ktemp", "k_temp: year-to-year swings of temperature, times", value = 1, min = 0,
                          step = 0.1),
-            numericInput("cna_kprecip", "k_precip", value = 1, min = 0, step = 0.1)),
+            numericInput("cna_kprecip", "k_precip: the same for rain and snow", value = 1, min = 0, step = 0.1)),
           numericInput("cna_block", "Resampling block (yrs)", value = 1, min = 1,
                        step = 1),
           helpText("Block-bootstrap length: consecutive observed years drawn ",
@@ -458,6 +610,9 @@ ui <- bslib::page_navbar(
           sidebar = bslib::sidebar(
             width = 320, title = "Climate change deck",
             checkboxInput("clim_on", "Attach a climchg.prm to runs", FALSE),
+            helpText("Climate deltas change the weather as the model reads it (climchg.prm). ",
+                     "Both tabs make the same kind of change: set one of them. With both, the changes add up."),
+            uiOutput("clim_twice"),
             numericInput("clim_precip", "Precip multiplier", value = 1,
                          min = 0, step = 0.05),
             numericInput("clim_tmin", "Tmin change (degC)", value = 0, step = 0.5),
@@ -472,6 +627,9 @@ ui <- bslib::page_navbar(
           sidebar = bslib::sidebar(
             width = 320, title = "Weather generator",
             checkboxInput("wth_on", "Rewrite the weather series", FALSE),
+            helpText("Weather deltas rewrite the run's weather file before the model starts. ",
+                     "Both tabs make the same kind of change: set one of them. With both, the changes add up."),
+            uiOutput("wth_twice"),
             numericInput("wth_precip", "Precip multiplier", value = 1,
                          min = 0, step = 0.05),
             numericInput("wth_tmin", "Tmin change (degC)", value = 0, step = 0.5),
@@ -522,6 +680,10 @@ ui <- bslib::page_navbar(
           numericInput("single_seed", "Seed (blank = deck; >= 2 fixes weather)",
                        value = NA, min = 0, step = 1)),
         conditionalPanel(
+          "input.run_mode == 'ensemble' && !input.random_weather",
+          helpText("These runs are no repeats: without Random weather (Weather tab) every seed has the ",
+                   "recorded weather and gives the same herds, so in a plot one line hides the others.")),
+        conditionalPanel(
           "input.run_mode == 'ssp'",
           helpText("Runs the climate/SSP setup from the Weather tab (Apply it ",
                    "there first). Seeds below = the ensemble members per SSP.")),
@@ -532,12 +694,15 @@ ui <- bslib::page_navbar(
           actionButton("gen_seeds", "Generate random seeds", class = "btn-sm"),
           textInput("ens_seeds", "Seeds (comma-separated, each >= 2)",
                     value = "2, 3, 4"),
+          uiOutput("seed_note"),
           helpText("Click Generate for random 4-digit seeds, or type them in."),
           numericInput("workers", "Max concurrent runs", value = 2,
                        min = 1, step = 1)),
         checkboxInput("overwrite", "Overwrite existing run dirs", FALSE),
         actionButton("launch", "Launch", class = "btn-success"),
-        actionButton("cancel", "Cancel all", class = "btn-outline-danger")),
+        actionButton("cancel", "Cancel all", class = "btn-outline-danger"),
+        helpText("A new launch clears the table. To compare with an earlier run: Runs library tab, ",
+                 "choose both, Open selected in Outputs. A label used before is stored with _2 behind it.")),
       bslib::card(bslib::card_header("Runs"), tableOutput("run_table")))),
 
   # ---- Outputs ----
@@ -564,9 +729,10 @@ ui <- bslib::page_navbar(
                                 "(none)" = ""),
                     selected = "scenario"),
         selectInput("out_agg", "Time resolution",
-                    choices = c("Monthly (raw)" = "none", "Annual mean" = "mean",
-                                "Annual max" = "max", "Annual min" = "min"),
+                    choices = c("As the model wrote it (weekly or monthly)" = "none", "Annual mean" = "mean",
+                                "Annual max" = "max", "Annual min" = "min", "End of year (for running totals)" = "end"),
                     selected = "none"),
+        helpText(.running),
         selectizeInput("out_months", "Months",
                        choices = stats::setNames(1:12, month.abb),
                        selected = 1:12, multiple = TRUE,
@@ -578,12 +744,13 @@ ui <- bslib::page_navbar(
         hr(),
         actionButton("extract_geotiffs", "Extract GeoTIFFs", class = "btn-sm"),
         helpText("Builds GeoTIFFs (geotiff/) for all selected runs, for the ",
-                 "Maps tab and sv_geotiff_* analysis."),
+                 "Maps tab and sv_geotiff_* analysis. In the files a map of a herd or of grazing pressure ",
+                 "holds ten times the number per km2; the Maps tab and its download divide by ten."),
         downloadButton("map_png", "Download map (PNG)", class = "btn-sm")),
       uiOutput("out_facts"),
       bslib::navset_card_tab(
         bslib::nav_panel("Time series", plotOutput("out_plot", height = "460px")),
-        bslib::nav_panel("Summary table", tableOutput("out_summary")),
+        bslib::nav_panel("Summary table", tableOutput("out_summary"), uiOutput("out_end_note"), helpText(.running)),
         bslib::nav_panel(
           "Maps",
           bslib::layout_columns(
@@ -632,6 +799,10 @@ ui <- bslib::page_navbar(
                    "panels the chosen month(s) for every selected run. ",
                    "Shared colour scale uses one legend range per variable so ",
                    "panels are directly comparable."),
+          helpText("A herd map gives animals per km2 (to one tenth), in the last week of the month. A free herd is drawn as it ",
+                   "stands before that month's births, deaths and removals are counted: with the numbers of pop.out for the month before. ",
+                   "Maps of growth (ANPP), of what was eaten (offtake) and of grazing pressure run up from January, so take the ",
+                   "timestep of December for the year's total; their mean over time is no yearly figure."),
           plotOutput("out_map", height = "560px"))))),
 
   # ---- Runs library ----
@@ -687,7 +858,10 @@ server <- function(input, output, session) {
     chat_history = NULL, chat_corpus = NULL,
     pending = list(), active = list(), finished = list(),
     active_run = FALSE, workers = 1L, overwrite = FALSE, last_out = NULL,
-    stored = 0L)                      # counts runs stored over one already read
+    stored = 0L,                      # counts runs stored over one already read
+    kept = 0L)                        # counts runs of this session put into the runs folder
+  showNotification("The page opens on the deck's own settings: nothing set on an earlier visit is kept. Runs made before are on the Runs library tab.",
+                   type = "message", duration = 15)
 
   # Active weather/population input specs (each yields a writer + script code).
   gather_specs <- function() {
@@ -714,9 +888,13 @@ server <- function(input, output, session) {
     if (identical(d, shown_deck) || ! file.exists(file.path(settings()$parm_dir, "simcon.prm"))) return()
     shown_deck <<- d
     updateRadioButtons(session, "resolution", choices = .grid_choices(d), selected = ns$.sv_app_opens_on(d))
+    updateRadioButtons(session, "start_from", choices = .start_choices(d), selected = "deck")
     updateNumericInput(session, "horizon", value = .deck_years(d))
     if (! is.null(d$start_year)) updateNumericInput(session, "start_year", value = d$start_year)
-    updateCheckboxGroupInput(session, "simulate", selected = .free_herds(d))
+    herds <- .deck_herds(settings()$parm_dir)
+    updateCheckboxGroupInput(session, "simulate", choices = herds, selected = .free_herds(d))
+    for (id in c("act_herds", "max_herds")) updateSelectizeInput(session, id, choices = herds, selected = character())
+    updateSelectInput(session, "bd_herd", choices = herds)
     updateRadioButtons(session, "ipopstatesv", selected = as.character(d$ipopstatesv))
     updateCheckboxInput(session, "block_out", value = d$blocks)
     updateCheckboxInput(session, "encroach_on", value = d$encroach)
@@ -754,10 +932,24 @@ server <- function(input, output, session) {
   # Select-all / clear shortcuts for the "simulate population dynamics" list.
   observeEvent(input$sim_all, {
     updateCheckboxGroupInput(session, "simulate",
-                             selected = as.character(seq_along(.herd_names)))
+                             selected = unname(.deck_herds(settings()$parm_dir)))
   })
   observeEvent(input$sim_none, {
     updateCheckboxGroupInput(session, "simulate", selected = character(0))
+  })
+
+  # I-22: the choice of the start. The app hands it to the package, which sets year,
+  # start state and maps, and says why where it cannot
+  from_2025 <- reactive(identical(input$start_from, "2025"))
+  output$start_from_note <- renderUI({
+    if (! from_2025()) return(if (identical(input$resolution, "500") || identical(input$resolution, "deck") && identical(deck()$resolution, 500L))
+      helpText("From 2025 works at 100 m only: there is no start state of December 2024 at 500 m."))
+    shiny::tagList(
+      if (is.null(live()$value)) shiny::tags$div(class = "alert alert-danger", paste("This run cannot be made:", live()$error)),
+      # the climate runs draw their weather another way
+      if (isTRUE(input$random_weather) && ! (isTRUE(input$cna_climate_change) && identical(input$run_mode, "ssp"))) shiny::tags$div(class = "alert alert-warning",
+        "Random weather draws from the years of the weather file from the start year on. From 2025 that is 2025 alone: every year of the run would have its weather."),
+      helpText(ns$.SV_START_FROM_SAYS))
   })
 
   # Collect the flat UI values, NULL where a widget still shows the deck's own;
@@ -774,9 +966,10 @@ server <- function(input, output, session) {
         scenario = input$scenario, seed = input$single_seed, resolution = input$resolution,
         start_year = input$start_year, years = input$horizon,
         random_weather = input$random_weather, spinup = input$spinup,
-        simulate = input$simulate, n_herds = length(.herd_names), ipopstatesv = input$ipopstatesv,
+        simulate = input$simulate, n_herds = length(.deck_herds(settings()$parm_dir)), ipopstatesv = input$ipopstatesv,
         blocks = input$block_out, encroach = input$encroach_on, dispfac = input$dispfac), deck()),
-      list(mgmt = if (length(rv$mgmt)) rv$mgmt,
+      list(start_from = if (from_2025()) 2025,
+           mgmt = if (length(rv$mgmt)) rv$mgmt,
            mgmt_max = if (length(rv$mgmt_max)) rv$mgmt_max,
            fire = if (length(rv$fire)) rv$fire,
            burden = if (length(rv$burden)) rv$burden,
@@ -785,14 +978,121 @@ server <- function(input, output, session) {
            writers = writers))
   }
 
+  # S144: what stands beside the choices. The run as set up now: first year and month, months
+  # (a climate run begins at the crossover and ends with the future window, as launch_configs() has it)
+  climate_mode <- function() identical(input$run_mode, "ssp")
+  span_of <- function(vals) {
+    if (climate_mode()) {
+      v <- rv$ssp %||% cna_values()
+      if (.empty(v$year0) || .empty(v$year1) || v$year1 < v$year0) return(NULL)
+      return(list(first = as.integer(v$year0), month = if (is.null(vals$start_from)) deck()$start_month else 1L, months = 12L * (as.integer(v$year1) - as.integer(v$year0) + 1L)))
+    }
+    first <- if (! is.null(vals$start_from)) 2025L else vals$start_year %||% deck()$start_year
+    n     <- vals$horizon %||% deck()$horizon
+    if (isTRUE(is.finite(first)) && isTRUE(n >= 1)) list(first = as.integer(first), month = if (is.null(vals$start_from)) deck()$start_month else 1L, months = as.integer(n))
+  }
+  births_in <- reactive(.birth_months(settings()$parm_dir))
+  # burden.f lowers births only when the entry's month is the herd's birth month: does it? NA, not known
+  births_fall <- function(b) if (b$fec_mult == 1) FALSE else births_in()[b$herd] == b$month
+  not_in_deck <- function(herds) {
+    out <- setdiff(herds, as.integer(.deck_herds(settings()$parm_dir)))
+    if (length(out)) showNotification(sprintf("Not added: this deck has no %s.", paste(.herd_names[out], collapse = ", ")), type = "warning", duration = 10)
+    length(out) > 0L
+  }
+  grid_of <- function(vals) tryCatch(ns$.sv_app_resolution(settings(), vals), error = function(e) NA_integer_)
+  # Actions that can do nothing in the run, by name; `none` when no removal is left at all
+  idle_notes <- function(vals) {
+    span <- span_of(vals); fixed <- vals$ipopfix %||% deck()$ipopfix
+    herd <- function(i) paste(.herd_names[i], collapse = ", ")
+    is_held <- function(i) ! is.na(fixed[i]) & fixed[i] != 0L
+    held    <- function(i) all(is_held(i))
+    shut    <- function(i) vapply(as.character(i), function(h) isTRUE(vals$mgmt_max[[h]][2] <= 0), NA, USE.NAMES = FALSE)     # a yearly ceiling of 0
+    acts_on <- function(a) a$herds[! is_held(a$herds) & ! shut(a$herds)]
+    culls <- lapply(vals$mgmt, function(a) c(
+      if (held(a$herds)) sprintf("the run holds %s at the counts", herd(a$herds))
+      else if (! length(acts_on(a))) sprintf("the yearly ceiling of %s is 0", herd(a$herds[! is_held(a$herds)])),
+      if (isTRUE(a$rate == 0) || isTRUE(a$number == 0) || isTRUE(a$success == 0)) "it asks for no animals",
+      .why_never(span, a$months, a$year_start, a$year_end, a$cadence %||% 1L)))
+    whole <- vapply(vals$mgmt, function(a) isTRUE(a$target_size == 0) || isTRUE(a$rate == 1), NA)
+    say   <- function(what, name, why) if (length(why)) sprintf("%s '%s' will do nothing in this run: %s.", what, name, paste(why, collapse = "; "))
+    # an entry on a herd of which one part is left alone
+    partly <- unlist(Map(function(a, why) if (! length(why)) {
+      no <- a$herds[is_held(a$herds)]; zero <- setdiff(a$herds[shut(a$herds)], no)
+      c(if (length(no)) sprintf("Removal '%s' does nothing to %s, which the run holds at the counts.", a$name, herd(no)),
+        if (length(zero)) sprintf("Removal '%s' does nothing to %s: the yearly ceiling is 0.", a$name, herd(zero)))
+    }, vals$mgmt, culls))
+    # an entry acts in its own month only (burden.f): deaths and births both
+    birth  <- lapply(vals$burden, function(b) if (b$fec_mult != 1 && ! isTRUE(births_fall(b))) {
+      m <- births_in()[b$herd]
+      if (is.na(m)) "births are lowered only if its month is the one in which the herd gives birth, which could not be read"
+      else sprintf("births are not lowered: it acts in month %d, and the herd gives birth in month %d", b$month, m)
+    })
+    burden <- Map(function(b, no_birth) c(if (held(b$herd)) "the run holds the herd at the counts", .why_never(span, b$month, b$year_start, b$year_end),
+                                          if (b$mort_rate == 0 && isFALSE(births_fall(b))) no_birth), vals$burden, birth)
+    grid <- grid_of(vals)
+    fire <- lapply(vals$fire, function(a) c(.why_never(span, a$months, a$year_start, a$year_end),
+      if (length(a$area_mask) && isTRUE(grid %in% c(100, 500)) && grepl(sprintf("_%d\\.rst$", 600L - grid), a$area_mask))
+        sprintf("its map %s is not on the grid of the run (%d m)", a$area_mask, grid)))
+    list(span = span, none = length(vals$mgmt) > 0L && all(lengths(culls) > 0L),
+         mgmt = c(unlist(Map(function(a, why) say("Removal", a$name, why), vals$mgmt, culls)),
+                  unlist(Map(function(a, w, why) if (w && ! length(why)) sprintf("Removal '%s' takes the whole herd (%s), save what a floor, a cap, a ceiling or a success rate below 100 %% leaves.", a$name, herd(acts_on(a))),
+                             vals$mgmt, whole, culls)), partly,
+                  if (length(vals$mgmt_max) && ! length(vals$mgmt)) "A yearly ceiling is set and no action is listed: the ceiling does nothing. It works only on actions listed on the Management tab."),
+         burden = c(unlist(Map(function(b, why) say("The burden of", .herd_names[b$herd], why), vals$burden, burden)),
+                    unlist(Map(function(b, why, no_birth) if (length(no_birth) && ! length(why))
+                      sprintf("The burden of '%s': %s.%s", .herd_names[b$herd], no_birth, if (b$mort_rate > 0 && isFALSE(births_fall(b))) " Only its extra mortality acts." else ""), vals$burden, burden, birth))),
+         fire   = unlist(Map(function(a, why) if (length(why)) sprintf("Burn '%s' cannot work in this run: %s.", a$fname, paste(why, collapse = "; ")), vals$fire, fire)))
+  }
+  .none_left <- "Nothing is removed at all in this run: your list takes the place of all of the deck's own removals, and none of its actions can act."
+  idle_box <- function(notes, none = FALSE) tagList(
+    if (none) tags$div(class = "alert alert-danger", .none_left),
+    if (length(notes)) tags$div(class = "alert alert-warning", lapply(notes, tags$div)))
+
+  # How the run differs from the deck, one phrase each: the box on Build run, and what is kept with the run
+  changes <- function(vals = collect_values(), d = deck()) {
+    delta <- function(x) sprintf("rain and snow x %s, lowest temperature %+g degC, highest %+g degC", format(x$precip_mult), x$tmin_delta, x$tmax_delta)
+    years <- function(a) sprintf("%s to %s", a$year_start %||% "start", a$year_end %||% "end")
+    climate <- climate_mode()
+    if (climate) {
+      # it has its own start, length and seeds, and reads future weather in place of the deck's file
+      span <- span_of(vals); vals["seed"] <- list(NULL); vals$random_weather <- FALSE
+      vals["start_year"] <- list(if (is.null(vals$start_from) && ! is.null(span) && ! identical(span$first, as.integer(d$start_year))) span$first)
+      vals["horizon"]    <- list(if (! is.null(span) && ! identical(span$months, as.integer(d$horizon))) span$months)
+    }
+    c(if (! is.null(vals$start_from)) sprintf("start: January 2025, on the plants and soil of December 2024 and the maps of 2023 (the deck: %s)", d$start_year %||% "not known"),
+      sub("^encroachment rate", "rate of spread of trees", sub("^aspen encroachment", "spread of trees and shrubs",
+          setdiff(ns$.sv_app_departures(vals, d), "changed weather, climate or population input"))),
+      if (! is.null(rv$climate)) paste("climate deltas:", delta(rv$climate)),
+      if (! is.null(rv$weather_spec) && ! climate) paste("weather deltas:", delta(rv$weather_spec)),
+      if (! is.null(rv$pop_spec)) sprintf("herd densities x %s", format(rv$pop_spec$hpopmult[1])),
+      vapply(vals$mgmt, function(a) sprintf("removal '%s': %s, month %d, %s, %s %s%s", a$name, paste(.herd_names[a$herds], collapse = ", "), a$months[1], years(a),
+                                            a$method, format(a$rate %||% a$target_size %||% a$number), if ((a$cadence %||% 1L) > 1L) sprintf(", every %d years", a$cadence) else ""), ""),
+      if (length(vals$mgmt)) unlist(lapply(names(vals$mgmt_max), function(h) { m <- vals$mgmt_max[[h]]
+        sprintf("yearly ceiling: %s, %s", .herd_names[as.integer(h)], if (m[1] == 1) sprintf("%g %% of the herd", 100 * m[2]) else sprintf("%g animals", m[2])) })),
+      vapply(vals$fire, function(a) sprintf("burn '%s': %s, months %s, %s", a$fname, a$area_mask %||% if ((a$area_id %||% 0L) == 0L) "whole landscape" else paste("area", a$area_id),
+                                            paste(a$months, collapse = " "), years(a)), ""),
+      vapply(vals$burden, function(b) sprintf("burden of %s: %g %% a year%s, %d to %d", .herd_names[b$herd], 100 * b$mort_rate,
+        if (isTRUE(births_fall(b))) sprintf(", births x %g", b$fec_mult) else if (is.na(births_fall(b))) sprintf(", births x %g if its month is the birth month", b$fec_mult) else "", b$year_start, b$year_end), ""),
+      if (inherits(vals$predator, "sv_predator")) sprintf("predators: %g wolves%s, %g black bears", vals$predator$wolves, if (isTRUE(vals$predator$wolf_dynamic)) " at the start" else "", vals$predator$bears))
+  }
+
+  # the configuration of these values, or why there is none, in the page's words
+  try_config <- function(vals) {
+    got <- ns$.sv_app_catch(ns$.sv_app_build_config(settings(), vals))
+    got$error <- .plain_error(got$error); got$warnings <- .plain(.notable(got$warnings))
+    got
+  }
+
   # Single config-assembly path, shared by the Build / Management / Inputs tabs.
   rebuild_config <- function(notify = TRUE) {
     vals <- collect_values()
-    got  <- ns$.sv_app_catch(ns$.sv_app_build_config(settings(), vals))
+    got  <- try_config(vals)
     cfg  <- got$value
-    if (! is.null(got$error)) showNotification(paste("Config error:", got$error), type = "error", duration = NULL)
+    if (! is.null(got$error)) showNotification(paste("Config error:", got$error), type = "error", duration = NULL, id = "config_error")
+    else removeNotification("config_error")
     # I-6: these used to reach the R console only
     idle <- if (! is.null(cfg)) ns$.sv_app_idle_removals(vals$mgmt, cfg$posture$ipopfix)
+    if (length(idle) && grepl("Elk", idle)) idle <- sub("Tick it under", "Leave the elk held (known flaw KF-27); another herd: tick it under", idle, fixed = TRUE)
     for (w in c(got$warnings, idle)) showNotification(w, type = "warning", duration = 20)
     rv$values <- vals
     rv$config <- cfg
@@ -804,24 +1104,49 @@ server <- function(input, output, session) {
   observeEvent(input$build, rebuild_config())
   # I-6: what the tabs describe at this moment; the banner, the Config and script
   # panels and the summary beside Launch used to wait for the Build button
-  live <- reactive(ns$.sv_app_catch(ns$.sv_app_build_config(settings(), collect_values())))
+  live <- reactive(try_config(collect_values()))
 
   # I-6: the deck, or how the choices leave it
   output$deck_note <- renderUI({
     vals <- collect_values(); d <- deck()
-    left <- ns$.sv_app_departures(vals, d)
+    left <- changes(vals, d); idle <- idle_notes(vals)
     lines <- vapply(c("mgmt", "burden", "predator", "fire"), ns$.sv_app_engine_says, character(1), values = vals, deck = d)
-    shiny::tags$div(class = paste("alert", if (length(left)) "alert-info" else "alert-success"),
+    if (! is.null(vals$start_from) && d$fires)
+      lines["fire"] <- sub("The fires on the deck's own schedule burn in either case.",
+                           "Of the fires on the deck's own schedule only those from 2025 on burn; the Elk Island deck has none after 2024.", lines["fire"], fixed = TRUE)
+    tagList(idle_box(unlist(idle[c("mgmt", "burden", "fire")]), idle$none), shiny::tags$div(class = paste("alert", if (length(left)) "alert-info" else "alert-success"),
       tags$b(if (length(left)) "This run differs from the deck in:" else "This run is the deck as it stands."),
       if (length(left)) tags$ul(lapply(left, tags$li)),
-      tags$small(lapply(unname(lines), tags$div)))
+      tags$small(lapply(unname(lines), tags$div))))
+  })
+  output$mgmt_idle <- renderUI({ idle <- idle_notes(collect_values()); idle_box(idle$mgmt, idle$none) })
+  output$bd_birth_note <- renderUI({
+    m <- births_in()[as.integer(input$bd_herd %||% 1L)]
+    helpText(paste0("Births fall only if the month above is the herd's birth month", if (is.na(m)) "." else sprintf(": month %d for %s.", m, .herd_names[as.integer(input$bd_herd %||% 1L)])))
+  })
+  output$bd_idle   <- renderUI(idle_box(idle_notes(collect_values())$burden))
+  output$horizon_note <- renderUI({
+    h <- input$horizon; span <- span_of(collect_values())
+    if (.empty(h)) helpText(sprintf("Empty: the run has the deck's length, %s years.", .deck_years(deck()) %||% "?"))
+    else if (isTRUE(h > 100)) tags$div(class = "alert alert-warning", sprintf("%g years is a very long run%s. The counts end in %d and the weather record of the deck a little later: what comes after is no record.",
+      h, if (is.null(time <- .run_time(grid_of(collect_values()), span$months))) "" else sprintf(" (%s)", time), ns$.SV_CENSUS_END))
   })
 
   # I-19 (notes/397): under the choice of start herds, what the run would say: that a
   # free herd would start with no animals (it is then not launched), or that elk are free
+  start_notes <- function(vals) {
+    notes <- ns$.sv_app_start_notes(settings(), vals)
+    # I-22: that reads the state of 1983; a run from 2025 has another
+    if (! is.null(vals$start_from)) {
+      folder <- live()$value$spinup_from
+      notes["stop"] <- list(if (! is.null(folder)) ns$.sv_empty_herds(as.integer(vals$ipopfix %||% deck()$ipopfix), as.integer(vals$ipopstatesv %||% deck()$ipopstatesv),
+                                                                      2L, file.path(folder, "statesvout.bin")))
+    }
+    notes
+  }
   output$start_notes <- renderUI({
-    notes  <- ns$.sv_app_start_notes(settings(), collect_values())
-    limits <- ns$.sv_app_free_limits(settings(), collect_values())
+    notes  <- start_notes(collect_values())
+    limits <- c(ns$.sv_app_free_limits(settings(), collect_values()), if (from_2025()) .limits_2025)
     shiny::tagList(
       if (! is.null(notes$stop)) shiny::tags$div(class = "alert alert-danger", notes$stop),
       if (! is.null(notes$flaw)) shiny::tags$div(class = "alert alert-warning", notes$flaw),
@@ -839,7 +1164,7 @@ server <- function(input, output, session) {
 
   output$config_print <- renderPrint({
     if (is.null(live()$value)) cat("This run cannot be made:", live()$error)
-    else print(live()$value)
+    else cat(.plain(utils::capture.output(print(live()$value))), sep = "\n")
   })
 
   # v7 W0 0.12: the pinning posture banner (same string as the run print method
@@ -852,15 +1177,17 @@ server <- function(input, output, session) {
                      error = function(e) FALSE)
     if (past)
       shiny::tags$div(class = "sv-posture sv-past-census",
-        sprintf("Being set up: %s -- horizon past the %d census: pinned herds are a fixed input, NOT a projection.",
-                cfg$posture$label, ns$.SV_CENSUS_END))
+        sprintf("Being set up: %s -- the run goes past the counts, which end in %d: held herds are a fixed input, NOT a projection.",
+                .plain(cfg$posture$label), ns$.SV_CENSUS_END))
     else
-      shiny::tags$div(class = "sv-posture", paste("Being set up:", cfg$posture$label))
+      shiny::tags$div(class = "sv-posture", paste("Being set up:", .plain(cfg$posture$label)))
   })
 
   # The "equivalent R" text -- shown in the Build-run tab AND saved verbatim as
   # each run's config/reproduce.R, so the two are identical.
   build_script <- function() {
+    # S144: numbers as the run has them; seven digits, R's custom, moved the wind speed
+    old <- options(digits = 15); on.exit(options(old))
     vals <- collect_values()
     seeds <- if (identical(input$run_mode, "ensemble"))
       .parse_seeds(input$ens_seeds) else NULL
@@ -878,8 +1205,11 @@ server <- function(input, output, session) {
     # sv_run of the base config, silently dropping the whole SSP setup. Append the
     # CNA + SSP block, which .sv_app_climatena_script() emits for exactly this
     # (it deliberately emits no config block, so it composes onto `base`).
-    if (identical(input$run_mode, "ssp"))
-      base <- paste(base, ns$.sv_app_climatena_script(cna_values()), sep = "\n\n")
+    # A launch takes the setup as last applied on the Weather tab, and the seeds and workers as they stand now.
+    if (identical(input$run_mode, "ssp")) {
+      now  <- cna_values()
+      base <- paste(base, ns$.sv_app_climatena_script(utils::modifyList(rv$ssp %||% now, now[c("seeds", "workers")])), sep = "\n\n")
+    }
     base
   }
   output$script <- renderText(build_script())
@@ -901,10 +1231,21 @@ server <- function(input, output, session) {
       months = as.integer(mon),
       cadence = as.integer(input$act_cadence %||% 1L),
       method = input$act_method)
+    # S144: the model takes a missing target as 0, the whole herd, and a missing rate or
+    # number as nothing to remove (mgmtaction.f)
     val <- input$act_value
-    if (!is.null(val) && !is.na(val))
-      fields[[switch(input$act_method, rate = "rate", to_size = "target_size",
-                     fixed_number = "number")]] <- val
+    refuse <- function(...) showNotification(paste0("Not added: ", ...), type = "warning", duration = 10)
+    if (.empty(val) || val < 0) {
+      refuse("the value is empty or below 0. Write ", switch(input$act_method, rate = "the share to remove, such as 0.2 for 20 %.",
+             to_size = "the number of animals to leave. 0 removes the whole herd.", "the number of animals to remove."))
+      return()
+    }
+    if (.empty(input$act_cadence) || input$act_cadence < 1) { refuse("the cadence is empty. Write 1 for every year, 2 for every second one."); return() }
+    if (! .empty(input$act_year_start) && ! .empty(input$act_year_end) && input$act_year_end < input$act_year_start) {
+      refuse(sprintf("the end year (%d) lies before the start year (%d).", as.integer(input$act_year_end), as.integer(input$act_year_start))); return()
+    }
+    if (! .empty(input$act_cap) && input$act_cap <= 0) { refuse("a cap of 0 is no cap for the model. Leave it empty for none, or write how many animals the action may take at most."); return() }
+    fields[[switch(input$act_method, rate = "rate", to_size = "target_size", fixed_number = "number")]] <- val
     if (!is.null(input$act_year_start) && !is.na(input$act_year_start))
       fields$year_start <- as.integer(input$act_year_start)
     if (!is.null(input$act_year_end) && !is.na(input$act_year_end))
@@ -920,6 +1261,7 @@ server <- function(input, output, session) {
     if (!length(fields$herds)) {
       showNotification("Pick at least one herd.", type = "warning"); return()
     }
+    if (not_in_deck(fields$herds)) return()
     if (isTRUE(fields$rate > 1)) {
       showNotification("Not added: a rate is a share of the herd, between 0 and 1. Write 0.2 for 20 %.", type = "warning", duration = 8)
       return()
@@ -932,6 +1274,9 @@ server <- function(input, output, session) {
     cur <- rv$mgmt; cur[[length(cur) + 1L]] <- a; rv$mgmt <- cur
     showNotification(sprintf("Added action '%s'.", a$name), type = "message",
                      duration = 3)
+    # what this action, the last of the list, will not do, or that it takes all
+    now <- collect_values(); now$mgmt <- list(a)
+    for (n in idle_notes(now)$mgmt) showNotification(n, type = "warning", duration = 15)
   })
 
   # the box starts with a number of animals, which is no rate
@@ -951,6 +1296,7 @@ server <- function(input, output, session) {
     if (!length(herds)) {
       showNotification("Pick at least one herd.", type = "warning"); return()
     }
+    if (not_in_deck(herds)) return()
     mode <- as.integer(input$max_mode)
     v <- input$max_value
     if (is.null(v) || is.na(v)) {
@@ -1013,6 +1359,13 @@ server <- function(input, output, session) {
 
   # ---- Burden tab (un-modeled mortality / fecundity) ----
   observeEvent(input$bd_add, {
+    wrong <- c(if (.empty(input$bd_y0) || .empty(input$bd_y1)) "the start or the end year is empty."
+               else if (input$bd_y1 < input$bd_y0) sprintf("the end year (%d) lies before the start year (%d).", as.integer(input$bd_y1), as.integer(input$bd_y0)),
+               if (.empty(input$bd_month) || ! input$bd_month %in% 1:12) "the month must be a whole number from 1 to 12.",
+               if (.empty(input$bd_mort) || input$bd_mort < 0 || input$bd_mort > 100) "the extra mortality must be from 0 to 100 % a year.",
+               if (.empty(input$bd_fec) || input$bd_fec < 0) "the births multiplier must be 0 or more (1 = no effect).")
+    if (length(wrong)) { showNotification(paste("Not added:", paste(wrong, collapse = " ")), type = "warning", duration = 10); return() }
+    if (not_in_deck(as.integer(input$bd_herd))) return()
     b <- tryCatch(ns$sv_burden(as.integer(input$bd_herd),
                                as.integer(input$bd_y0), as.integer(input$bd_y1),
                                month = as.integer(input$bd_month),
@@ -1023,6 +1376,8 @@ server <- function(input, output, session) {
     if (is.null(b)) return()
     cur <- rv$burden; cur[[length(cur) + 1L]] <- b; rv$burden <- cur
     showNotification("Added burden entry.", type = "message", duration = 3)
+    now <- collect_values(); now$burden <- list(b)
+    for (n in idle_notes(now)$burden) showNotification(n, type = "warning", duration = 15)
   })
 
   observeEvent(input$bd_clear, {
@@ -1098,11 +1453,11 @@ server <- function(input, output, session) {
     p <- rv$predator
     if (is.null(p)) return(ns$.sv_app_engine_says("predator", collect_values(), deck()))
     sprintf(paste0("ipredmodl = 1\n",
-                   "wolves = %g (%s)\n", "bears  = %g (prescribed)\n\n",
-                   "Bears are always prescribed. For a changing bear population, apply\n",
+                   "wolves = %g (%s)\n", "bears  = %g (as given)\n\n",
+                   "Bears stand at the number given. For a changing bear population, apply\n",
                    "a rising predpop.dat via sv_write_predpop() (guide 5.10). Predation\n",
-                   "removes only DYNAMIC prey (ipopfix = 0)."),
-            p$wolves, if (p$wolf_dynamic) "dynamic" else "prescribed", p$bears)
+                   "removes only free prey (ipopfix = 0)."),
+            p$wolves, if (p$wolf_dynamic) "then worked out from their prey" else "as given", p$bears)
   })
 
   # ---- Fire tab ----
@@ -1110,7 +1465,28 @@ server <- function(input, output, session) {
   # (% moisture/curing, km/h wind, FFMC); we convert to the engine's native units
   # (moisture fraction, m/s wind) so the stored spec -- and the equivalent R
   # script -- match what the model reads.
+  # where it may burn: the maps on the grid of the run
+  # the cells of a map that mapprm.prm names; NULL where it names none or it cannot be read
+  map_cells <- function(key) tryCatch({
+    chosen <- ns$.sv_app_opt(collect_values()$resolution)
+    prm    <- ns$sv_read_parm(file.path(settings()$parm_dir, if (is.null(chosen)) "mapprm.prm" else sprintf("mapprm%d.prm", as.integer(chosen))))
+    map    <- trimws(ns$sv_get_parm(prm, key)[1])
+    if (nzchar(map) && tolower(map) != "none") terra::values(terra::rast(file.path(settings()$gis_dir, map)))
+  }, error = function(e) NULL, warning = function(w) NULL)
+  burn_units <- reactive({ x <- sort(unique(as.vector(map_cells("cullmap")))); x[x > 0] })
+  observe({
+    places <- .fire_places(settings()$gis_dir, grid_of(collect_values()), burn_units()); chosen <- isolate(input$fire_area)
+    updateSelectInput(session, "fire_area", choices = places, selected = if (isTRUE(chosen %in% places)) chosen else "")
+  })
+  # km2 of the cells that hold vegetation, which are those simulated
+  landscape_km2 <- reactive(if (! is.null(x <- map_cells("vegmap"))) sum(x > 0, na.rm = TRUE) * (grid_of(collect_values()) / 1000)^2)
+  whole_place <- function() isTRUE(as.character(input$fire_area) == "0") && ! nzchar(input$fire_mask %||% "")
+  whole_says  <- function() sprintf("Whole landscape: the action may set light to all%s that the model simulates, in every year and month it is allowed. In a trial one such action burned nearly all of it in each of two years.",
+                                    if (is.null(landscape_km2())) " the ground" else sprintf(" %.0f km2", landscape_km2()))
+  output$fire_area_note <- renderUI(if (whole_place()) tags$div(class = "alert alert-warning", whole_says())
+                                    else if (! length(burn_units())) helpText("This deck names no burn units (cullmap in mapprm.prm is empty). The maps shown are those of North and South on the grid of the run."))
   observeEvent(input$fire_add, {
+    refuse <- function(...) showNotification(paste0("Not added: ", ...), type = "warning", duration = 10)
     months <- .parse_ints(input$fire_months)
     if (!length(months)) {
       showNotification("Set at least one season month.", type = "warning"); return()
@@ -1119,7 +1495,9 @@ server <- function(input, output, session) {
     if (!is.null(input$fire_mask) && nzchar(input$fire_mask))
       fields$area_mask <- input$fire_mask
     else
-      fields$area_id <- as.integer(input$fire_area %||% 0L)
+      if (.empty(input$fire_area) || ! nzchar(input$fire_area)) { refuse("choose where to burn: one of the maps, a map of your own, or the whole landscape."); return() }
+      else if (grepl("\\.rst$", input$fire_area)) fields$area_mask <- input$fire_area
+      else fields$area_id <- as.integer(input$fire_area)
     if (!is.null(input$fire_fmdead) && !is.na(input$fire_fmdead))
       fields$fmdead_max <- input$fire_fmdead / 100                # % -> fraction
     if (!is.null(input$fire_cure) && !is.na(input$fire_cure) && input$fire_cure > 0)
@@ -1127,6 +1505,11 @@ server <- function(input, output, session) {
     if (!is.null(input$fire_fuel) && !is.na(input$fire_fuel))
       fields$fueltot_min <- input$fire_fuel
     fields$ignite_mode <- input$fire_mode %||% "whole_unit"
+    # without its hectares the model burns the whole unit (firemgmt.f)
+    if (identical(fields$ignite_mode, "target_area") && (.empty(input$fire_targ) || input$fire_targ <= 0)) { refuse("give the target area in hectares, or choose the whole unit."); return() }
+    if (! .empty(input$fire_y0) && ! .empty(input$fire_y1) && input$fire_y1 < input$fire_y0) {
+      refuse(sprintf("the end year (%d) lies before the start year (%d).", as.integer(input$fire_y1), as.integer(input$fire_y0))); return()
+    }
     if (identical(fields$ignite_mode, "target_area") &&
         !is.null(input$fire_targ) && !is.na(input$fire_targ))
       fields$target_ha <- input$fire_targ
@@ -1154,6 +1537,8 @@ server <- function(input, output, session) {
     cur <- rv$fire; cur[[length(cur) + 1L]] <- a; rv$fire <- cur
     showNotification(sprintf("Added fire action '%s'.", a$fname),
                      type = "message", duration = 3)
+    now <- collect_values(); now$fire <- list(a)
+    for (n in c(if (whole_place()) whole_says(), idle_notes(now)$fire)) showNotification(n, type = "warning", duration = 15)
   })
 
   observeEvent(input$fire_clear, {
@@ -1201,6 +1586,10 @@ server <- function(input, output, session) {
       type = "message", duration = 3)
   })
 
+  # S144: the same warming on both tabs counts twice
+  twice <- function() if (! is.null(rv$climate) && ! is.null(rv$weather_spec)) tags$div(class = "alert alert-warning",
+    "Climate deltas and Weather deltas are both applied: the run has the two changes on top of each other. Untick one and press its Apply, unless you mean that.")
+  output$clim_twice <- renderUI(twice()); output$wth_twice <- renderUI(twice())
   output$clim_summary <- renderText({
     if (is.null(rv$climate))
       return("No climate change attached. Tick the box and Apply to add a climchg.prm to every run.")
@@ -1235,7 +1624,7 @@ server <- function(input, output, session) {
     if (! v$climate_change && ! v$use_historic) if (isTRUE(input$random_weather)) "This run draws its weather years at random from the deck's own record. The script is on the Build run tab."
       else "Off: this run uses the deck's own weather. Tick one of the boxes to set up other weather."
     else if (v$climate_change && isTRUE(v$year1 < v$year0)) .short_run(v)
-    else ns$.sv_app_climatena_script(v)
+    else { old <- options(digits = 15); on.exit(options(old)); ns$.sv_app_climatena_script(v) }
   })
   .short_run <- function(v) sprintf("The run ends in %d, before the future weather begins (%d). Make the run longer on the Build run tab, or the crossover earlier.", as.integer(v$year1), as.integer(v$year0))
   output$cna_dl_status <- renderText(cna_msg())
@@ -1388,8 +1777,11 @@ server <- function(input, output, session) {
   # Start year: defaults to the deck's nystrt; with a warm start it is LOCKED to
   # the warm-start year (deck nystrt = first year after the spin-up state), since
   # the saved state is that year's condition and the weather record begins there.
+  was_2025 <- FALSE
   output$start_year_ui <- renderUI({
-    deck_ny <- suppressWarnings(as.integer(deck_file("nystrt", NA)))
+    deck_ny <- if (from_2025()) 2025L else suppressWarnings(as.integer(deck_file("nystrt", NA)))
+    left_2025 <- was_2025 && ! from_2025()             # the 2025 the box was locked at is not a choice
+    was_2025 <<- from_2025()
     if (isTRUE(input$spinup)) {
       ni <- numericInput("start_year", "Start year (locked to warm-start year)",
                          value = deck_ny, step = 1)
@@ -1402,7 +1794,7 @@ server <- function(input, output, session) {
     } else {
       cur <- isolate(input$start_year)
       numericInput("start_year", "Start year",
-                   value = if (!is.null(cur) && is.finite(cur)) cur else deck_ny,
+                   value = if (!is.null(cur) && is.finite(cur) && ! (left_2025 && cur == 2025)) cur else deck_ny,
                    step = 1)
     }
   })
@@ -1417,12 +1809,15 @@ server <- function(input, output, session) {
     if (!is.na(nm) && nm > 0) as.integer(round(nm / 12)) else NA_integer_
   }
   start_yr <- function() {
+    if (from_2025()) return(2025L)
     s <- input$start_year
     if (!is.null(s) && is.finite(s)) return(as.integer(s))
     suppressWarnings(as.integer(deck_file("nystrt", NA)))
   }
   observe({                                          # historic start = start year
-    s <- start_yr()
+    # I-22: a run from 2025 keeps the observed record from the deck's year on; from
+    # its own start year on there would be one year of it
+    s <- if (from_2025()) suppressWarnings(as.integer(deck_file("nystrt", NA))) else start_yr()
     if (!is.na(s) && !identical(as.integer(input$cna_hist_y0 %||% NA_integer_), s))
       updateNumericInput(session, "cna_hist_y0", value = s)
   })
@@ -1432,6 +1827,18 @@ server <- function(input, output, session) {
         !identical(as.integer(input$cna_y1 %||% NA_integer_), s + h))
       updateNumericInput(session, "cna_y1", value = s + h)
   })
+  # I-22: a climate run from 2025 begins at the crossover, which goes there with the
+  # start, and back to what it was
+  crossover <- NULL
+  observeEvent(from_2025(), {
+    if (from_2025()) crossover <<- input$cna_y0
+    to <- if (from_2025()) 2025L else crossover
+    if (! is.null(to)) for (id in c("cna_hist_y1", "cna_y0")) updateNumericInput(session, id, value = to)
+    if (! is.null(rv$ssp)) {                           # applied for the other start: its years are no longer those shown
+      rv$ssp <- NULL
+      showNotification("The start of the run has changed, and with it the years of the climate runs. Press Apply to config on the Weather tab again.", type = "warning", duration = 10)
+    }
+  }, ignoreInit = TRUE)
   observeEvent(input$cna_hist_y1, {                  # crossover: future start mirrors
     v <- input$cna_hist_y1
     if (!is.null(v) && is.finite(v) && !identical(input$cna_y0, v))
@@ -1466,8 +1873,12 @@ server <- function(input, output, session) {
   # ---- Inputs: Population ----
   observeEvent(input$pop_apply, {
     rv$pop_spec <- if (isTRUE(input$pop_on))
-      list(kind = "population", file = deck_file("hpopfile", "conspops.txt"),
-           hpopmult = input$pop_mult %||% 1) else NULL
+{
+      # one value for each herd of the file, as the model reads them and the script needs them
+      file <- deck_file("hpopfile", "conspops.txt")
+      n    <- if (file.exists(from <- file.path(settings()$parm_dir, file))) ns$sv_read_population(from)$nhrd else length(.herd_names)
+      list(kind = "population", file = file, hpopmult = rep(input$pop_mult %||% 1, n))
+    } else NULL
     rebuild_config()
     showNotification(
       if (is.null(rv$pop_spec)) "Density multiplier off." else
@@ -1478,7 +1889,7 @@ server <- function(input, output, session) {
     if (is.null(rv$pop_spec))
       return("No density change. Tick the box and Apply to scale herd densities (the 0.5x/1x/2x sweep).")
     sprintf("density x %s on %s (ipopmult = 1, hpopmult set)",
-            rv$pop_spec$hpopmult, rv$pop_spec$file)
+            rv$pop_spec$hpopmult[1], rv$pop_spec$file)
   })
 
   # ---- Inputs: Raster ingest (converter utility) ----
@@ -1562,10 +1973,13 @@ server <- function(input, output, session) {
   output$run_cfg_summary <- renderUI({
     c <- live()$value
     if (is.null(c)) return(div(class = "text-danger", paste("This run cannot be made:", live()$error)))
-    tags$small(HTML(sprintf(
-      "<b>scenario</b> %s<br><b>resolution</b> %s<br><b>horizon</b> %s<br><b>spin-up</b> %s",
-      c$scenario, paste(c$resolution %||% deck()$resolution, "m"), sprintf("%s months", c$horizon %||% deck()$horizon), if (isTRUE(c$spinup)) "yes" else "no")))
+    idle <- idle_notes(collect_values()); grid <- c$resolution %||% deck()$resolution; months <- (if (climate_mode()) idle$span$months) %||% c$horizon %||% deck()$horizon
+    tagList(idle_box(unlist(idle[c("mgmt", "burden", "fire")]), idle$none), tags$small(HTML(sprintf(
+      "<b>scenario</b> %s<br><b>resolution</b> %s<br><b>horizon</b> %s<br><b>spin-up</b> %s<br><b>expected time</b> %s",
+      htmltools::htmlEscape(c$scenario), paste(grid, "m"), sprintf("%s months", months), if (isTRUE(c$spinup)) "yes" else "no", .run_time(grid, months) %||% "not known"))))
   })
+  output$seed_note <- renderUI(if (length(bad <- .bad_seeds(input$ens_seeds)))
+    tags$div(class = "alert alert-warning", sprintf("Left out, not a seed: %s. A seed is a whole number, 0 (a new one each time) or 2 and above.", paste(bad, collapse = ", "))))
 
   # Assemble the list of configs to launch from the current config + mode.
   launch_configs <- function() {
@@ -1578,6 +1992,11 @@ server <- function(input, output, session) {
       lapply(seeds, function(s) { cfg <- base; cfg$seed <- s; cfg })
     } else list(base)
   }
+
+  # What is kept with a run is fixed at its launch and travels with it: the page may be
+  # set up for the next run by the time this one ends. A climate run has its future weather on top
+  with_record <- function(cfg, lines, label) structure(cfg, app_changes = c(lines, if (climate_mode()) paste("climate run:", sub(paste0(label, "_"), "", cfg$scenario, fixed = TRUE))))
+  record_of   <- function(cfg) as.character(attr(cfg, "app_changes"))
 
   observeEvent(input$launch, {
     if (isTRUE(rv$active_run)) {
@@ -1604,13 +2023,19 @@ server <- function(input, output, session) {
       return()
     }
     # I-19: the same words before a run as under the choice on the Build-run tab
-    notes <- ns$.sv_app_start_notes(settings(), rv$values)
+    notes <- start_notes(rv$values)
+    idle  <- idle_notes(rv$values)
+    for (n in c(if (idle$none) .none_left, idle$mgmt, idle$burden, idle$fire)) showNotification(n, type = if (identical(n, .none_left)) "error" else "warning", duration = NULL)
+    if (input$run_mode != "single" && length(bad <- .bad_seeds(input$ens_seeds)))
+      showNotification(sprintf("Left out, not a seed: %s.", paste(bad, collapse = ", ")), type = "warning", duration = NULL)
     if (! is.null(notes$flaw)) showNotification(notes$flaw, type = "warning", duration = NULL)
     if (! is.null(notes$stop)) {
       showNotification(paste("Not launched:", notes$stop), type = "error", duration = NULL)
       return()
     }
-    rv$pending  <- cfgs
+    lines <- changes(rv$values)
+    if (input$run_mode != "single") lines <- grep("^seed ", lines, invert = TRUE, value = TRUE)     # each member has its own
+    rv$pending  <- lapply(cfgs, with_record, lines = lines, label = rv$config$scenario %||% "unnamed")
     rv$active   <- list()
     rv$finished <- list()
     rv$repro_script <- tryCatch(build_script(), error = function(e) NULL)
@@ -1651,12 +2076,13 @@ server <- function(input, output, session) {
         elapsed <- proc.time()[["elapsed"]] - h$t0
         got <- ns$.sv_app_catch(ns$.sv_app_finalize(h, status, elapsed))
         res <- got$value
-        for (w in got$warnings) showNotification(w, type = "warning", duration = 20)
+        if (! is.null(res)) .write_changes(res$run_dir, record_of(h$config), h$run_id)
+        for (w in .notable(got$warnings)) showNotification(w, type = "warning", duration = 20)
         entry <- if (is.null(res))
           ns$.sv_app_unfinished("failed", paste0("the run ended but could not be stored (", got$error, "); its files are in ", h$paths$run_dir), elapsed, status)
         else list(handle = h, status = status, elapsed = elapsed, result = res)
         finished <- ns$.sv_app_keep_row(finished, id, entry)
-        if (! is.null(res)) forget_run(res)
+        if (! is.null(res)) { forget_run(res); rv$kept <- rv$kept + 1L }
         # A-2: "finished" means the D-187 verdict is ok, not just exit 0
         if (ns$.sv_app_finished_ok(entry) && is.null(rv$last_out))
           rv$last_out <- res$out_dir
@@ -1666,8 +2092,11 @@ server <- function(input, output, session) {
         cfg <- pending[[1L]]; pending <- pending[-1L]
         got <- ns$.sv_app_catch(ns$.sv_app_launch_one(cfg, overwrite = rv$overwrite,
                                                       reproduce = rv$repro_script))
-        for (w in got$warnings) showNotification(w, type = "warning", duration = 20)
-        if (is.null(got$error)) active[[got$value$run_id]] <- got$value
+        for (w in .plain(.notable(got$warnings))) showNotification(w, type = "warning", duration = 20)
+        if (is.null(got$error)) {
+          active[[got$value$run_id]] <- got$value
+          .write_changes(got$value$paths$run_dir, record_of(cfg), got$value$run_id)      # stays if the page is closed
+        }
         else {
           showNotification(paste("Launch failed:", got$error), type = "error", duration = NULL)
           finished <- ns$.sv_app_keep_row(finished, ns$.sv_app_runid(cfg), ns$.sv_app_unfinished("failed", got$error))
@@ -1689,8 +2118,9 @@ server <- function(input, output, session) {
     for (id in names(rv$finished)) {
       f <- rv$finished[[id]]
       # A-2: state comes from the completion verdict, not exit status alone
+      kept <- basename(f$result$run_dir %||% id)         # a label used before gets a number behind it
       rows[[length(rows) + 1L]] <- data.frame(
-        run = id, state = ns$.sv_app_finished_state(f),
+        run = if (kept == id) id else sprintf("%s (stored as %s)", id, kept), state = ns$.sv_app_finished_state(f),
         elapsed_s = round(f$elapsed), exit = f$status,
         reason = ns$.sv_app_finished_reason(f), stringsAsFactors = FALSE)
     }
@@ -1767,10 +2197,33 @@ server <- function(input, output, session) {
   # I-6: what the runs on view are, from their own manifests, above every result
   # and at the foot of every figure
   facts_cache <- new.env(parent = emptyenv())
+  # I-22: did the run start on the state that start_from = 2025 names? By the header kept with the run
+  on_state_2025 <- function(run_dir) {
+    kept <- Filter(file.exists, file.path(run_dir, c("config/statesv", "statesv"), "statesvout.hdr"))
+    ours <- file.path(ns$.sv_resolve_paths(settings()$project)$statesv, "start_2025/statesvout.hdr")
+    length(kept) > 0L && file.exists(ours) && identical(unname(tools::md5sum(kept[1])), unname(tools::md5sum(ours)))
+  }
   facts_of <- function(dirs) lapply({ rv$stored; unique(cache_key(dirs)) }, function(d) {
-    if (is.null(facts_cache[[d]])) facts_cache[[d]] <- ns$.sv_app_run_facts(d)
+    if (is.null(facts_cache[[d]])) {
+      f <- ns$.sv_app_run_facts(d)
+      if (isTRUE(suppressWarnings(as.integer(sub(" to .*", "", f$years))) >= 2025L))
+        f$limits <- c(f$limits, if (on_state_2025(d)) .limits_2025 else c(.other_start, .limits_2025[names(.limits_2025) != "start"]))
+      # S144: in the sentence on the switches, by which runs are told apart
+      kept <- .read_changes(d)
+      f$engines <- paste(c(f$engines, if (is.null(kept)) "How its settings differ from the deck: not recorded." else sprintf("Differs from the deck in: %s.", paste(kept, collapse = "; ")),
+                           if (.is_work(d)) .left_behind), collapse = " ")
+      f$changed <- .short_changes(kept)
+      facts_cache[[d]] <- f
+    }
     facts_cache[[d]]
   })
+  # the foot of a figure: the package's line, and what was changed
+  foot_of <- function(facts) {
+    groups <- ns$.sv_app_group_facts(facts)
+    if (! length(groups)) return(NULL)
+    said <- vapply(utils::head(groups, 3L), function(f) paste0(if (length(groups) > 1L) paste0(f$runs[1], ": "), "differs from the deck in: ", f$changed, "."), "")
+    paste(c(ns$.sv_app_caption(facts), strwrap(said, width = 95L)), collapse = "\n")
+  }
   out_facts <- reactive({
     od <- input$out_run
     od <- od[! is.na(od) & nzchar(od)]
@@ -1779,7 +2232,7 @@ server <- function(input, output, session) {
   })
   output$out_facts <- renderUI({
     groups <- ns$.sv_app_group_facts(out_facts())
-    if (! length(groups)) return(tags$p(class = "text-muted", "Choose one or more finished runs under Run(s), on the left (Refresh runs if it is empty). A run of an earlier day: Runs library tab, Open in Outputs."))
+    if (! length(groups)) return(tags$p(class = "text-muted", "Choose one or more finished runs under Run(s), on the left (Refresh runs if it is empty). A run of an earlier day: Runs library tab, Open selected in Outputs."))
     card <- function(f) bslib::card(
       fill = FALSE, bslib::card_header(paste("What this is:", paste(f$runs, collapse = ", "))),
       tags$div(class = "small", if (! is.null(f$stopped)) tags$div(class = "alert alert-danger", f$stopped),
@@ -1831,9 +2284,24 @@ server <- function(input, output, session) {
   })
   output$out_category_desc <- renderUI({
     desc <- ns$.sv_app_file_desc(out_data())[input$out_category %||% ""]
-    if (is.na(desc) || !nzchar(desc)) return(NULL)
-    helpText(desc)
+    d <- out_data(); d <- d[d$file %in% input$out_category, , drop = FALSE]
+    units <- unique(d$file_units); units <- units[! is.na(units) & nzchar(units)]
+    rain  <- if (length(units) && "Ppt" %in% d$variable && ! any(grepl("mm", units))) "; Ppt in mm"
+    if (is.na(desc)) desc <- ""
+    if (! nzchar(desc) && ! length(units)) return(NULL)
+    tagList(if (nzchar(desc)) helpText(gsub("the SMS/author", "the model's author", desc, fixed = TRUE)),
+            if (length(units)) helpText(tags$b("Units: "), paste0(paste(units, collapse = "; "), rain)))
   })
+
+  # one name can stand in several files (Ppt is a running total in biom1.out and a week's rain
+  # in biom2.out): the rows of the file chosen under Variable category, and no others
+  chosen_rows <- function(d) {
+    d <- d[d$variable %in% input$out_vars, , drop = FALSE]
+    if (nzchar(input$out_category %||% "") && "file" %in% names(d)) d <- d[d$file %in% input$out_category, , drop = FALSE]
+    validate(need(nrow(d) > 0, "No data for the selected variables in this file."))
+    d
+  }
+  has_december <- function() ! length(input$out_months) || "12" %in% as.character(input$out_months)
 
   # The plot object (shared by the on-screen render and the PNG download). Block
   # filter + optional annual aggregation are applied before sv_plot().
@@ -1842,15 +2310,17 @@ server <- function(input, output, session) {
     if (!is.null(input$out_block) && input$out_block != "all" &&
         "block" %in% names(d))
       d <- d[d$block == input$out_block, , drop = FALSE]
-    d <- ns$.sv_app_months(d, input$out_months)   # month filter before aggregation
-    d <- ns$.sv_app_annual(d, input$out_agg %||% "none")
+    d <- ns$.sv_app_months(chosen_rows(d), input$out_months)   # month filter before aggregation
+    if (identical(input$out_agg, "end")) validate(need(has_december(), .no_december))
+    if (identical(input$out_agg, "end")) d <- ns$.sv_app_annual(.year_end(d), "mean")
+    else d <- ns$.sv_app_annual(d, input$out_agg %||% "none")
     validate(need(any(d$variable %in% input$out_vars),
                   "No data for the selected variables and months."))
     color <- if (nzchar(input$out_color %||% "")) input$out_color else NULL
     ns$sv_plot(d, variables = input$out_vars, color = color,
                free_y = !isTRUE(input$out_fixed_y)) +
-      ggplot2::labs(caption = ns$.sv_app_caption(out_facts())) +
-      ggplot2::theme(plot.caption = ggplot2::element_text(hjust = 0))
+      ggplot2::labs(caption = foot_of(out_facts())) +
+      ggplot2::theme(plot.caption = ggplot2::element_text(hjust = 0), panel.spacing.x = ggplot2::unit(1.5, "lines"))
   })
   output$out_plot <- renderPlot(out_plot_obj())
   output$out_png <- downloadHandler(
@@ -1863,13 +2333,17 @@ server <- function(input, output, session) {
       ggplot2::ggsave(file, plot = out_plot_obj(), width = 2250, height = 1250,
                       units = "px", dpi = 150))
 
+  output$out_end_note <- renderUI(if (! has_december()) helpText(.no_december))
   output$out_summary <- renderTable({
     d <- out_data(); req(input$out_vars)
-    d <- d[d$variable %in% input$out_vars, , drop = FALSE]
-    d <- ns$sv_summarise(d, by = c("scenario", "block", "variable", "year"),
-                         stats = c("mean", "min", "max"))
+    d <- chosen_rows(d)
+    by   <- c("scenario", "block", "variable", "year")
+    last <- ns$sv_summarise(.year_end(d), by = by, stats = "mean")
+    d    <- ns$sv_summarise(d, by = by, stats = c("mean", "min", "max"))
+    key  <- function(x) do.call(paste, c(unname(as.list(x[intersect(by, names(x))])), sep = "|"))
+    d$end_of_year <- if (has_december()) last$mean[match(key(d), key(last))] else NA_real_
     d[setdiff(names(d), "run_is")]                 # said above the table (I-7)
-  })
+  }, na = "")
 
   # Maps read the runs' already-extracted GeoTIFFs; "Extract GeoTIFFs" builds
   # them for every selected run (GeoTIFFs are opt-in, as for sv_run). gt_trigger
@@ -1920,6 +2394,9 @@ server <- function(input, output, session) {
     req(length(rd) >= 1)
     vars <- sort(unique(unlist(lapply(rd, function(d)
       basename(list.files(file.path(d, "geotiff"), pattern = "\\.tif$"))))))
+    names(vars) <- vapply(vars, function(v) {
+      has <- rd[file.exists(file.path(rd, "geotiff", v))][1]; m <- .map_info(has, v); sprintf("%s (%s)", m$name, m$unit)
+    }, "")
     updateSelectInput(session, "map_vars", choices = vars,
                       selected = utils::head(vars, 1L))
   })
@@ -1947,11 +2424,14 @@ server <- function(input, output, session) {
     panels <- list()
     for (rd in rds) for (v in vars) {
       f <- file.path(rd, "geotiff", v); if (!file.exists(f)) next
-      r <- terra::rast(f); nl <- terra::nlyr(r)
-      labs <- ns$.sv_app_band_labels(nl); tag <- sprintf("%s | %s", basename(rd), v)
+      info <- .map_info(rd, v)
+      r <- terra::rast(f); if (info$times != 1) r <- r / info$times
+      nl <- terra::nlyr(r)
+      labs <- ns$.sv_app_band_labels(nl); tag <- sprintf("%s | %s", basename(rd), info$name)
       if (mode == "reduce") {
         panels <- c(panels, list(list(
           rast = ns$sv_geotiff_trend(r, stat = input$map_stat), var = v,
+          unit = if (identical(input$map_stat, "slope")) paste("change a month,", info$unit) else info$unit,
           title = sprintf("%s | %s", tag, input$map_stat))))
         next
       }
@@ -1963,7 +2443,7 @@ server <- function(input, output, session) {
       bands <- bands[!is.na(bands) & bands >= 1 & bands <= nl]
       for (b in bands)
         panels <- c(panels, list(list(
-          rast = r[[b]], var = v, title = sprintf("%s | %s", tag, labs[b]))))
+          rast = r[[b]], var = v, unit = info$unit, title = sprintf("%s | %s", tag, labs[b]))))
     }
     panels
   })
@@ -1978,15 +2458,16 @@ server <- function(input, output, session) {
       ranges <- lapply(split(mm, vapply(panels, function(p) p$var, character(1))),
                        function(l) suppressWarnings(range(unlist(l), na.rm = TRUE)))
     }
-    foot <- ns$.sv_app_caption(facts_of(input$map_runs))
+    foot <- foot_of(facts_of(input$map_runs))
     rows <- if (is.null(foot)) 0 else lengths(strsplit(foot, "\n"))
-    op <- graphics::par(mfrow = c(nr, nc), mar = c(2, 2, 2, 4), oma = c(rows + 0.5, 0, 0, 0))
+    op <- graphics::par(mfrow = c(nr, nc), mar = c(2, 2, 3, 4), oma = c(rows + 0.5, 0, 0, 0))
     on.exit(graphics::par(op))
     for (p in panels) {
+      p$title <- paste0(p$title, "\n", p$unit)
       rg <- if (!is.null(ranges)) ranges[[p$var]] else NULL
       if (!is.null(rg) && all(is.finite(rg)) && rg[1] != rg[2])
-        terra::plot(p$rast, main = p$title, mar = c(2, 2, 2, 4), range = rg)
-      else terra::plot(p$rast, main = p$title, mar = c(2, 2, 2, 4))
+        terra::plot(p$rast, main = p$title, mar = c(2, 2, 3, 4), range = rg)
+      else terra::plot(p$rast, main = p$title, mar = c(2, 2, 3, 4))
     }
     if (rows) graphics::mtext(foot, side = 1, outer = TRUE, line = rows - 0.8, adj = 0, cex = 0.8)
   }
@@ -2021,7 +2502,7 @@ server <- function(input, output, session) {
 
   # ---- Runs library tab ----
   lib_runs <- reactive({
-    input$lib_refresh
+    input$lib_refresh; rv$kept
     ns$.sv_app_runs(settings()$runs_dir)
   })
   output$lib_table <- renderTable({
@@ -2029,12 +2510,16 @@ server <- function(input, output, session) {
     if (!nrow(r)) return(data.frame(run = "(no runs in this directory)"))
     # A-2: `complete` is the completion verdict (NA = unknown); `status` is
     # only the exit code, which is 0 for an aborted run too
-    r[, c("run", "scenario", "seed", "horizon", "resolution", "free_herds", "status",
+    dirs   <- file.path(settings()$runs_dir, r$run)
+    r$changed <- vapply(dirs, function(d) .short_changes(.read_changes(d)), "")
+    going  <- vapply(rv$active, function(h) basename(h$paths$run_dir), "")
+    r$reason <- ifelse(r$run %in% going, "running now", ifelse(.is_work(dirs), .left_behind, r$reason))
+    r[, c("run", "scenario", "seed", "horizon", "resolution", "free_herds", "changed", "status",
           "complete", "reason", "elapsed_s", "generated", "has_outputs")]
   })
   observe({
     r <- lib_runs()
-    updateSelectInput(session, "lib_run", choices = r$run)
+    updateSelectInput(session, "lib_run", choices = r$run, selected = intersect(isolate(input$lib_run), r$run))
   })
   # Resolve a library run id to its loadable output dir (native/ or out/),
   # or NA if it has no readable .out files.
@@ -2100,10 +2585,8 @@ server <- function(input, output, session) {
 # Parse a comma/space separated seed string into a valid integer vector
 # (0 = fresh seed, or >= 2; the degenerate seed 1 is dropped).
 .parse_seeds <- function(txt) {
-  if (is.null(txt) || !nzchar(trimws(txt))) return(integer())
-  v <- suppressWarnings(as.integer(strsplit(txt, "[,[:space:]]+")[[1]]))
-  v <- v[!is.na(v)]
-  v[v == 0L | v >= 2L]
+  x <- .seed_words(txt)
+  as.integer(x[.is_seed(x)])
 }
 
 shinyApp(ui, server)

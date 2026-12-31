@@ -20,7 +20,10 @@ Reads the co-tuned index files in a parameter directory and checks the
 invariants a runnable deck must satisfy: a consistent herd count across
 \code{simcon.prm}, \code{consume.prm}, and \code{anfiles.prm}; a consistent plant-type count
 in \code{plfile.prm}; correct per-herd vector lengths; and existence of every
-referenced plant, animal, weather, population, and cull input file.
+referenced plant, animal, weather, population, and cull input file. The row
+"parameter lines" counts the values on each line against what the model reads
+from it and lists every short line, those the shipped deck is known to have too
+(see \code{\link[=sv_prepare_run]{sv_prepare_run()}}).
 }
 \details{
 This is the first-pass validator (counts, vector lengths, file existence). It

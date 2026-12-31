@@ -1,8 +1,8 @@
 # =============================================================================
 # savanna_predator.R  --  R interface to the wolf + black-bear predator engine.
 #
-# The predator engine (predator.F + predpreydist.f, gated by `ipredmodl` in
-# simcon.prm; default 0 -> never called -> byte-identical legacy) models a
+# The predator engine (predator.F + predpreydist.f, switched by `ipredmodl` in
+# simcon.prm; 0: never called, which does not bring the original model back) models a
 # territory-limited, prey-biomass-driven predator population with a Type-III
 # functional response.  The Elk Island deck ships it PARAMETERIZED (wolf + black
 # bear, all four ungulate prey; notes/37, notes/38) and ON, with the numbers of

@@ -61,7 +61,10 @@
 #' invariants a runnable deck must satisfy: a consistent herd count across
 #' `simcon.prm`, `consume.prm`, and `anfiles.prm`; a consistent plant-type count
 #' in `plfile.prm`; correct per-herd vector lengths; and existence of every
-#' referenced plant, animal, weather, population, and cull input file.
+#' referenced plant, animal, weather, population, and cull input file. The row
+#' "parameter lines" counts the values on each line against what the model reads
+#' from it and lists every short line, those the shipped deck is known to have too
+#' (see [sv_prepare_run()]).
 #'
 #' This is the first-pass validator (counts, vector lengths, file existence). It
 #' does **not** yet cross-check the plant/facet index pointers in `sppmix.prm` /
@@ -205,6 +208,11 @@ sv_validate_deck <- function(parm_dir, quiet = FALSE) {
                   sv_get_parm(simcon, "mwthfile")), "weather/population files")
   if (!is.null(cull))
     check_files(sv_get_parm(cull, "cullfile"), "cull data file")
+
+  # --- values on each parameter line (read_count.R) --------------------------
+  said <- tryCatch(.sv_rc_say(.sv_check_parm_lines(parm_dir)), error = function(e) list(short = paste("not checked:", conditionMessage(e))))
+  add("parameter lines", if (! is.null(said$short)) "warning" else if (said$complete) "ok" else "info",
+      paste(c(said$short, said$message, if (! is.null(said$known_list)) c("Known short lines:", said$known_list)), collapse = "\n"))
 
   # not-yet-implemented checks, declared so the report is honest
   add("plant/facet index pointers", "info",

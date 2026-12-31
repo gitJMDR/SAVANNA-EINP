@@ -427,6 +427,9 @@
   # C-13b (notes/248): the random-weather switch moved by sv_prepare_run(), if it was
   if (!is.null(work$random_weather_moved))
     extra$RandomWeatherMoved <- work$random_weather_moved
+  # R-1223: what sv_prepare_run() said of the lines shorter than the model reads
+  if (!is.null(work$parameter_lines))
+    extra$ParameterLines <- work$parameter_lines
   extra
 }
 
@@ -486,8 +489,10 @@
 #'   seeds give different sequences, and for a seed above 1 the same seed gives
 #'   the same run (seed 0 asks the model for a new seed each run; seed 1 stops
 #'   it). The pool is only the years on the file from the start year on: on the
-#'   shipped 1901-2025 file that is 43 years for a 1983 start, 26 for 2000 and
-#'   11 for 2015. It resamples recorded years; it is not a climate projection.
+#'   shipped 1901-2025 file that is 43 years for a 1983 start, 26 for 2000,
+#'   11 for 2015 and 1 for 2025: every year of the run then has the weather of
+#'   2025. With fewer than 10 years staging warns, and carries on. It resamples
+#'   recorded years; it is not a climate projection.
 #'
 #'   \strong{Cautions.} The pool is the recent record: for a 1983 start it is
 #'   about 0.7 °C warmer than the 1901-2025 mean (3.08 against 2.34 °C) and has
@@ -546,6 +551,9 @@
 #'   deck. **Your list takes the place of the deck's whole list**, the recorded
 #'   removals of 1981 to 2025 included: a herd you do not name has no removals in
 #'   that run. The deck itself is not touched. `NULL` (default) keeps the deck's list.
+#'   An action without its value (`to_size` without `target_size`, for example), with a
+#'   rate above 1, with the trigger `pop_above` but no `trig_size`, or with its last year
+#'   before its first is refused, here and in a list written by hand.
 #' @param mgmt_floor,mgmt_max Optional inputs for [sv_write_mgmt_floor()] /
 #'   [sv_write_mgmt_max()].
 #' @param fire Optional list of [sv_fire_action()]s; enables the prescribed-fire
@@ -555,6 +563,8 @@
 #' @param burden Optional list of [sv_burden()] entries; enables the burden engine
 #'   (`iburden=1`) and writes `burden.prm` -- un-modeled extra-mortality / reduced-
 #'   fecundity (disease/parasite/predation) on dynamic herds. See `notes/27` sec 9.
+#'   A births factor acts only if the entry's month is the herd's birth month; a
+#'   warning says so if it is not.
 #' @param predator Optional. Predation by wolves and black bears is already on in the
 #'   deck as shipped (`ipredmodl = 1`), with the numbers of both given year by year in
 #'   `predpop.dat`: no wolves before 2010, and 1 bear in 1983, 0 in 1984 and 20 in
@@ -565,26 +575,28 @@
 #'   and 50 bears), or [sv_write_predpop()] for a series that changes by year.
 #'   Predators take animals only from free herds (`ipopfix = 0`). See `notes/37`.
 #' @param suckering Optional logical toggling the reserve-limited fire-suckering
-#'   engine (`isuckmodl`). The shipped deck has it **on**; pass `FALSE` to restore
-#'   the legacy constant `firesckr` multiplier, which is byte-identical to builds
-#'   before v6.0.10 but makes aspen run away under repeated fire (D-62). `NULL`
-#'   (default) leaves the deck's own setting alone. See `notes/39`.
+#'   engine (`isuckmodl`). The shipped deck has it **on**; `FALSE` takes the older
+#'   rule in its place, a constant number of suckers for each stem killed
+#'   (`firesckr`), under which aspen runs away under repeated fire (D-62). `NULL`
+#'   (default) leaves the deck's own setting alone. See `notes/39`. `FALSE` does not
+#'   bring the original model back: the rest of the program has changed since
+#'   (`docs/release/LINEAGE.md`).
 #'
 #'   \strong{Warning --- `FALSE` also disables the D-161 leaf-age guard.} The
 #'   v6.2.4 repair for a fire-triggered `NaN` cascade in the leaf-age pools is
-#'   applied only when `isuckmodl = 1`, so that the `isuckmodl = 0` off-state
-#'   stays byte-identical to the original Lahey LF95 build (`notes/13`). Passing
-#'   `FALSE` therefore restores the legacy suckering behaviour \emph{and} the
-#'   legacy numerical hazard. It has never been observed to produce `NaN` in that
-#'   configuration, but the mechanism is unguarded there: \strong{if you combine
-#'   `suckering = FALSE` with fire, check the run's `NaN` count before using the
-#'   output.} `sv_run()` reports it, and guide 4 section 4.13 item 9 explains what
-#'   to look for. See `notes/109`.
+#'   applied only when `isuckmodl = 1`. Passing `FALSE` therefore takes the older
+#'   suckering rule \emph{and} its
+#'   numerical hazard. It did not produce `NaN` in two tests made with it
+#'   off, on older versions, but the mechanism is unguarded there: \strong{if you
+#'   combine `suckering = FALSE` with fire, count `NaN` and infinite values
+#'   before using the output}: `v <- sv_load(res$out_dir)$value`, then
+#'   `sum(is.nan(v) | is.infinite(v))`. `sv_run()` does not look for them. See
+#'   guide 4 section 4.13 and `notes/109`.
 #' @param encroach Optional logical toggling the aspen clonal-spread
 #'   (encroachment) engine (`iencroach`). The shipped deck has it **on**; pass
-#'   `FALSE` to restore the legacy no-dispersal behaviour (byte-identical to
-#'   builds before v6.0.7). `NULL` (default) leaves the deck's own setting alone.
-#'   Parity with `suckering`; see `notes/36` (D-53).
+#'   `FALSE` for a run without this spread, which does not
+#'   bring the original model back (`docs/release/LINEAGE.md`). `NULL` (default)
+#'   leaves the deck's own setting alone. See `notes/36` (D-53).
 #' @param dispfac Optional numeric clonal-spread RATE (`dispfac`, plants/km2 per
 #'   unit summed-neighbour tree-cover per suitability). The shipped deck is
 #'   `18000` (calibrated to ~3.4 pp woody cover/decade, D-53). Pass a number to
@@ -593,8 +605,8 @@
 #'   D-157), the shrub analogue of `dispfac`: it adds neighbour propagule
 #'   pressure from surrounding shrub-facet canopy cover, giving encroachment the
 #'   shrub phase that `dispfac` alone cannot represent (D-156). It also gates
-#'   shrub species-slot persistence, so `dispfacsh = 0` makes the whole shrub
-#'   pathway a byte-exact no-op. `NULL` (default) leaves the deck's value alone.
+#'   shrub species-slot persistence, so `dispfacsh = 0` switches the whole shrub
+#'   pathway off. `NULL` (default) leaves the deck's value alone.
 #'   See `notes/105` Layer B.
 #' @param writers Optional list of `function(parm_dir)` callbacks run during
 #'   materialisation (after the snapshot + overrides), to author non-namelist
@@ -873,6 +885,11 @@ sv_config <- function(scenario = "unnamed", seed = NULL, project_dir = NULL,
           paste(posture$pinned, collapse = ", "), .SV_CENSUS_END), call. = FALSE)
     }
   }
+  # I-23: a removal without its value, or with its years reversed, is refused here, before anything is laid out
+  for (a in if (is.null(mgmt[["name"]])) mgmt else list(mgmt)) .sv_check_mgmt_contract(a)
+  # I-23: a births factor in a month that is not the herd's birth month does nothing (KF-79)
+  .sv_warn_births_month(burden, parm_dir)
+
   # D-196 (v7 W0): management actions aimed at a pinned herd book nothing.
   .sv_check_mgmt_pinned(posture, mgmt, parm_dir, params)
 
@@ -1045,7 +1062,7 @@ print.sv_config <- function(x, ...) {
   }
   ov$istatesv <- if (config$spinup) 2L else 0L
   # D-62 reserve-limited fire suckering. The shipped deck sets isuckmodl=1; pass
-  # suckering = FALSE to reproduce the legacy constant-firesckr behaviour exactly.
+  # suckering = FALSE for the older constant multiplier (firesckr), in today's program.
   if (!is.null(config$suckering))
     ov$isuckmodl <- as.integer(isTRUE(config$suckering))
   # D-53/D-79 aspen clonal-spread (encroachment): iencroach toggles the engine,
@@ -1058,7 +1075,7 @@ print.sv_config <- function(x, ...) {
   # D-157 shrub clonal spread (notes/105 Layer B). dispfacsh is the shrub
   # analogue of dispfac and ALSO gates shrub species-slot persistence in
   # Treepop.f, so dispfacsh = 0 (the default, and what any pre-v6.2.3 deck
-  # supplies by omission) makes the whole of Layer B a byte-exact no-op.
+  # supplies by omission) switches the whole of Layer B off.
   if (!is.null(config$dispfacsh))
     ov$dispfacsh <- config$dispfacsh
   ov
@@ -1097,6 +1114,14 @@ print.sv_config <- function(x, ...) {
 #' that would start with no animals, because `ipopstatesv` 1 or 2 takes it from a
 #' saved state that holds no ages for it, stops the staging; free elk give a warning
 #' (known flaw KF-27), which is also kept with the run.
+#'
+#' The lines of the parameter files are counted too: each must hold as many values as the
+#' model reads from it. A shorter line gives a warning that names the file, the line and
+#' what the model will do; the run goes on and no file is changed. The short lines the
+#' shipped deck is known to have are told in the one message each run gives, with how much
+#' was checked; [sv_validate_deck()] lists them. Warning and message are kept in the run's
+#' `MANIFEST.dcf` (`ParameterLines`). Files read by name (such as
+#' `simcon.prm`), lists of management actions and yearly data (`*.dat`) are not counted.
 #'
 #' @param config An [sv_config()] object.
 #' @param run_id Run-directory name (default `<scenario>_seed<seed>`).
@@ -1349,14 +1374,25 @@ sv_prepare_run <- function(config, run_id = NULL, overwrite = FALSE) {
   tryCatch(.sv_check_future_start(run_parm, config$gis_dir, config$start_from), error = refuse)
   if (! is.null(config$start_from)) message(.SV_START_FROM_SAYS)
 
+  # 9b2. I-23: the removals as the model will read them, a list written by hand or by a writer included
+  tryCatch(.sv_check_mgmt_deck(run_parm), error = refuse)
+
+  # 9c. notes/477: few years to draw from, on the weather file the model will read
+  if (isTRUE(config$random_weather)) .sv_warn_few_weather_years(run_parm)
+
   # 10. I-19 (notes/397): on the deck as the model will read it, stop if a free
   # herd would start with no animals; warn if elk are free (known flaw KF-27)
   .sv_check_start(run_parm, record_dir = run_dir)
+
+  # 11. R-1223: say which parameter lines hold fewer values than the model reads
+  # from them, and warn if one is not a known one. It only looks: the run goes on and the deck stays as it is
+  parameter_lines <- .sv_warn_parm_lines(run_parm)
 
   invisible(list(run_dir = normalizePath(run_dir), parm = normalizePath(run_parm),
                  out = normalizePath(run_out), statesv = normalizePath(run_state),
                  exe = config$exe, run_id = basename(run_dir),
                  random_weather_moved = rw_moved,
+                 parameter_lines = parameter_lines,
                  resolution = grid$resolution,
                  # W-13: the commit the run starts from, read now: a commit made
                  # while the model runs must not be recorded as this run's
